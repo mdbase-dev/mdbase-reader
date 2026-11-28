@@ -105,16 +105,6 @@ msgstr "无法将“{0}”添加到你的集合：Reader 尝试的每个名称�
 msgid "(comma-separated)"
 msgstr "（以逗号分隔）"
 
-#. placeholder {0}: counts.duplicate
-#: apps/reader/src/use-bibliography-export.ts
-msgid "{0, plural, one {# citation key conflict} other {# citation key conflicts}}"
-msgstr "{0, plural, other {# 个引文键冲突}}"
-
-#. placeholder {0}: counts.invalid
-#: apps/reader/src/use-bibliography-export.ts
-msgid "{0, plural, one {# invalid record} other {# invalid records}}"
-msgstr "{0, plural, other {# 条无效记录}}"
-
 #. placeholder {0}: links.length
 #: apps/reader/src/SourceRemovalDialog.tsx
 msgid "{0, plural, one {# note links to it and will show a broken link:} other {These # notes link to it and will show a broken link:}}"
@@ -139,11 +129,6 @@ msgstr "{0, plural, other {# 个来源}}"
 #: apps/reader/src/ImportReview.tsx
 msgid "{0, plural, one {# warning and fidelity note} other {# warnings and fidelity notes}}"
 msgstr "{0, plural, other {# 条警告和保真度说明}}"
-
-#. placeholder {0}: counts.missing
-#: apps/reader/src/use-bibliography-export.ts
-msgid "{0, plural, one {# without citation} other {# without citations}}"
-msgstr "{0, plural, other {# 条缺少引文}}"
 
 #. placeholder {0}: links.length - shownLinks
 #: apps/reader/src/SourceRemovalDialog.tsx

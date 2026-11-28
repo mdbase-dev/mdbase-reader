@@ -55,7 +55,13 @@ export function installPdfAccessibility(
       icon.removeAttribute("role");
     }
   };
-  const observer = new MutationObserver(update);
+  const observer = new MutationObserver((records) => {
+    // The accessible transcript adds one section per page. Those additions don't
+    // change the viewer controls or images that this observer annotates.
+    if (records.some(({ target }) => !text.contains(target))) {
+      update();
+    }
+  });
   observer.observe(root, { childList: true, subtree: true });
   update();
   void (async () => {

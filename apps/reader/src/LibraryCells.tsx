@@ -1,5 +1,5 @@
-import { i18n } from "@lingui/core";
-import { t, plural, t as translate } from "@lingui/core/macro";
+import { i18n, type MessageDescriptor } from "@lingui/core";
+import { msg, t, plural, t as translate } from "@lingui/core/macro";
 import { useLingui as useLocale } from "@lingui/react";
 import { useLingui } from "@lingui/react/macro";
 import { Select, type SelectOption } from "@mdbase-dev/ui/select";
@@ -162,16 +162,18 @@ function ProgressNumber({ progress }: { readonly progress: number }): JSX.Elemen
 
 export const readingStatusChoices: readonly ReadingStatusValue[] = readingStatuses;
 
+const readingStatusLabels: ReadonlyMap<string, MessageDescriptor> = new Map([
+  ["inbox", msg({ message: "Inbox", context: "reading status" })],
+  ["queued", msg({ message: "Queued", context: "reading status" })],
+  ["reading", msg({ message: "Reading", context: "reading status" })],
+  ["finished", msg({ message: "Finished", context: "reading status" })],
+  ["archived", msg({ message: "Archived", context: "reading status" })],
+  ["abandoned", msg({ message: "Abandoned", context: "reading status" })],
+]);
+
 export function readingStatusLabel(status: string): string {
-  const labels: Readonly<Record<string, string>> = {
-    inbox: translate({ message: "Inbox", context: "reading status" }),
-    queued: translate({ message: "Queued", context: "reading status" }),
-    reading: translate({ message: "Reading", context: "reading status" }),
-    finished: translate({ message: "Finished", context: "reading status" }),
-    archived: translate({ message: "Archived", context: "reading status" }),
-    abandoned: translate({ message: "Abandoned", context: "reading status" }),
-  };
-  return labels[status] ?? status;
+  const label = readingStatusLabels.get(status);
+  return label ? i18n._(label) : status;
 }
 
 export function readingStatusOptions(): readonly SelectOption<ReadingStatusValue>[] {

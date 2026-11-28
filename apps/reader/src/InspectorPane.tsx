@@ -6,7 +6,6 @@ import { useCallback, useState, type JSX } from "react";
 import { AnnotationEditingContext } from "./AnnotationEditingContext.js";
 import { AnnotationList } from "./AnnotationList.js";
 import { useAnnotationPanelActions } from "./AnnotationPanelActions.js";
-import { preloadCitations } from "./citation-renderer.js";
 import { requestConfirmation } from "./confirmation.js";
 import { lazyFeature } from "./lazy-feature.js";
 import { publishSharedAnnotation } from "./shared-annotation-resource.js";
@@ -26,12 +25,6 @@ const SourceNoteEditor = lazyFeature(
   async () => ({ default: (await import("./SourceNoteEditor.js")).SourceNoteEditor }),
   "the source note editor",
 );
-
-export function preloadInspectorTools(): void {
-  CitationEditor.preload();
-  SourceNoteEditor.preload();
-  preloadCitations();
-}
 
 export type InspectorTab = NotesView;
 

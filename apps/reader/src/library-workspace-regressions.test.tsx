@@ -92,9 +92,6 @@ async function renderLibrary(
             save: vi.fn(),
           }}
           bibliographyExport={{
-            itemCount: 0,
-            problemCount: 0,
-            problemSummary: null,
             status: "idle",
             message: null,
             run: vi.fn(),

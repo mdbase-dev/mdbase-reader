@@ -104,16 +104,6 @@ msgstr "Impossibile aggiungere «{0}» alla raccolta: un altro record usa già t
 msgid "(comma-separated)"
 msgstr "(separati da virgole)"
 
-#. placeholder {0}: counts.duplicate
-#: apps/reader/src/use-bibliography-export.ts
-msgid "{0, plural, one {# citation key conflict} other {# citation key conflicts}}"
-msgstr "{0, plural, one {# conflitto tra chiavi di citazione} other {# conflitti tra chiavi di citazione}}"
-
-#. placeholder {0}: counts.invalid
-#: apps/reader/src/use-bibliography-export.ts
-msgid "{0, plural, one {# invalid record} other {# invalid records}}"
-msgstr "{0, plural, one {# record non valido} other {# record non validi}}"
-
 #. placeholder {0}: links.length
 #: apps/reader/src/SourceRemovalDialog.tsx
 msgid "{0, plural, one {# note links to it and will show a broken link:} other {These # notes link to it and will show a broken link:}}"
@@ -138,11 +128,6 @@ msgstr "{0, plural, one {# fonte} other {# fonti}}"
 #: apps/reader/src/ImportReview.tsx
 msgid "{0, plural, one {# warning and fidelity note} other {# warnings and fidelity notes}}"
 msgstr "{0, plural, one {# avviso e nota sulla fedeltà} other {# avvisi e note sulla fedeltà}}"
-
-#. placeholder {0}: counts.missing
-#: apps/reader/src/use-bibliography-export.ts
-msgid "{0, plural, one {# without citation} other {# without citations}}"
-msgstr "{0, plural, one {# senza citazione} other {# senza citazioni}}"
 
 #. placeholder {0}: links.length - shownLinks
 #: apps/reader/src/SourceRemovalDialog.tsx
