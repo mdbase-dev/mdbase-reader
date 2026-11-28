@@ -166,11 +166,11 @@ export class AnnotationEditSession {
     ) {
       return;
     }
+    if (choice === "remote") {
+      this.clearDeviceDraft();
+    }
     if (this.restoredConflict) {
       this.restoredConflict = null;
-      if (choice === "remote") {
-        this.clearDeviceDraft();
-      }
       this.lease.session.setBody(choice === "local" ? this.text : this.current.body);
     } else {
       this.lease.session.resolve({ keep: choice === "local" ? "mine" : "theirs" });
@@ -183,8 +183,8 @@ export class AnnotationEditSession {
     }
     if (this.restoredConflict) {
       this.restoredConflict = null;
-      this.clearDeviceDraft();
     }
+    this.clearDeviceDraft();
     if (this.lease.session.getSnapshot().remote) {
       this.lease.session.resolve({ keep: "theirs" });
     }
