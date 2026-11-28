@@ -707,7 +707,7 @@ export function LibraryWorkspace({
                 key={layoutResets}
                 sources={sources}
                 rowIds={rowIds}
-                partRows={parts.rows}
+                partRowFor={parts.rowFor}
                 onTogglePart={togglePart}
                 layout={layout}
                 onLayoutChange={setLayout}

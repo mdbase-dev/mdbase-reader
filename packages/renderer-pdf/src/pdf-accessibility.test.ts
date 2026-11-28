@@ -56,6 +56,72 @@ it("does not hide bitmap content when a page has no accessible equivalent", asyn
   stop();
 });
 
+it("requests consecutive page batches and preserves an empty page in the middle", async () => {
+  const { host, root } = fixture();
+  const extractText = vi.fn((_document, indexes: number[]) => ({
+    toPromise: () =>
+      Promise.resolve(
+        indexes.map((index) => (index === 2 ? "" : `Text ${String(index)}`)).join("\n\n"),
+      ),
+  }));
+  const stop = installPdfAccessibility(
+    host,
+    { extractText } as unknown as PdfEngine,
+    { pageCount: 37 } as PdfDocumentObject,
+    vi.fn(),
+  );
+  await vi.waitFor(() => expect(root.querySelectorAll("article section")).toHaveLength(1));
+  expect(extractText).toHaveBeenCalledOnce();
+  const image = root.querySelector("img")!;
+  vi.spyOn(image, "naturalWidth", "get").mockReturnValue(300);
+  image.dispatchEvent(new Event("load"));
+  await vi.waitFor(() => expect(root.querySelectorAll("article section")).toHaveLength(37));
+  expect(extractText.mock.calls.map(([, indexes]) => indexes.length)).toEqual([1, 32, 4]);
+  expect([...root.querySelectorAll("article h2")].map((heading) => heading.textContent)).toEqual(
+    Array.from({ length: 37 }, (_, index) => `Page ${String(index + 1)}`),
+  );
+  expect(root.querySelector("article section:nth-child(3) p")?.textContent).toBe(
+    "No extractable text on this page.",
+  );
+  expect(root.querySelector("article section:nth-child(37) p")?.textContent).toBe("Text 36");
+  expect(root.querySelector("img")?.alt).toBe("PDF page image");
+  stop();
+});
+
+it.each(["ambiguous", "rejected"])(
+  "falls back to individual reads for a %s batch",
+  async (mode) => {
+    const { host, root } = fixture();
+    const extractText = vi.fn((_document, indexes: number[]) => ({
+      toPromise() {
+        if (mode === "rejected" ? indexes.includes(2) : indexes[0] === 2) {
+          return Promise.reject(new Error("Unreadable page"));
+        }
+        return Promise.resolve(
+          indexes
+            .map((index) =>
+              index === 1 ? "First paragraph\n\nSecond paragraph" : `Text ${String(index)}`,
+            )
+            .join("\n\n"),
+        );
+      },
+    }));
+    const stop = installPdfAccessibility(
+      host,
+      { extractText } as unknown as PdfEngine,
+      { pageCount: 3 } as PdfDocumentObject,
+      vi.fn(),
+    );
+    await vi.waitFor(() => expect(root.querySelectorAll("article section")).toHaveLength(3));
+    expect(extractText.mock.calls.map(([, indexes]) => indexes)).toEqual([[0], [1, 2], [1], [2]]);
+    expect(
+      [...root.querySelectorAll("article p")].map((paragraph) => paragraph.textContent),
+    ).toEqual(["Text 0", "First paragraph\n\nSecond paragraph", "Page text could not be loaded."]);
+    expect(root.querySelector("img")?.alt).toBe("PDF page image");
+    stop();
+  },
+);
+
 it("reports extraction failure without hiding the page image", async () => {
   const { host, root } = fixture();
   const extractText = vi.fn(() => ({ toPromise: () => Promise.reject(new Error("unreadable")) }));

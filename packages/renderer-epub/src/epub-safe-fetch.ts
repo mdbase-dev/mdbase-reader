@@ -5,7 +5,15 @@ import { inlinePublicationResources } from "./epub-resource-inlining.js";
 import type { FetchImplementation } from "@readium/shared";
 
 const ACTIVE_ELEMENTS = "script, iframe, frame, frameset, object, embed, form, base";
-const URL_ATTRIBUTES = ["href", "src", "xlink:href", "poster", "data", "action", "formaction"];
+const URL_ATTRIBUTES = new Set([
+  "href",
+  "src",
+  "xlink:href",
+  "poster",
+  "data",
+  "action",
+  "formaction",
+]);
 const ACTIVE_URL_PREFIXES = [
   "javascript:",
   "vbscript:",
@@ -65,16 +73,15 @@ function sanitizeElement(element: Element): void {
   if (!element.hasAttributes()) {
     return;
   }
-  for (const attribute of [...element.attributes]) {
-    const name = attribute.name.toLowerCase();
-    if (name.startsWith("on") || ["srcdoc", "ping"].includes(name)) {
-      element.removeAttribute(attribute.name);
-    }
-  }
-  for (const name of URL_ATTRIBUTES) {
-    const value = element.getAttribute(name)?.trim();
-    if (value && unsafeActiveUrl(value)) {
-      element.removeAttribute(name);
+  for (const attribute of element.getAttributeNames()) {
+    const name = attribute.toLowerCase();
+    if (
+      name.startsWith("on") ||
+      name === "srcdoc" ||
+      name === "ping" ||
+      (URL_ATTRIBUTES.has(name) && unsafeActiveUrl(element.getAttribute(attribute)?.trim() ?? ""))
+    ) {
+      element.removeAttribute(attribute);
     }
   }
 }

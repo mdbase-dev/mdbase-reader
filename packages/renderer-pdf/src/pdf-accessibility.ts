@@ -6,6 +6,8 @@ import type { PdfDocumentObject, PdfEngine } from "@embedpdf/models";
 import type { EmbedPdfContainer } from "@embedpdf/react-pdf-viewer";
 import type { Unsubscribe } from "@mdbase-reader/reading-surface";
 
+const transcriptBatchSize = 32;
+
 export function installPdfAccessibility(
   container: EmbedPdfContainer,
   engine: PdfEngine,
@@ -65,31 +67,35 @@ export function installPdfAccessibility(
   observer.observe(root, { childList: true, subtree: true });
   update();
   void (async () => {
-    for (let index = 0; index < document.pageCount && isActive(); index += 1) {
-      const page = root.ownerDocument.createElement("section");
-      const heading = root.ownerDocument.createElement("h2");
-      const number = index + 1;
-      heading.textContent = t`Page ${number}`;
-      page.append(heading);
-      try {
-        const content = await engine.extractText(document, [index]).toPromise();
+    for (let start = 0; start < document.pageCount && isActive();) {
+      // Expose the first page promptly, then amortize worker messages for the rest.
+      const size = start === 0 ? 1 : Math.min(transcriptBatchSize, document.pageCount - start);
+      const indexes = Array.from({ length: size }, (_, offset) => start + offset);
+      const batch = size > 1 ? await extractTranscriptBatch(engine, document, indexes) : undefined;
+      const fragment = root.ownerDocument.createDocumentFragment();
+      for (const [offset, index] of indexes.entries()) {
         if (!isActive()) {
           return;
         }
-        allPagesHaveText &&= Boolean(content.trim());
-        const paragraph = root.ownerDocument.createElement("p");
-        paragraph.textContent = content.trim() || t`No extractable text on this page.`;
-        page.append(paragraph);
-      } catch {
+        // A batch may fail or contain embedded separators. Read those pages
+        // individually to preserve their boundaries and report page-specific errors.
+        const content = batch
+          ? batch[offset]
+          : await extractTranscriptPage(engine, document, index);
         if (!isActive()) {
           return;
         }
-        allPagesHaveText = false;
-        const problem = root.ownerDocument.createElement("p");
-        problem.textContent = t`Page text could not be loaded.`;
-        page.append(problem);
+        const trimmed = content?.trim();
+        allPagesHaveText &&= Boolean(trimmed);
+        fragment.append(createTranscriptSection(root.ownerDocument, index + 1, trimmed));
       }
-      text.append(page);
+      text.append(fragment);
+      start += size;
+      if (start === 1 && document.pageCount > transcriptBatchSize) {
+        // Give the viewer's first bitmap priority over worker batches. A reader
+        // can still begin with page one while the visible pages are prepared.
+        await waitForPdfPageImage(root, lifetime.signal);
+      }
     }
     if (isActive()) {
       complete = true;
@@ -102,6 +108,83 @@ export function installPdfAccessibility(
     root.removeEventListener("keydown", keydown, true);
     text.remove();
   };
+}
+
+function createTranscriptSection(
+  ownerDocument: Document,
+  number: number,
+  content?: string,
+): HTMLElement {
+  const page = ownerDocument.createElement("section");
+  const heading = ownerDocument.createElement("h2");
+  heading.textContent = t`Page ${number}`;
+  const paragraph = ownerDocument.createElement("p");
+  paragraph.textContent =
+    content === ""
+      ? t`No extractable text on this page.`
+      : (content ?? t`Page text could not be loaded.`);
+  page.append(heading, paragraph);
+  return page;
+}
+
+async function waitForPdfPageImage(root: ShadowRoot, signal: AbortSignal): Promise<void> {
+  const scroller = findPdfScroller(root);
+  const images = scroller?.querySelectorAll("img") ?? [];
+  if (
+    signal.aborted ||
+    Array.from(images).some((image) => image.complete && image.naturalWidth > 0)
+  ) {
+    return;
+  }
+  await new Promise<void>((resolve) => {
+    // Hidden or unrenderable pages must still receive a transcript.
+    const timeout = window.setTimeout(finish, 500);
+    root.addEventListener("load", onLoad, true);
+    signal.addEventListener("abort", finish, { once: true });
+    function finish(): void {
+      window.clearTimeout(timeout);
+      root.removeEventListener("load", onLoad, true);
+      signal.removeEventListener("abort", finish);
+      resolve();
+    }
+    function onLoad(event: Event): void {
+      const image = event.target;
+      if (
+        image instanceof HTMLImageElement &&
+        image.naturalWidth > 0 &&
+        (scroller ?? findPdfScroller(root))?.contains(image)
+      ) {
+        finish();
+      }
+    }
+  });
+}
+
+async function extractTranscriptBatch(
+  engine: PdfEngine,
+  document: PdfDocumentObject,
+  indexes: number[],
+): Promise<string[] | undefined> {
+  try {
+    // EmbedPDF joins page strings with two newlines. Each boundary contributes
+    // one separator, so any additional paragraph breaks require individual reads.
+    const pages = (await engine.extractText(document, indexes).toPromise()).split("\n\n");
+    return pages.length === indexes.length ? pages : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+async function extractTranscriptPage(
+  engine: PdfEngine,
+  document: PdfDocumentObject,
+  index: number,
+): Promise<string | undefined> {
+  try {
+    return await engine.extractText(document, [index]).toPromise();
+  } catch {
+    return undefined;
+  }
 }
 
 function namePdfNavigation(root: ShadowRoot): void {

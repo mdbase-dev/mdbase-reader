@@ -23,6 +23,9 @@ export interface LibraryPartRow {
   readonly expanded: boolean;
 }
 
+const flatRoot = { depth: 0, expandable: false, expanded: true };
+const collapsedRoot = { ...flatRoot, expanded: false };
+
 /** Bounded graph traversal; filters determine membership, nesting only changes presentation. */
 // Each independent external-data fault must remain visible; traversal stays depth-bounded.
 // eslint-disable-next-line complexity
@@ -34,7 +37,7 @@ export function librarySourceParts(
   complete: boolean,
 ): {
   readonly sources: readonly SourceSummary[];
-  readonly rows: ReadonlyMap<SourceId, LibraryPartRow>;
+  readonly rowFor: (id: SourceId) => LibraryPartRow | undefined;
 } {
   // With no part-of edges among the matches, even a filtered list is already in tree order.
   if (
@@ -44,11 +47,10 @@ export function librarySourceParts(
         source.relations?.some(({ relation }) => relation === "part-of"),
     )
   ) {
-    const rows = new Map<SourceId, LibraryPartRow>();
-    for (const { id } of matches) {
-      rows.set(id, { depth: 0, expandable: false, expanded: !collapsed.has(id) });
-    }
-    return { sources: matches, rows };
+    return {
+      sources: matches,
+      rowFor: (id) => (collapsed.has(id) ? collapsedRoot : flatRoot),
+    };
   }
   const byId = new Map([...library, ...matches].map((source) => [source.id, source]));
   const included = new Set(matches.map(({ id }) => id));
@@ -107,5 +109,5 @@ export function librarySourceParts(
       }
     }
   }
-  return { sources, rows };
+  return { sources, rowFor: (id) => rows.get(id) };
 }
