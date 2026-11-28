@@ -87,17 +87,7 @@ export function installPdfAccessibility(
         }
         const trimmed = content?.trim();
         allPagesHaveText &&= Boolean(trimmed);
-        const page = root.ownerDocument.createElement("section");
-        const heading = root.ownerDocument.createElement("h2");
-        const number = index + 1;
-        heading.textContent = t`Page ${number}`;
-        const paragraph = root.ownerDocument.createElement("p");
-        paragraph.textContent =
-          trimmed === ""
-            ? t`No extractable text on this page.`
-            : (trimmed ?? t`Page text could not be loaded.`);
-        page.append(heading, paragraph);
-        fragment.append(page);
+        fragment.append(createTranscriptSection(root.ownerDocument, index + 1, trimmed));
       }
       text.append(fragment);
       start += size;
@@ -118,6 +108,23 @@ export function installPdfAccessibility(
     root.removeEventListener("keydown", keydown, true);
     text.remove();
   };
+}
+
+function createTranscriptSection(
+  ownerDocument: Document,
+  number: number,
+  content?: string,
+): HTMLElement {
+  const page = ownerDocument.createElement("section");
+  const heading = ownerDocument.createElement("h2");
+  heading.textContent = t`Page ${number}`;
+  const paragraph = ownerDocument.createElement("p");
+  paragraph.textContent =
+    content === ""
+      ? t`No extractable text on this page.`
+      : (content ?? t`Page text could not be loaded.`);
+  page.append(heading, paragraph);
+  return page;
 }
 
 async function waitForPdfPageImage(root: ShadowRoot, signal: AbortSignal): Promise<void> {
