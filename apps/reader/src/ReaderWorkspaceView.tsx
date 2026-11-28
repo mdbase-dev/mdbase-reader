@@ -17,7 +17,7 @@ import { useReaderFeedbackContext } from "./FeedbackRoot.js";
 import { bindHighlightSettings } from "./highlight-colors.js";
 import { importHref } from "./import-navigation.js";
 import { inspectorSourceForTab } from "./inspector-source.js";
-import { InspectorPane, preloadInspectorTools } from "./InspectorPane.js";
+import { InspectorPane } from "./InspectorPane.js";
 import { LibraryNavigator } from "./LibraryNavigator.js";
 import { LibraryWorkspace } from "./LibraryWorkspace.js";
 import { defaultLibraryView } from "./mdbase-library-views.js";
@@ -44,7 +44,6 @@ import {
   useWorkspaceShellPreferences,
   type WorkspaceShellPreferencesController,
 } from "./use-workspace-shell-preferences.js";
-import { whenIdle } from "./when-idle.js";
 import { annotationDocumentTarget } from "./workspace-annotation-navigation.js";
 import { WorkspaceToolTab } from "./WorkspaceToolTab.js";
 
@@ -146,7 +145,6 @@ export function ReaderWorkspaceView({
   };
   const inspectorSource = useLeaderSource(model);
   const sourceToolsOpen = dock.isSidebarVisible("right");
-  useEffect(() => whenIdle(preloadInspectorTools), []);
   const mobile = useMediaQuery("(max-width: 680px)");
   const libraryOpen = dock.isSidebarVisible("left");
   useEffect(() => {

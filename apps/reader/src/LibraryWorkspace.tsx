@@ -430,6 +430,7 @@ export function LibraryWorkspace({
               ) : null}
               <Menu
                 className="library-workspace-more"
+                defer
                 label={filterCount ? `${t`Filter`} · ${String(filterCount)}` : t`Filter`}
                 title={t`Filter`}
                 trigger={
@@ -493,7 +494,12 @@ export function LibraryWorkspace({
                   ) : null}
                 </div>
               </Menu>
-              <Menu label={t`Display`} trigger={t`Display`} triggerClassName="library-save-button">
+              <Menu
+                label={t`Display`}
+                trigger={t`Display`}
+                triggerClassName="library-save-button"
+                defer
+              >
                 <div className="library-options" data-menu-keep-open>
                   <span className="menu-label">
                     <Trans>Sort</Trans>
@@ -531,7 +537,12 @@ export function LibraryWorkspace({
                   </div>
                 </div>
               </Menu>
-              <Menu className="library-actions" label={t`Library actions`} trigger={<MoreIcon />}>
+              <Menu
+                className="library-actions"
+                label={t`Library actions`}
+                trigger={<MoreIcon />}
+                defer
+              >
                 <button
                   type="button"
                   disabled={JSON.stringify(layout) === JSON.stringify(layoutOf(view.configuration))}

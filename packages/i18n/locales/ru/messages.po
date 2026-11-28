@@ -105,16 +105,6 @@ msgstr "Не удалось добавить «{0}» в коллекцию: ка
 msgid "(comma-separated)"
 msgstr "(через запятую)"
 
-#. placeholder {0}: counts.duplicate
-#: apps/reader/src/use-bibliography-export.ts
-msgid "{0, plural, one {# citation key conflict} other {# citation key conflicts}}"
-msgstr "{0, plural, one {# конфликт ключа цитирования} few {# конфликта ключей цитирования} many {# конфликтов ключей цитирования} other {# конфликта ключей цитирования}}"
-
-#. placeholder {0}: counts.invalid
-#: apps/reader/src/use-bibliography-export.ts
-msgid "{0, plural, one {# invalid record} other {# invalid records}}"
-msgstr "{0, plural, one {# недействительная запись} few {# недействительные записи} many {# недействительных записей} other {# недействительной записи}}"
-
 #. placeholder {0}: links.length
 #: apps/reader/src/SourceRemovalDialog.tsx
 msgid "{0, plural, one {# note links to it and will show a broken link:} other {These # notes link to it and will show a broken link:}}"
@@ -139,11 +129,6 @@ msgstr "{0, plural, one {# источник} few {# источника} many {# 
 #: apps/reader/src/ImportReview.tsx
 msgid "{0, plural, one {# warning and fidelity note} other {# warnings and fidelity notes}}"
 msgstr "{0, plural, one {# предупреждение и примечание о точности} few {# предупреждения и примечания о точности} many {# предупреждений и примечаний о точности} other {# предупреждения и примечания о точности}}"
-
-#. placeholder {0}: counts.missing
-#: apps/reader/src/use-bibliography-export.ts
-msgid "{0, plural, one {# without citation} other {# without citations}}"
-msgstr "{0, plural, one {Без цитирования: #} few {Без цитирования: #} many {Без цитирования: #} other {Без цитирования: #}}"
 
 #. placeholder {0}: links.length - shownLinks
 #: apps/reader/src/SourceRemovalDialog.tsx

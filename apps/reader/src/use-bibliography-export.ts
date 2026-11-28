@@ -1,18 +1,15 @@
 import { plural, t } from "@lingui/core/macro";
 import { signalMdbaseMark } from "@mdbase-dev/ui/mark-activity";
 import { buildCslBibliography } from "@mdbase-reader/core";
-import { useCallback, useMemo, useRef, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 
 import { readerErrorMessage } from "./errors.js";
 
-import type { BibliographyProblemKind, SourceSummary } from "@mdbase-reader/core";
+import type { SourceSummary } from "@mdbase-reader/core";
 
 export type BibliographyExportStatus = "idle" | "exporting" | "success" | "error";
 
 export interface BibliographyExportController {
-  readonly itemCount: number;
-  readonly problemCount: number;
-  readonly problemSummary: string | null;
   readonly status: BibliographyExportStatus;
   readonly message: string | null;
   /** Exports the sources in scope: a library tab's selection or view, else the whole library. */
@@ -27,7 +24,6 @@ export function useBibliographyExport(
   sources: readonly SourceSummary[],
   saveFile: ((name: string, blob: Blob) => Promise<void>) | undefined,
 ): BibliographyExportController {
-  const bibliography = useMemo(() => buildCslBibliography(sources), [sources]);
   const [state, setState] = useState<{
     readonly status: BibliographyExportStatus;
     readonly message: string | null;
@@ -71,49 +67,15 @@ export function useBibliographyExport(
     (selected: readonly SourceSummary[]): void => save(buildCslBibliography(selected).items),
     [save],
   );
-  const run = useCallback(
-    (): void => (scope.current ? runFor(scope.current) : save(bibliography.items)),
-    [bibliography, runFor, save],
-  );
+  const run = useCallback((): void => runFor(scope.current ?? sources), [runFor, sources]);
   const setScope = useCallback((sources: readonly SourceSummary[] | null): void => {
     scope.current = sources;
   }, []);
 
   return {
-    itemCount: bibliography.items.length,
-    problemCount: bibliography.problems.length,
-    problemSummary: bibliographyProblemSummary(bibliography.problems),
     ...state,
     run,
     runFor,
     setScope,
   };
-}
-
-export function bibliographyProblemSummary(
-  problems: readonly { readonly kind: BibliographyProblemKind }[],
-): string | null {
-  if (problems.length === 0) {
-    return null;
-  }
-  const counts = { missing: 0, invalid: 0, duplicate: 0 };
-  for (const { kind } of problems) {
-    counts[kind] += 1;
-  }
-  return [
-    counts.missing
-      ? plural(counts.missing, { one: "# without citation", other: "# without citations" })
-      : null,
-    counts.invalid
-      ? plural(counts.invalid, { one: "# invalid record", other: "# invalid records" })
-      : null,
-    counts.duplicate
-      ? plural(counts.duplicate, {
-          one: "# citation key conflict",
-          other: "# citation key conflicts",
-        })
-      : null,
-  ]
-    .filter((value): value is string => value !== null)
-    .join(" · ");
 }

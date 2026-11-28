@@ -3,7 +3,6 @@
 }
 .reader-overlay > :is(dialog, .settings-page),
 dialog.mdbase-feedback-dialog,
-.library-row-menu,
 [popover] {
   animation: none;
   opacity: 1;
@@ -13,6 +12,15 @@ dialog.mdbase-feedback-dialog,
     transform 160ms var(--ease-out),
     display 120ms allow-discrete,
     overlay 120ms allow-discrete;
+}
+/* A focused menu item needs full text contrast from the first frame. */
+.library-row-menu {
+  transform: translateY(0);
+  transition: transform 160ms var(--ease-out);
+}
+.reader-overlay[data-state="closed"] > .library-row-menu {
+  visibility: hidden;
+  pointer-events: none;
 }
 .reader-menu::details-content {
   opacity: 0;
@@ -122,7 +130,6 @@ dialog.mdbase-feedback-dialog::backdrop {
   transition: opacity 160ms var(--ease-out);
 }
 .reader-overlay[data-state="closed"] > :is(dialog, .settings-page, [popover]),
-.reader-overlay[data-state="closed"] > .library-row-menu,
 dialog.mdbase-feedback-dialog:not([open]),
 [popover]:not(:popover-open) {
   opacity: 0;
@@ -146,9 +153,11 @@ dialog.mdbase-feedback-dialog:not([open])::backdrop {
   }
   .reader-overlay > :is(dialog, .settings-page),
   dialog.mdbase-feedback-dialog[open],
-  .library-row-menu,
   [popover]:popover-open {
     opacity: 0;
+    transform: translateY(-4px);
+  }
+  .library-row-menu {
     transform: translateY(-4px);
   }
   .reader-overlay > dialog::backdrop,
