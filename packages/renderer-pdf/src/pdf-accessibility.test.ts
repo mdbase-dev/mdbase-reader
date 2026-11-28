@@ -70,6 +70,11 @@ it("requests consecutive page batches and preserves an empty page in the middle"
     { pageCount: 37 } as PdfDocumentObject,
     vi.fn(),
   );
+  await vi.waitFor(() => expect(root.querySelectorAll("article section")).toHaveLength(1));
+  expect(extractText).toHaveBeenCalledOnce();
+  const image = root.querySelector("img")!;
+  vi.spyOn(image, "naturalWidth", "get").mockReturnValue(300);
+  image.dispatchEvent(new Event("load"));
   await vi.waitFor(() => expect(root.querySelectorAll("article section")).toHaveLength(37));
   expect(extractText.mock.calls.map(([, indexes]) => indexes.length)).toEqual([1, 32, 4]);
   expect([...root.querySelectorAll("article h2")].map((heading) => heading.textContent)).toEqual(

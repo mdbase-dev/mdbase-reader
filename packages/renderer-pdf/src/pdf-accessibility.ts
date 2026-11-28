@@ -101,6 +101,11 @@ export function installPdfAccessibility(
       }
       text.append(fragment);
       start += size;
+      if (start === 1 && document.pageCount > transcriptBatchSize) {
+        // Give the viewer's first bitmap priority over worker batches. A reader
+        // can still begin with page one while the visible pages are prepared.
+        await waitForPdfPageImage(root, lifetime.signal);
+      }
     }
     if (isActive()) {
       complete = true;
@@ -113,6 +118,39 @@ export function installPdfAccessibility(
     root.removeEventListener("keydown", keydown, true);
     text.remove();
   };
+}
+
+async function waitForPdfPageImage(root: ShadowRoot, signal: AbortSignal): Promise<void> {
+  const scroller = findPdfScroller(root);
+  const images = scroller?.querySelectorAll("img") ?? [];
+  if (
+    signal.aborted ||
+    Array.from(images).some((image) => image.complete && image.naturalWidth > 0)
+  ) {
+    return;
+  }
+  await new Promise<void>((resolve) => {
+    // Hidden or unrenderable pages must still receive a transcript.
+    const timeout = window.setTimeout(finish, 500);
+    root.addEventListener("load", onLoad, true);
+    signal.addEventListener("abort", finish, { once: true });
+    function finish(): void {
+      window.clearTimeout(timeout);
+      root.removeEventListener("load", onLoad, true);
+      signal.removeEventListener("abort", finish);
+      resolve();
+    }
+    function onLoad(event: Event): void {
+      const image = event.target;
+      if (
+        image instanceof HTMLImageElement &&
+        image.naturalWidth > 0 &&
+        (scroller ?? findPdfScroller(root))?.contains(image)
+      ) {
+        finish();
+      }
+    }
+  });
 }
 
 async function extractTranscriptBatch(

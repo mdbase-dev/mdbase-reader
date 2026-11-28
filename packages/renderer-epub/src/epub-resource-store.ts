@@ -21,28 +21,26 @@ export async function prepareEpubPublication(blob: Blob): Promise<PreparedEpubPu
   const baseUrl = `${location.origin}${RESOURCE_PREFIX}${sessionId}/`;
   // The archive and its manifest don't need the service worker. Wait for both
   // before publishing resources, including when one side fails.
-  const [worker, publication] = await Promise.allSettled([
-    ensurePublicationWorker(),
+  const [resources, publication] = await Promise.allSettled([
+    ensurePublicationWorker().then(() => caches.open(CACHE_NAME)),
     readPublication(blob, baseUrl),
   ]);
   if (publication.status === "rejected") {
     throw publication.reason;
   }
   const { archive, prepared } = publication.value;
-  if (worker.status === "rejected") {
+  if (resources.status === "rejected") {
     await archive.close();
-    throw worker.reason;
+    throw resources.reason;
   }
   const cachedUrls: string[] = [];
-  let cache: Cache | undefined;
+  const cache = resources.value;
   try {
-    cache = await caches.open(CACHE_NAME);
-    const resourceCache = cache;
     await mapConcurrent(archive.entries, EXTRACTION_CONCURRENCY, async (entry) => {
       const mediaType = prepared.mediaTypes.get(entry.path) ?? mediaTypeForPath(entry.path);
       const resource = await archive.readBlob(entry.path, mediaType);
       const url = epubResourceUrl(baseUrl, entry.path);
-      await resourceCache.put(url, resourceResponse(resource, mediaType));
+      await cache.put(url, resourceResponse(resource, mediaType));
       cachedUrls.push(url);
     });
     const manifestUrl = `${baseUrl}manifest.json`;
@@ -59,17 +57,14 @@ export async function prepareEpubPublication(blob: Blob): Promise<PreparedEpubPu
       async close() {
         if (!closed) {
           closed = true;
-          await Promise.all(cachedUrls.map((url) => resourceCache.delete(url)));
+          await Promise.all(cachedUrls.map((url) => cache.delete(url)));
           await archive.close();
         }
       },
     };
   } catch (reason) {
-    const resourceCache = cache;
     try {
-      if (resourceCache) {
-        await Promise.all(cachedUrls.map((url) => resourceCache.delete(url)));
-      }
+      await Promise.all(cachedUrls.map((url) => cache.delete(url)));
     } finally {
       await archive.close();
     }
