@@ -37,7 +37,7 @@ const headerHeight = 32;
 export interface LibraryTableProps {
   readonly sources: readonly SourceSummary[];
   readonly rowIds: readonly SourceId[];
-  readonly partRows?: ReadonlyMap<SourceId, LibraryPartRow>;
+  readonly partRowFor?: (id: SourceId) => LibraryPartRow | undefined;
   readonly onTogglePart?: (id: SourceId) => void;
   readonly layout: LibraryLayout;
   readonly onLayoutChange: (layout: LibraryLayout) => void;
@@ -173,7 +173,7 @@ export function LibraryTable(props: LibraryTableProps): JSX.Element {
         ref={gridRef}
         id={props.focused ? "reader-library-grid" : undefined}
         className={`library-table${layout.columns.includes("creator") ? " has-creator-column" : ""}${layout.columns.includes("format") ? " has-format-column" : ""}`}
-        role={props.partRows ? "treegrid" : "grid"}
+        role={props.partRowFor ? "treegrid" : "grid"}
         tabIndex={-1}
         aria-label={t({ message: "Sources", context: "LibraryTable interface" })}
         aria-rowcount={sources.length + 1}
@@ -326,7 +326,7 @@ function handlePartGridKey(
 ): boolean {
   const { sources, selection } = props;
   const source = sources[selection.active ?? 0];
-  const action = source && libraryPartKey(event.key, source, props.partRows?.get(source.id));
+  const action = source && libraryPartKey(event.key, source, props.partRowFor?.(source.id));
   if (!source || !action) {
     return false;
   }

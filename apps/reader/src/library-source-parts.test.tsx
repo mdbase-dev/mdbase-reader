@@ -19,17 +19,17 @@ describe("library source parts", () => {
     const matches = [other, book];
     const result = librarySourceParts(matches, all, new Set([book.id]), false, false);
     expect(result.sources).toBe(matches);
-    expect(result.rows.get(other.id)).toEqual({ depth: 0, expanded: true, expandable: false });
-    expect(result.rows.get(book.id)).toEqual({ depth: 0, expanded: false, expandable: false });
+    expect(result.rowFor(other.id)).toEqual({ depth: 0, expanded: true, expandable: false });
+    expect(result.rowFor(book.id)).toEqual({ depth: 0, expanded: false, expandable: false });
   });
   it("nests independently sorted parts, supports collapse, and keeps filtered-out parents' children at root", () => {
     const nested = librarySourceParts(all, all, new Set(), false, true);
     expect(nested.sources.map(({ id }) => id)).toEqual([book.id, chapter.id, section.id]);
-    expect(nested.rows.get(section.id)?.depth).toBe(2);
+    expect(nested.rowFor(section.id)?.depth).toBe(2);
     expect(librarySourceParts(all, all, new Set([book.id]), false, true).sources).toEqual([book]);
     const orphanedByFilter = librarySourceParts([chapter], all, new Set([book.id]), false, true);
     expect(orphanedByFilter.sources).toEqual([chapter]);
-    expect(orphanedByFilter.rows.get(chapter.id)).toMatchObject({ depth: 0, context: "in Book" });
+    expect(orphanedByFilter.rowFor(chapter.id)).toMatchObject({ depth: 0, context: "in Book" });
   });
   it("shows books and chapters as independent search hits, including book context", () => {
     const config = defaultLibraryView.configuration;
@@ -57,19 +57,19 @@ describe("library source parts", () => {
     const sources = [a, b, missing, ambiguous];
     const rows = librarySourceParts(sources, sources, new Set([a.id, b.id]), false, true);
     expect(rows.sources).toHaveLength(4);
-    expect(rows.rows.get(a.id)?.diagnostic).toContain("cycle");
-    expect(rows.rows.get(missing.id)?.diagnostic).toContain("Missing parent");
-    expect(rows.rows.get(ambiguous.id)?.diagnostic).toContain("[[b]]");
+    expect(rows.rowFor(a.id)?.diagnostic).toContain("cycle");
+    expect(rows.rowFor(missing.id)?.diagnostic).toContain("Missing parent");
+    expect(rows.rowFor(ambiguous.id)?.diagnostic).toContain("[[b]]");
     expect(
-      librarySourceParts([missing], [missing], new Set(), false, false).rows.get(missing.id)
+      librarySourceParts([missing], [missing], new Set(), false, false).rowFor(missing.id)
         ?.diagnostic,
     ).toContain("partial");
   });
   it("implements treegrid left/right travel while disclosures retain native Tab, Space and Enter semantics", () => {
-    const rows = librarySourceParts(all, all, new Set(), false, true).rows;
-    expect(libraryPartKey("ArrowLeft", book, rows.get(book.id))).toBe("collapse");
-    expect(libraryPartKey("ArrowRight", book, rows.get(book.id))).toBe("child");
-    expect(libraryPartKey("ArrowLeft", section, rows.get(section.id))).toBe("parent");
+    const rowFor = librarySourceParts(all, all, new Set(), false, true).rowFor;
+    expect(libraryPartKey("ArrowLeft", book, rowFor(book.id))).toBe("collapse");
+    expect(libraryPartKey("ArrowRight", book, rowFor(book.id))).toBe("child");
+    expect(libraryPartKey("ArrowLeft", section, rowFor(section.id))).toBe("parent");
     expect(
       libraryPartKey("ArrowRight", book, { depth: 0, expandable: true, expanded: false }),
     ).toBe("expand");
@@ -78,7 +78,7 @@ describe("library source parts", () => {
     const root = createRoot(host);
     const toggle = vi.fn();
     function Harness(): JSX.Element {
-      return <LibraryPartDisclosure source={book} row={rows.get(book.id)} onToggle={toggle} />;
+      return <LibraryPartDisclosure source={book} row={rowFor(book.id)} onToggle={toggle} />;
     }
     act(() => root.render(<Harness />));
     const button = host.querySelector("button");

@@ -1,7 +1,7 @@
 import { t } from "@lingui/core/macro";
 
 import { EpubArchive } from "./epub-archive.js";
-import { buildEpubManifest } from "./epub-manifest.js";
+import { buildEpubManifest, type PreparedEpubManifest } from "./epub-manifest.js";
 import { epubResourceUrl } from "./epub-path.js";
 
 const CACHE_NAME = "mdbase-reader-epub-v1";
@@ -17,19 +17,32 @@ export interface PreparedEpubPublication {
 }
 
 export async function prepareEpubPublication(blob: Blob): Promise<PreparedEpubPublication> {
-  await ensurePublicationWorker();
-  const archive = await EpubArchive.open(blob);
   const sessionId = crypto.randomUUID();
   const baseUrl = `${location.origin}${RESOURCE_PREFIX}${sessionId}/`;
+  // The archive and its manifest don't need the service worker. Wait for both
+  // before publishing resources, including when one side fails.
+  const [worker, publication] = await Promise.allSettled([
+    ensurePublicationWorker(),
+    readPublication(blob, baseUrl),
+  ]);
+  if (publication.status === "rejected") {
+    throw publication.reason;
+  }
+  const { archive, prepared } = publication.value;
+  if (worker.status === "rejected") {
+    await archive.close();
+    throw worker.reason;
+  }
   const cachedUrls: string[] = [];
-  const cache = await caches.open(CACHE_NAME);
+  let cache: Cache | undefined;
   try {
-    const prepared = await buildEpubManifest(archive, baseUrl);
+    cache = await caches.open(CACHE_NAME);
+    const resourceCache = cache;
     await mapConcurrent(archive.entries, EXTRACTION_CONCURRENCY, async (entry) => {
       const mediaType = prepared.mediaTypes.get(entry.path) ?? mediaTypeForPath(entry.path);
       const resource = await archive.readBlob(entry.path, mediaType);
       const url = epubResourceUrl(baseUrl, entry.path);
-      await cache.put(url, resourceResponse(resource, mediaType));
+      await resourceCache.put(url, resourceResponse(resource, mediaType));
       cachedUrls.push(url);
     });
     const manifestUrl = `${baseUrl}manifest.json`;
@@ -46,13 +59,32 @@ export async function prepareEpubPublication(blob: Blob): Promise<PreparedEpubPu
       async close() {
         if (!closed) {
           closed = true;
-          await Promise.all(cachedUrls.map((url) => cache.delete(url)));
+          await Promise.all(cachedUrls.map((url) => resourceCache.delete(url)));
           await archive.close();
         }
       },
     };
   } catch (reason) {
-    await Promise.all(cachedUrls.map((url) => cache.delete(url)));
+    const resourceCache = cache;
+    try {
+      if (resourceCache) {
+        await Promise.all(cachedUrls.map((url) => resourceCache.delete(url)));
+      }
+    } finally {
+      await archive.close();
+    }
+    throw reason;
+  }
+}
+
+async function readPublication(
+  blob: Blob,
+  baseUrl: string,
+): Promise<{ archive: EpubArchive; prepared: PreparedEpubManifest }> {
+  const archive = await EpubArchive.open(blob);
+  try {
+    return { archive, prepared: await buildEpubManifest(archive, baseUrl) };
+  } catch (reason) {
     await archive.close();
     throw reason;
   }
@@ -134,7 +166,8 @@ async function mapConcurrent<Value>(
   task: (value: Value) => Promise<void>,
 ): Promise<void> {
   let index = 0;
-  await Promise.all(
+  // Wait for every helper to stop writing before the caller removes partial results.
+  const results = await Promise.allSettled(
     Array.from({ length: Math.min(concurrency, values.length) }, async () => {
       while (index < values.length) {
         const value = values[index];
@@ -145,4 +178,8 @@ async function mapConcurrent<Value>(
       }
     }),
   );
+  const failed = results.find((result) => result.status === "rejected");
+  if (failed) {
+    throw failed.reason;
+  }
 }

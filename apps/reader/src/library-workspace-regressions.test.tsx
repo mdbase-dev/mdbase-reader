@@ -14,12 +14,12 @@ import type { ReaderWorkspaceGateway } from "./workspace-model.js";
 import type { ReadingStatus, Source, SourceId, SourceSummary } from "@mdbase-reader/core";
 
 vi.mock("./LibraryTable.js", () => ({
-  LibraryTable: ({ sources, onTogglePart, partRows, onChangeStatus }: LibraryTableProps) => (
+  LibraryTable: ({ sources, onTogglePart, partRowFor, onChangeStatus }: LibraryTableProps) => (
     <div data-table>
       {sources.map((source) => (
         <div key={source.id}>
           <span>{source.title}</span>
-          {partRows?.get(source.id)?.expandable ? (
+          {partRowFor?.(source.id)?.expandable ? (
             <button onClick={() => onTogglePart?.(source.id)}>Toggle {source.title}</button>
           ) : null}
           {onChangeStatus ? <StatusPicker source={source} onChange={onChangeStatus} /> : null}

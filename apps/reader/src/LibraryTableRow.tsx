@@ -39,7 +39,7 @@ export const LibraryTableRow = memo(function LibraryTableRow({
   editing,
   onEditCell,
   onEditDone,
-  partRows,
+  partRowFor,
   onTogglePart,
 }: LibraryTableProps & {
   readonly source: SourceSummary;
@@ -57,7 +57,7 @@ export const LibraryTableRow = memo(function LibraryTableRow({
   readonly onEditDone: (index: number) => void;
 }): JSX.Element {
   useLocale();
-  const part = partRows?.get(source.id);
+  const part = partRowFor?.(source.id);
   const context = part?.diagnostic ?? part?.context;
   const annotations = annotationCounts?.get(source.id);
   const selected = selection.ids.has(source.id);

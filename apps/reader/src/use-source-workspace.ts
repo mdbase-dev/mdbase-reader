@@ -58,13 +58,14 @@ export function useSourceWorkspace(options: SourceWorkspaceOptions): SourceWorks
     }
   }, [sourceId, selectSource]);
   const actions = useMemo(() => panelWorkspaceActions(dock), [dock]);
+  const openSourceIds = useMemo(() => sourceIdsInWorkspace(layout), [layout]);
   return {
     dock,
     layout,
     activePane: pane,
     activeTab: tab,
     activeSourceId: sourceId,
-    openSourceIds: sourceIdsInWorkspace(layout),
+    openSourceIds,
     ...actions,
   };
 }

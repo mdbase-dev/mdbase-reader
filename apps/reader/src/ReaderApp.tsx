@@ -2,7 +2,7 @@ import { t as translate } from "@lingui/core/macro";
 import { Trans } from "@lingui/react/macro";
 import { ConnectLayout } from "@mdbase-dev/ui/screens";
 import { sourceId } from "@mdbase-reader/core";
-import { useCallback, useEffect, useState, type JSX } from "react";
+import { useCallback, useEffect, useMemo, useState, type JSX } from "react";
 
 import { requestConfirmation } from "./confirmation.js";
 import {
@@ -117,6 +117,10 @@ function OpenedReaderApp({
   useEffect(() => () => sessionLocations.clear(), [sessionLocations]);
   const deploymentUpdateAvailable = useDeploymentUpdate();
   const sourceWorkspace = useRestoredSourceWorkspace(workspace, library);
+  const openSources = useMemo(
+    () => openSourcesOf(library.sources, sourceWorkspace.openSourceIds),
+    [library.sources, sourceWorkspace.openSourceIds],
+  );
   const libraryViews = useMdbaseLibraryViews(
     gateway,
     library.sourceIndex?.complete !== false ||
@@ -182,7 +186,7 @@ function OpenedReaderApp({
     gateway,
     libraryViews,
     source: workspace.selectedSource,
-    openSources: openSourcesOf(library.sources, sourceWorkspace.openSourceIds),
+    openSources,
     workspace,
     sourceWorkspace,
     composer,
@@ -243,9 +247,10 @@ function useRestoredSourceWorkspace(
   workspace: ReaderWorkspaceController,
   library: ReaderLibrarySnapshot,
 ): ReturnType<typeof useSourceWorkspace> {
+  const sourceIds = useMemo(() => library.sources.map(({ id }) => id), [library.sources]);
   return useSourceWorkspace({
     selectedSourceId: workspace.selectedSource?.id ?? null,
-    sourceIds: library.sources.map(({ id }) => id),
+    sourceIds,
     collectionKey: library.sources[0]?.collectionId ?? library.collectionName,
     sourceIndexComplete: library.sourceIndex?.complete !== false,
     selectSource: workspace.selectSource,

@@ -78,6 +78,12 @@ export class MarginMarkers {
     const scale = this.#scale();
     this.#layoutScale = scale;
     this.#positions = [];
+    const blockEdges = new Map<Element, number>();
+    const noteTitle = t({
+      message: "Highlight with a note",
+      context: "Reading margin marker tooltip",
+    });
+    const highlightTitle = t({ message: "Highlight", context: "Reading margin marker tooltip" });
     const markers = this.#ranges.flatMap(({ id, range, hasNote, color }) => {
       const rects = [...range.getClientRects()].filter(({ height }) => height > 0);
       const first = rects[0];
@@ -87,7 +93,11 @@ export class MarginMarkers {
       }
       // Beside the passage's own block, so indents and paginated columns keep it close.
       const block = blockAncestor(range.startContainer);
-      const edge = block ? block.getBoundingClientRect().left : first.left;
+      let edge = first.left;
+      if (block) {
+        edge = blockEdges.get(block) ?? block.getBoundingClientRect().left;
+        blockEdges.set(block, edge);
+      }
       this.#positions.push({
         id,
         x: (first.left - origin.left) / scale,
@@ -99,9 +109,7 @@ export class MarginMarkers {
       marker.style.top = `${String((first.top - origin.top) / scale)}px`;
       marker.style.height = `${String(Math.max(12, (last.bottom - first.top) / scale))}px`;
       marker.style.left = `${String(Math.max(4, (edge - origin.left) / scale - 14))}px`;
-      marker.title = hasNote
-        ? t({ message: "Highlight with a note", context: "Reading margin marker tooltip" })
-        : t({ message: "Highlight", context: "Reading margin marker tooltip" });
+      marker.title = hasNote ? noteTitle : highlightTitle;
       const ink = highlightColorSpec(color);
       marker.style.setProperty("--mdbase-marker", ink.light.ink);
       marker.style.setProperty("--mdbase-marker-dark", ink.dark.ink);
