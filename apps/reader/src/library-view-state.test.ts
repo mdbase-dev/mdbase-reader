@@ -54,9 +54,14 @@ it.each([398, 9021])("keeps search, conditions and opposing sorts consistent (se
   const course = prepareFieldCondition({ key: "course", operator: "is", value: "東京" });
   const score = prepareFieldCondition({ key: "score", operator: "at-least", value: "2" });
   for (let step = 0; step < 64; step++) {
-    const row = library[draw(library.length)]!;
-    row.properties = draw(4) === 0 ? {} : { course: draw(3) ? "東京" : "京都", score: draw(5) };
-    row.title = (draw(3) ? "Café " : "Thé ") + row.id.padStart(2, "0");
+    const index = draw(library.length);
+    const row = library[index]!;
+    const properties = draw(4) === 0 ? {} : { course: draw(3) ? "東京" : "京都", score: draw(5) };
+    library[index] = {
+      ...row,
+      properties,
+      title: (draw(3) ? "Café " : "Thé ") + row.id.padStart(2, "0"),
+    };
     const expected = library.filter(
       (r) =>
         r.title.startsWith("Café") &&
