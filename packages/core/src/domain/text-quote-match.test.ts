@@ -75,6 +75,78 @@ describe("matchTextQuote", () => {
     expect(matchTextQuote("text", { exact: " \n" })).toBeNull();
   });
 
+  it.each([
+    ["Show definition 📖 ", ""],
+    ["", "Show definition 📖 "],
+    ["café\u00ad", "cafe\u0301"],
+  ])("approximates edits between shared Unicode endpoints (%s → %s)", (saved, original) => {
+    const head = "東京 📖 — Observations include «";
+    const tail = "» in the café study.";
+    const text = `First. ${head}${saved}${tail} Next.`;
+    const quote = { exact: `${head}${original}${tail}`, prefix: "First. ", suffix: " Next." };
+    const start = "First. ".length;
+    const end = text.indexOf(" Next.");
+    expect(matchTextQuote(text, quote)).toEqual({
+      start,
+      end,
+      approximate: true,
+      ambiguous: false,
+    });
+    expect(textQuoteMatcher(text, "range")(quote)).toMatchObject({ start, end });
+  });
+
+  it("enforces the one-sided edit limit, including at the boundary", () => {
+    const opening = "0123456789abcdefghijklmnopqr"; // 28 UTF-16 units
+    const quote = { exact: `${opening}XXXX` }; // floor(32 / 8) = 4 allowed edits
+    expect(matchTextQuote(`${opening}YYYY`, quote)).toMatchObject({
+      start: 0,
+      end: 32,
+      approximate: true,
+    });
+    expect(matchTextQuote(`0123456789abcdefghijklmnopqZYYYY`, quote)).toBeNull();
+    expect(matchTextQuote(`${opening}YYY`, quote)).toBeNull();
+  });
+
+  it("prefers the approximate occurrence with fewer edits even when context favors another", () => {
+    const head = "Observations begin with the ";
+    const tail = " area of the café courtyard.";
+    const better = head + "orange" + tail;
+    const text = `First: ${head}closed${tail} Second: ${better}`;
+    const quote = { exact: head + "oranges" + tail, prefix: "First: " };
+    expect(matchTextQuote(text, quote)).toEqual({
+      start: text.indexOf(better),
+      end: text.length,
+      approximate: true,
+      ambiguous: false,
+    });
+  });
+
+  it("keeps the length estimate for very long candidate comparisons", () => {
+    const head = "The archived transcript begins here.";
+    const tail = "It ends with a signed conclusion.";
+    const passage = head + "x".repeat(2100) + tail;
+    const quote = { exact: head + "y".repeat(2101) + tail };
+    expect(matchTextQuote(passage, quote)).toEqual({
+      start: 0,
+      end: passage.length,
+      approximate: true,
+      ambiguous: false,
+    });
+  });
+
+  it("recomputes the approximation for each quote and document revision", () => {
+    const quote = { exact: "A distinctive beginning café 📖 a definite ending." };
+    const first = "A distinctive beginning hidden label café 📖 a definite ending.";
+    const second = "A distinctive beginning café 📖 a different label definite ending.";
+    const firstMatch = textQuoteMatcher(first);
+    const secondMatch = textQuoteMatcher(second);
+    expect(firstMatch(quote)).toMatchObject({ start: 0, end: first.length, approximate: true });
+    expect(firstMatch({ exact: "" })).toBeNull();
+    expect(secondMatch(quote)).toMatchObject({ start: 0, end: second.length, approximate: true });
+    expect(firstMatch(quote)).toMatchObject({ end: first.length });
+    expect(textQuoteMatcher("")(quote)).toBeNull();
+  });
+
   it("keeps surrogate pairs intact", () => {
     expect(matched("Read 📖 patiently.", { exact: "📖 patiently" })).toBe("📖 patiently");
   });

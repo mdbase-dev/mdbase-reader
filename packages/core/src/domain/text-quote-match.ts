@@ -315,27 +315,42 @@ function editDistance(left: string, right: string, limit: number): number {
   if (left.length * right.length > maximumComparisonCells) {
     return Math.abs(left.length - right.length);
   }
-  let previous = Array.from({ length: right.length + 1 }, (_, index) => index);
-  for (let row = 1; row <= left.length; row++) {
-    const current = [row];
+  // Approximate candidates often share a long opening and closing with the quote.
+  // Matching ends contribute zero edits, so only compare the changed interior.
+  const prefix = commonPrefix(left, right);
+  const leftRest = left.slice(prefix);
+  const rightRest = right.slice(prefix);
+  const suffix = commonSuffix(leftRest, rightRest);
+  const rows = leftRest.length - suffix;
+  const columns = rightRest.length - suffix;
+  const lengthDifference = Math.abs(rows - columns);
+  if (lengthDifference > limit || rows === 0 || columns === 0) {
+    return lengthDifference;
+  }
+  let previous = Array.from({ length: columns + 1 }, (_, index) => index);
+  let current = previous.slice();
+  for (let row = 1; row <= rows; row++) {
+    current[0] = row;
     let smallest = row;
-    for (let column = 1; column <= right.length; column++) {
+    for (let column = 1; column <= columns; column++) {
       const substitution =
-        (previous[column - 1] ?? 0) + (left[row - 1] === right[column - 1] ? 0 : 1);
+        (previous[column - 1] ?? 0) + (leftRest[row - 1] === rightRest[column - 1] ? 0 : 1);
       const value = Math.min(
         (previous[column] ?? 0) + 1,
         (current[column - 1] ?? 0) + 1,
         substitution,
       );
-      current.push(value);
+      current[column] = value;
       smallest = Math.min(smallest, value);
     }
     if (smallest > limit) {
       return smallest;
     }
-    previous = current;
+    const completed = current;
+    current = previous;
+    previous = completed;
   }
-  return previous[right.length] ?? 0;
+  return previous[columns] ?? 0;
 }
 
 function commonPrefix(left: string, right: string): number {
