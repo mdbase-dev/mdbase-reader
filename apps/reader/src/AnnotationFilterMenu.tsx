@@ -5,7 +5,7 @@ import { highlightColorKeys } from "@mdbase-reader/core";
 import { useId, useMemo, type JSX, type ReactNode } from "react";
 
 import {
-  annotationMatchesColor,
+  countAnnotationColors,
   searchAnnotationIndex,
   type AnnotationColorFilter,
   type AnnotationFilter,
@@ -240,15 +240,7 @@ function ColorChoices({
 }): JSX.Element | null {
   useLocale();
   const { colors, meanings } = useHighlightChoices();
-  const counts = useMemo(() => {
-    const shown = searchAnnotationIndex(scoped, "", view.filter);
-    return new Map(
-      highlightColorKeys.map((color) => [
-        color,
-        shown.filter((annotation) => annotationMatchesColor(annotation, color)).length,
-      ]),
-    );
-  }, [scoped, view.filter]);
+  const counts = useMemo(() => countAnnotationColors(scoped, view.filter), [scoped, view.filter]);
   const any = [...counts.values()].reduce((total, count) => total + count, 0);
   if (!any && !view.color) {
     return null;
