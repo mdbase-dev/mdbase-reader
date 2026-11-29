@@ -97,17 +97,16 @@ export class ConnectSourceRepository implements SourceRepository {
         ...(options.signal ? { signal: options.signal } : {}),
       });
       requireCompleteQuery(result.page);
-      const summaries = result.records
-        .map((record, index) =>
-          sourceSummaryFromContract(query.collectionId, record, result.page.records, index),
-        )
-        .filter(
-          (source) =>
-            query.readingStatus === undefined || source.readingStatus === query.readingStatus,
-        );
+      const summaries = result.records.map((record, index) =>
+        sourceSummaryFromContract(query.collectionId, record, result.page.records, index),
+      );
+      const matchingStatus =
+        query.readingStatus === undefined
+          ? summaries
+          : summaries.filter((source) => source.readingStatus === query.readingStatus);
       const items = await resolveSourceSummaryParts(
         this.client,
-        filterSources(summaries, query.search),
+        filterSources(matchingStatus, query.search),
         options,
       );
       cursor = result.page.cursor;

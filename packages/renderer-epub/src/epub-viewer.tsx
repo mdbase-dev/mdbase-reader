@@ -36,11 +36,13 @@ export function EpubViewerSurface({
     let surface: ReadiumEpubSurface | null = null;
     const open = async (): Promise<void> => {
       try {
-        const response = await fetch(document.url, { signal: lifetime.signal });
-        if (!response.ok) {
-          throw new Error(t`EPUB download failed with HTTP ${String(response.status)}.`);
-        }
-        publication = await prepareEpubPublication(await response.blob());
+        const blob = fetch(document.url, { signal: lifetime.signal }).then((response) => {
+          if (!response.ok) {
+            throw new Error(t`EPUB download failed with HTTP ${String(response.status)}.`);
+          }
+          return response.blob();
+        });
+        publication = await prepareEpubPublication(blob);
         if (isAborted(lifetime.signal)) {
           await publication.close();
           publication = null;

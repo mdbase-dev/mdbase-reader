@@ -23,6 +23,7 @@ interface AnnotationSearchEntry {
   readonly annotation: Annotation;
   readonly source: SourceSummary | undefined;
   text?: string;
+  hasComment?: boolean;
 }
 /**
  * `sources` is given when the list covers many sources: search then also matches a source's
@@ -55,16 +56,35 @@ export function searchAnnotationIndex(
   filter: AnnotationFilter,
 ): Annotation[] {
   const search = query.trim().toLocaleLowerCase();
-  return index
-    .filter(
-      (entry) =>
-        (filter === "all" ||
-          (filter === "comments"
-            ? Boolean(annotationBodyContent(entry.annotation.body).note.trim())
-            : entry.annotation.annotationType === filter)) &&
-        (!search || (entry.text ??= annotationSearchText(entry)).includes(search)),
-    )
-    .map(({ annotation }) => annotation);
+  const matches: Annotation[] = [];
+  for (const entry of index) {
+    const passed =
+      filter === "all" ||
+      (filter === "comments" ? entryHasComment(entry) : entry.annotation.annotationType === filter);
+    if (passed && (!search || (entry.text ??= annotationSearchText(entry)).includes(search))) {
+      matches.push(entry.annotation);
+    }
+  }
+  return matches;
+}
+
+export function annotationFilterCounts(
+  index: ReturnType<typeof indexAnnotations>,
+): ReadonlyMap<string, number> {
+  const counts = new Map<string, number>();
+  let comments = 0;
+  for (const entry of index) {
+    const type = entry.annotation.annotationType;
+    counts.set(type, (counts.get(type) ?? 0) + 1);
+    comments += Number(entryHasComment(entry));
+  }
+  counts.set("all", index.length);
+  counts.set("comments", comments);
+  return counts;
+}
+
+function entryHasComment(entry: AnnotationSearchEntry): boolean {
+  return (entry.hasComment ??= Boolean(annotationBodyContent(entry.annotation.body).note.trim()));
 }
 
 function annotationSearchText({ annotation, source }: AnnotationSearchEntry): string {
@@ -135,12 +155,31 @@ function position(annotation: Annotation): Position {
   return { kind: 3, section: "", offset: 0 };
 }
 const sectionOrder = new Intl.Collator(undefined, { numeric: true });
+const documentOrderKeys = new WeakMap<
+  Annotation,
+  { readonly file: string; readonly at: Position }
+>();
+
+function documentOrderKey(annotation: Annotation): {
+  readonly file: string;
+  readonly at: Position;
+} {
+  let key = documentOrderKeys.get(annotation);
+  if (!key) {
+    key = { file: annotationDocumentKey(annotation), at: position(annotation) };
+    documentOrderKeys.set(annotation, key);
+  }
+  return key;
+}
+
 function compareDocumentOrder(a: Annotation, b: Annotation): number {
   // Offsets are only comparable inside the same file, revision and coordinate basis.
-  const ap = position(a),
-    bp = position(b);
+  const left = documentOrderKey(a);
+  const right = documentOrderKey(b);
+  const ap = left.at;
+  const bp = right.at;
   return (
-    annotationDocumentKey(a).localeCompare(annotationDocumentKey(b)) ||
+    left.file.localeCompare(right.file) ||
     ap.kind - bp.kind ||
     sectionOrder.compare(ap.section, bp.section) ||
     ap.offset - bp.offset ||

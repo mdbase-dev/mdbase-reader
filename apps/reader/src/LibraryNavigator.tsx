@@ -10,6 +10,8 @@ import type { SourceId, SourceSummary } from "@mdbase-reader/core";
 
 const noSources: readonly SourceSummary[] = [];
 const noSourceLookup = new Map<SourceId, SourceSummary>();
+const needsParent = ({ creators, partOf }: SourceSummary): boolean =>
+  partOf !== undefined && creators.join(", ") === "";
 
 interface LibraryNavigatorProps {
   readonly open?: boolean;
@@ -60,10 +62,12 @@ export function LibraryNavigator({
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [hideRecent, openKey, sources],
   );
-  const hasSourceRows = openSources.length > 0 || recent.length > 0;
   const library = useMemo(
-    () => (hasSourceRows ? sourcesById(sources) : noSourceLookup),
-    [hasSourceRows, sources],
+    () =>
+      recent.some(needsParent) || openSources.some(needsParent)
+        ? sourcesById(sources)
+        : noSourceLookup,
+    [openSources, recent, sources],
   );
   const rowProps = { library, selectedSourceId, onPreviewSource, onOpenSource, onOpenBeside };
   return (

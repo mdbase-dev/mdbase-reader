@@ -53,6 +53,14 @@ it("does not hide bitmap content when a page has no accessible equivalent", asyn
     expect(root.querySelector("article p")?.textContent).toBe("No extractable text on this page."),
   );
   expect(root.querySelector("img")?.alt).toBe("PDF page image");
+  const newTile = document.createElement("img");
+  const button = document.createElement("button");
+  button.innerHTML = '<svg role="img"></svg>';
+  root.querySelector("[data-reader-pdf-viewport]")?.append(newTile, button);
+  await vi.waitFor(() => {
+    expect(newTile.alt).toBe("PDF page image");
+    expect(button.querySelector("svg")?.getAttribute("aria-hidden")).toBe("true");
+  });
   stop();
 });
 

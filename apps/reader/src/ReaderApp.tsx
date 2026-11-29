@@ -240,7 +240,10 @@ function openSourcesOf(
   sources: readonly SourceSummary[],
   openIds: readonly SourceId[],
 ): SourceSummary[] {
-  return openIds.flatMap((sourceId) => sources.filter(({ id }) => id === sourceId));
+  return openIds.flatMap((sourceId) => {
+    const source = sources.find(({ id }) => id === sourceId);
+    return source ? [source] : [];
+  });
 }
 
 function useRestoredSourceWorkspace(

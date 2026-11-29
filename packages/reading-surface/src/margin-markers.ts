@@ -75,7 +75,7 @@ export class MarginMarkers {
     // Measure from the layer itself: EPUB frames offset and zoom the root element, so viewport
     // coordinates are converted into the layer's own positioning space.
     const origin = this.#layer.getBoundingClientRect();
-    const scale = this.#scale();
+    const scale = origin.width > 0 ? origin.width : 1;
     this.#layoutScale = scale;
     this.#positions = [];
     const blockEdges = new Map<Element, number>();
@@ -84,12 +84,18 @@ export class MarginMarkers {
       context: "Reading margin marker tooltip",
     });
     const highlightTitle = t({ message: "Highlight", context: "Reading margin marker tooltip" });
-    const markers = this.#ranges.flatMap(({ id, range, hasNote, color }) => {
-      const rects = [...range.getClientRects()].filter(({ height }) => height > 0);
-      const first = rects[0];
-      const last = rects.at(-1);
+    const markers = this.#document.createDocumentFragment();
+    for (const { id, range, hasNote, color } of this.#ranges) {
+      let first: DOMRect | undefined;
+      let last: DOMRect | undefined;
+      for (const rect of range.getClientRects()) {
+        if (rect.height > 0) {
+          first ??= rect;
+          last = rect;
+        }
+      }
       if (!first || !last) {
-        return [];
+        continue;
       }
       // Beside the passage's own block, so indents and paginated columns keep it close.
       const block = blockAncestor(range.startContainer);
@@ -113,9 +119,9 @@ export class MarginMarkers {
       const ink = highlightColorSpec(color);
       marker.style.setProperty("--mdbase-marker", ink.light.ink);
       marker.style.setProperty("--mdbase-marker-dark", ink.dark.ink);
-      return [marker];
-    });
-    this.#layer.replaceChildren(...markers);
+      markers.append(marker);
+    }
+    this.#layer.replaceChildren(markers);
   }
 
   /** Reuses layout's coordinates: one geometry read, not thousands of Range reads per scroll. */
@@ -137,16 +143,6 @@ export class MarginMarkers {
       }
     }
     return nearest;
-  }
-
-  /** Rendered pixels per CSS pixel inside the layer, e.g. under a zoomed root. */
-  #scale(): number {
-    const probe = this.#document.createElement("i");
-    probe.style.cssText = "position:absolute;visibility:hidden;width:100px;height:0";
-    this.#layer.append(probe);
-    const scale = probe.getBoundingClientRect().width / 100;
-    probe.remove();
-    return scale > 0 ? scale : 1;
   }
 
   public destroy(): void {
@@ -174,7 +170,8 @@ function blockAncestor(node: Node): Element | null {
 // that follows a dark theme marks its root with data-reader-scheme="dark" and takes the dark ink.
 const marginStyles = `
 html { position: relative; }
-[data-mdbase-reader="margin"] { position: absolute; inset: 0 auto auto 0; width: 0; height: 0; z-index: 2; }
+/* A one-pixel width gives layout its scale under zoom without adding a measurement node. */
+[data-mdbase-reader="margin"] { position: absolute; inset: 0 auto auto 0; width: 1px; height: 0; z-index: 2; }
 [data-mdbase-reader="margin"] > span { --ink: var(--mdbase-marker, #e0a61e); position: absolute; width: 3px; border-radius: 3px; background: color-mix(in srgb, var(--ink) 60%, transparent); cursor: pointer; transition: background .15s, width .15s, transform .15s; }
 :root[data-reader-scheme="dark"] [data-mdbase-reader="margin"] > span { --ink: var(--mdbase-marker-dark, #edc14d); }
 [data-mdbase-reader="margin"] > span::after { content: ""; position: absolute; inset: -2px -8px; }

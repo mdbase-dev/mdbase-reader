@@ -16,25 +16,24 @@ export interface PreparedEpubPublication {
   close(): Promise<void>;
 }
 
-export async function prepareEpubPublication(blob: Blob): Promise<PreparedEpubPublication> {
+export async function prepareEpubPublication(
+  blob: Blob | Promise<Blob>,
+): Promise<PreparedEpubPublication> {
   const sessionId = crypto.randomUUID();
   const baseUrl = `${location.origin}${RESOURCE_PREFIX}${sessionId}/`;
-  // The archive and its manifest don't need the service worker. Wait for both
-  // before publishing resources, including when one side fails.
-  const [resources, publication] = await Promise.allSettled([
-    ensurePublicationWorker().then(() => caches.open(CACHE_NAME)),
-    readPublication(blob, baseUrl),
-  ]);
-  if (publication.status === "rejected") {
-    throw publication.reason;
-  }
-  const { archive, prepared } = publication.value;
-  if (resources.status === "rejected") {
+  // Worker startup can overlap the download and manifest preparation, which
+  // still report their own errors promptly.
+  const cacheReady = ensurePublicationWorker().then(() => caches.open(CACHE_NAME));
+  void cacheReady.catch(() => undefined);
+  const { archive, prepared } = await readPublication(await blob, baseUrl);
+  let cache: Cache;
+  try {
+    cache = await cacheReady;
+  } catch (reason) {
     await archive.close();
-    throw resources.reason;
+    throw reason;
   }
   const cachedUrls: string[] = [];
-  const cache = resources.value;
   try {
     await mapConcurrent(archive.entries, EXTRACTION_CONCURRENCY, async (entry) => {
       const mediaType = prepared.mediaTypes.get(entry.path) ?? mediaTypeForPath(entry.path);

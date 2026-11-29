@@ -1,8 +1,9 @@
 import { t } from "@lingui/core/macro";
+import { HttpFetcher } from "@readium/shared";
 
 import { inlinePublicationResources } from "./epub-resource-inlining.js";
 
-import type { FetchImplementation } from "@readium/shared";
+import type { FetchImplementation, Link, Resource } from "@readium/shared";
 
 const ACTIVE_ELEMENTS = "script, iframe, frame, frameset, object, embed, form, base";
 const URL_ATTRIBUTES = new Set([
@@ -27,12 +28,50 @@ export const safePublicationFetch: FetchImplementation = async (input, init) => 
   if (!response.ok || (init?.method ?? "GET").toUpperCase() === "HEAD") {
     return response;
   }
-  const mediaType = response.headers.get("content-type")?.split(";", 1)[0]?.trim().toLowerCase();
+  return sanitizePublicationResponse(response);
+};
+
+/** Readium's frame builder can consume the sanitized DOM directly. */
+export class SafePublicationFetcher extends HttpFetcher {
+  constructor() {
+    super(safePublicationFetch);
+  }
+
+  override get(link: Link): Resource {
+    const resource = super.get(link);
+    const url = link.toURL();
+    if (!url || !link.mediaType.isHTML) {
+      return resource;
+    }
+    return Object.assign(resource, {
+      async readAsXML(): Promise<Document> {
+        const response = await fetch(url);
+        if (!response.ok) {
+          throw new Error(
+            `http GET request for ${url} failed with HTTP status code ${String(response.status)}`,
+          );
+        }
+        const type = link.mediaType.essence;
+        if (publicationResponseMediaType(response) === type) {
+          return readPublicationDocument(response, type);
+        }
+        const sanitized = await sanitizePublicationResponse(response);
+        return new DOMParser().parseFromString(await sanitized.text(), parserMediaType(type));
+      },
+    });
+  }
+}
+
+function publicationResponseMediaType(response: Response): string | undefined {
+  return response.headers.get("content-type")?.split(";", 1)[0]?.trim().toLowerCase();
+}
+
+async function sanitizePublicationResponse(response: Response): Promise<Response> {
+  const mediaType = publicationResponseMediaType(response);
   if (mediaType !== "text/html" && mediaType !== "application/xhtml+xml") {
     return response;
   }
-  const publication = sanitizePublicationDocument(await response.text(), mediaType);
-  await inlinePublicationResources(publication, response.url);
+  const publication = await readPublicationDocument(response, mediaType);
   const sanitized = new XMLSerializer().serializeToString(publication);
   const headers = new Headers(response.headers);
   headers.delete("content-length");
@@ -42,7 +81,13 @@ export const safePublicationFetch: FetchImplementation = async (input, init) => 
     statusText: response.statusText,
     headers,
   });
-};
+}
+
+async function readPublicationDocument(response: Response, mediaType: string): Promise<Document> {
+  const publication = sanitizePublicationDocument(await response.text(), mediaType);
+  await inlinePublicationResources(publication, response.url);
+  return publication;
+}
 
 export function sanitizePublicationMarkup(markup: string, mediaType: string): string {
   return new XMLSerializer().serializeToString(sanitizePublicationDocument(markup, mediaType));

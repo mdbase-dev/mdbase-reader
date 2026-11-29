@@ -152,6 +152,7 @@ function sourceFields(
     ...(citation && !citation.valid ? { citationProblems: citation.problems } : {}),
     documents: documents(frontmatter["documents"]),
     relations: parseSourceRelations(frontmatter["relations"]),
+    properties: frontmatter,
   };
 }
 
@@ -186,11 +187,8 @@ export function sourceSummaryFromQuery(
   const frontmatter = record.effective ?? record.frontmatter;
   // Library views can show any field as a column, so the listing keeps the frontmatter.
   const partOf = partOfFromResult(record);
-  return {
-    ...sourceFields(collection, record, frontmatter),
-    properties: frontmatter,
-    ...(partOf ? { partOf } : {}),
-  };
+  const summary = sourceFields(collection, record, frontmatter);
+  return partOf ? { ...summary, partOf } : summary;
 }
 
 export function sourceFromDocument(
@@ -202,7 +200,6 @@ export function sourceFromDocument(
   return {
     ...sourceFields(collection, record, record.effective ?? record.frontmatter),
     ...(partOf ? { partOf } : {}),
-    properties: record.effective ?? record.frontmatter,
     ...(provenance !== undefined ? { cslProvenance: parseCslProvenance(provenance) } : {}),
     body: record.body ?? "",
     recordRevision: recordRevision(record.revision),
@@ -228,8 +225,5 @@ export function sourceSummaryFromContract(
   if (!implementation || !view) {
     throw new Error("Reader cannot select a unique source contract implementation.");
   }
-  return {
-    ...sourceFields(collection, view, implementation.fields),
-    properties: implementation.fields,
-  };
+  return sourceFields(collection, view, implementation.fields);
 }

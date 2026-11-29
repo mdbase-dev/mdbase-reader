@@ -1,3 +1,4 @@
+import { i18n } from "@lingui/core";
 import { t } from "@lingui/core/macro";
 
 import { findPdfScroller, findPdfViewport } from "./pdf-touch-selection-view.js";
@@ -29,7 +30,26 @@ export function installPdfAccessibility(
   let scroller: HTMLElement | null = null;
   let viewport: HTMLElement | null = null;
   const updateSheet = pdfSheetAccessibility(root);
+  const markMedia = (node: ShadowRoot | Element): void => {
+    const imageLabel = complete && allPagesHaveText ? "" : t`PDF page image`;
+    if (node instanceof HTMLImageElement) {
+      node.alt = imageLabel;
+    }
+    for (const image of node.querySelectorAll("img")) {
+      image.alt = imageLabel;
+    }
+    if (node instanceof Element && node.matches(pdfButtonIcon)) {
+      hideIcon(node);
+    }
+    for (const icon of node.querySelectorAll(pdfButtonIcon)) {
+      hideIcon(icon);
+    }
+  };
   const keydown = (event: Event): void => pdfNavigationKey(root, event as KeyboardEvent);
+  const stopLocale = i18n.on("change", () => {
+    update();
+    markMedia(root);
+  });
   root.addEventListener("keydown", keydown, true);
   const update = (): void => {
     updateSheet();
@@ -58,23 +78,24 @@ export function installPdfAccessibility(
     root
       .querySelector('[data-epdf-i="reader-page-controls"] input')
       ?.setAttribute("aria-label", t`Page`);
-    for (const image of root.querySelectorAll("img")) {
-      image.alt = complete && allPagesHaveText ? "" : t`PDF page image`;
-    }
-    for (const icon of root.querySelectorAll("button svg, [role=button] svg")) {
-      icon.setAttribute("aria-hidden", "true");
-      icon.removeAttribute("role");
-    }
   };
   const observer = new MutationObserver((records) => {
     // The accessible transcript adds one section per page. Those additions don't
     // change the viewer controls or images that this observer annotates.
     if (records.some(({ target }) => !text.contains(target))) {
       update();
+      for (const record of records) {
+        for (const node of record.addedNodes) {
+          if (node instanceof Element && root.contains(node) && !text.contains(node)) {
+            markMedia(node);
+          }
+        }
+      }
     }
   });
   observer.observe(root, { childList: true, subtree: true });
   update();
+  markMedia(root);
   void (async () => {
     for (let start = 0; start < document.pageCount && isActive();) {
       // Expose the first page promptly, then amortize worker messages for the rest.
@@ -108,15 +129,23 @@ export function installPdfAccessibility(
     }
     if (isActive()) {
       complete = true;
-      update();
+      markMedia(root);
     }
   })();
   return () => {
     lifetime.abort();
+    stopLocale();
     observer.disconnect();
     root.removeEventListener("keydown", keydown, true);
     text.remove();
   };
+}
+
+const pdfButtonIcon = "button svg, [role=button] svg";
+
+function hideIcon(icon: Element): void {
+  icon.setAttribute("aria-hidden", "true");
+  icon.removeAttribute("role");
 }
 
 function createTranscriptSection(

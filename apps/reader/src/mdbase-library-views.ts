@@ -225,8 +225,7 @@ export function applyLibraryViewConfiguration(
   const direction = sortDirection === "asc" ? 1 : -1;
   // Empty filters are the common library-open path. Sorting owns its input.
   const unfiltered = hasNoFilters(filter, query, tag);
-  // Metadata queries often discard most rows. Walk their original snapshot order.
-  let orders = sortField === "title" && !query ? titleOrders.get(sources) : undefined;
+  let orders = sortField === "title" ? titleOrders.get(sources) : undefined;
   const ordered = orders?.[sortDirection];
   if (unfiltered && ordered) {
     return ordered;

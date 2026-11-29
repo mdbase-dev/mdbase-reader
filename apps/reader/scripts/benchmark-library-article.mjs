@@ -55,7 +55,7 @@ const articles = Array.from({ length: 10_000 }, (_, index) => ({
   body: "",
   recordRevision: "rev-1",
 }));
-const browser = await chromium.launch();
+const browser = await chromium.launch({ chromiumSandbox: true });
 
 function summary(times) {
   const sorted = times.toSorted((a, b) => a - b);

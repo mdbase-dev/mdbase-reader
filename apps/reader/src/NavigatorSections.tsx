@@ -73,18 +73,27 @@ export function recentSources(
   open: readonly SourceSummary[],
 ): readonly SourceSummary[] {
   const openIds = new Set(open.map(({ id }) => id));
-  const candidates = sources.filter((source) => !openIds.has(source.id));
-  const opened = candidates
-    .filter((source) => source.reading?.lastOpenedAt)
-    .sort((left, right) =>
-      (right.reading?.lastOpenedAt ?? "").localeCompare(left.reading?.lastOpenedAt ?? ""),
-    );
-  const reading = candidates.filter(
-    (source) =>
-      !source.reading?.lastOpenedAt &&
-      (source.reading?.status ?? source.readingStatus) === "reading",
+  const opened: SourceSummary[] = [];
+  const reading: SourceSummary[] = [];
+  for (const source of sources) {
+    if (openIds.has(source.id)) {
+      continue;
+    }
+    if (source.reading?.lastOpenedAt) {
+      opened.push(source);
+    } else if (
+      reading.length < recentLimit &&
+      (source.reading?.status ?? source.readingStatus) === "reading"
+    ) {
+      reading.push(source);
+    }
+  }
+  opened.sort((left, right) =>
+    (right.reading?.lastOpenedAt ?? "").localeCompare(left.reading?.lastOpenedAt ?? ""),
   );
-  return [...opened, ...reading].slice(0, recentLimit);
+  return opened
+    .slice(0, recentLimit)
+    .concat(reading.slice(0, Math.max(0, recentLimit - opened.length)));
 }
 
 function sourceDetail(

@@ -5,6 +5,7 @@ import { highlightColorKeys } from "@mdbase-reader/core";
 import { useId, useMemo, type JSX, type ReactNode } from "react";
 
 import {
+  annotationFilterCounts,
   annotationMatchesColor,
   searchAnnotationIndex,
   type AnnotationColorFilter,
@@ -133,13 +134,7 @@ export function AnnotationFilterMenu({
   readonly footer?: ReactNode;
 }): JSX.Element {
   useLocale();
-  const counts = useMemo(
-    () =>
-      new Map(
-        filterChoices.map(({ value }) => [value, searchAnnotationIndex(scoped, "", value).length]),
-      ),
-    [scoped],
-  );
+  const counts = useMemo(() => annotationFilterCounts(scoped), [scoped]);
   return (
     <Menu
       className="annotation-filter-menu"

@@ -6,21 +6,14 @@ import {
   readingMeasureCharacters,
 } from "@mdbase-reader/reading-surface";
 import { EpubNavigator, EpubPreferences, type EpubNavigatorListeners } from "@readium/navigator";
-import {
-  HttpFetcher,
-  Locator,
-  LocatorLocations,
-  LocatorText,
-  Manifest,
-  Publication,
-} from "@readium/shared";
+import { Locator, LocatorLocations, LocatorText, Manifest, Publication } from "@readium/shared";
 
 import { createEpubAnnotationActivations } from "./epub-annotation-activation.js";
 import { annotationToEpubDecoration, applyAnnotationDecorations } from "./epub-decoration.js";
 import { EpubFrameEnhancements, clearFrameSelections } from "./epub-frames.js";
 import { sessionReadiumLocatorForPublication, stableReadiumLocator } from "./epub-locator.js";
 import { containsEpubAnnotationRange, resolveEpubReadingRange } from "./epub-reading-range.js";
-import { safePublicationFetch } from "./epub-safe-fetch.js";
+import { SafePublicationFetcher } from "./epub-safe-fetch.js";
 import { selectedTextDraft } from "./readium-selection.js";
 
 import type {
@@ -363,7 +356,7 @@ function readiumPublication(value: unknown): Publication {
   if (!manifest) {
     throw new Error(t({ message: "Readium could not parse the publication manifest." }));
   }
-  return new Publication({ manifest, fetcher: new HttpFetcher(safePublicationFetch) });
+  return new Publication({ manifest, fetcher: new SafePublicationFetcher() });
 }
 
 export function publicationPositions(publication: Publication): Locator[] {
