@@ -75,6 +75,7 @@ else if (path.includes("workflows/ci.yml/runs")) result = { workflow_runs: proce
   path: ".github/workflows/ci.yml", status: "completed", conclusion: "success",
 }] };
 else if (path.includes("workflows/publish-reader-extension.yml/runs")) result = [{ workflow_runs:
+  process.env.MOCK_RUNS ? JSON.parse(process.env.MOCK_RUNS) :
   process.env.BAD_PREVIOUS ? [{ id: 8, status: "completed", run_attempt: 1,
     path: ".github/workflows/publish-reader-extension.yml", event: "workflow_dispatch", head_branch: "main" }] : [],
 }];
@@ -83,6 +84,14 @@ else if (path.includes("actions/runs/8/artifacts")) result = {
 };
 else if (path.endsWith("artifacts/82/zip")) {
   process.stdout.write(readFileSync("state.zip")); process.exit(0);
+}
+else if (/actions\\/runs\\/(\\d+)\\/artifacts/.test(path)) {
+  const id = Number(path.match(/actions\\/runs\\/(\\d+)\\/artifacts/)[1]);
+  result = { artifacts: [{ id: 800 + id, name: "reader-store-extension-chrome-" + id, expired: false }] };
+}
+else if (/artifacts\\/(\\d+)\\/zip$/.test(path)) {
+  const id = Number(path.match(/artifacts\\/(\\d+)\\/zip$/)[1]) - 800;
+  process.stdout.write(readFileSync("receipt-" + id + ".zip")); process.exit(0);
 }
 else if (path.includes("git/matching-refs/")) result = [[]];
 else if (path.includes("contents/apps/extension/package.json")) result = process.env.BAD_CONTENT ? { content: "e30=".slice(0, 2) } : content({ version: "0.5.0" });
@@ -218,4 +227,79 @@ test("finish still stops failed build or publication without resetting started w
       assert.equal(saved.write_started, true);
     });
   }
+});
+
+test("prepare stops scanning older runs once every live store version is bound to another source and skips non-success runs", async () => {
+  const packReceipt = (payload) =>
+    execFileSync("python3", [
+      "-c",
+      "import io,sys,zipfile; o=io.BytesIO(); z=zipfile.ZipFile(o,'w'); z.writestr('store-cd-result.json',sys.argv[1]); z.close(); sys.stdout.buffer.write(o.getvalue())",
+      JSON.stringify(payload),
+    ]);
+  const baseRun = {
+    status: "completed",
+    run_attempt: 1,
+    path: ".github/workflows/publish-reader-extension.yml",
+    event: "workflow_dispatch",
+    head_branch: "main",
+  };
+  await fixture(
+    async ({ invoke, receipt, directory }) => {
+      await writeFile(
+        join(directory, "receipt-11.zip"),
+        packReceipt({
+          schema: "reader/store-cd/1",
+          target: "extension-chrome",
+          source: "b".repeat(40),
+          run_id: 11,
+          outcome: "submitted",
+          version: "0.5.0",
+        }),
+      );
+      // Run 10 intentionally has no receipt zip; if prepare scanned past run 11 it would fail.
+      assert.equal(invoke("prepare").status, 0);
+      const saved = JSON.parse(await readFile(receipt, "utf8"));
+      assert.equal(saved.outcome, "building");
+      assert.equal(saved.version, "0.5.1");
+      const calls = (await readFile(join(directory, "calls.jsonl"), "utf8"))
+        .trim()
+        .split("\n")
+        .map(JSON.parse);
+      assert.ok(!calls.some(({ path }) => path.includes("actions/runs/12/")));
+      assert.ok(calls.some(({ path }) => path.includes("actions/runs/11/")));
+      assert.ok(!calls.some(({ path }) => path.includes("actions/runs/10/")));
+    },
+    {
+      MOCK_RUNS: JSON.stringify([
+        { ...baseRun, id: 12, conclusion: "cancelled" },
+        { ...baseRun, id: 11, conclusion: "success" },
+        { ...baseRun, id: 10, conclusion: "success" },
+      ]),
+    },
+  );
+  await fixture(
+    async ({ invoke, receipt, directory }) => {
+      await writeFile(
+        join(directory, "receipt-11.zip"),
+        packReceipt({
+          schema: "reader/store-cd/1",
+          target: "extension-chrome",
+          source,
+          run_id: 11,
+          outcome: "submitted",
+          version: "0.5.0",
+        }),
+      );
+      assert.equal(invoke("prepare").status, 0);
+      const saved = JSON.parse(await readFile(receipt, "utf8"));
+      assert.equal(saved.outcome, "already-live");
+      assert.equal(saved.version, "0.5.0");
+    },
+    {
+      MOCK_RUNS: JSON.stringify([
+        { ...baseRun, id: 11, conclusion: "success" },
+        { ...baseRun, id: 10, conclusion: "success" },
+      ]),
+    },
+  );
 });

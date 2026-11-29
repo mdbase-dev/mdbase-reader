@@ -80,6 +80,7 @@ async function previousSubmission(source, versions) {
   }
 }
 async function readPreviousSubmission(source, versions) {
+  const remaining = new Set(versions);
   const pages = gh(
     `repos/${repository}/actions/workflows/${workflow}/runs?branch=main&event=workflow_dispatch&per_page=100`,
     { pages: true },
@@ -87,6 +88,7 @@ async function readPreviousSubmission(source, versions) {
   for (const run of pages.flatMap((page) => page.workflow_runs)) {
     if (
       run.status !== "completed" ||
+      (run.conclusion && run.conclusion !== "success") ||
       run.run_attempt !== 1 ||
       run.path !== `.github/workflows/${workflow}` ||
       run.event !== "workflow_dispatch" ||
@@ -102,13 +104,18 @@ async function readPreviousSubmission(source, versions) {
     const result = artifactJson(bytes, "store-cd-result.json");
     if (
       result.schema === "reader/store-cd/1" &&
-      result.source === source &&
       result.target === target &&
       result.run_id === run.id &&
       ["submitted", "already-live"].includes(result.outcome) &&
-      versions.includes(result.version)
-    )
-      return result.version;
+      remaining.has(result.version)
+    ) {
+      if (result.source === source) return result.version;
+      // Store versions are unique and immutable: once a live version's
+      // authoritative receipt binds a different source commit, older runs
+      // cannot prove that same version came from this source.
+      remaining.delete(result.version);
+      if (remaining.size === 0) return null;
+    }
   }
   return null;
 }
