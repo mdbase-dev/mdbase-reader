@@ -69,6 +69,9 @@ action, and one stylesheet section for each redesigned component.
 - **Reading comes first.** The Sources sidebar stays where the reader left it: nothing hides
   it when a document opens, and there is no setting for that. **Maximize document** is a header button and `mod+.`; it expands the
   document pane without promising to hide application controls. Escape restores the panes.
+  It lasts through highlighting: a mouse click in the page does not bring the header back
+  (the top edge does), and a comment's Annotations panel sits beside the document only
+  while the comment is written. Asking for a side panel restores the panes.
   `mod+\` toggles the sidebar and `mod+shift+\` the
   Notes panel. A side panel alone in its group has no close button, and its pane menu appears
   on hover.

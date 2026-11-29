@@ -64,6 +64,7 @@ import type { SourceId } from "@mdbase-reader/core";
 /** Below this width one panel fills the workspace and Reader's phone navigation takes over. */
 const compactBelow = 681;
 const skip = { history: "skip" } as const;
+const edgeSides: readonly EdgeSide[] = ["left", "right", "top", "bottom"];
 
 /**
  * Reader's workspace: which tabs are open and how they are arranged. The arrangement lives in a
@@ -88,6 +89,12 @@ export class ReaderPanelWorkspace {
   private computed: { key: unknown[]; layout: WorkspaceLayout } | null = null;
   private options: { key: unknown[]; value: LayoutOptions } | null = null;
   private singlePane = false;
+  /**
+   * A side panel beside a maximized document for a job that ends, such as writing a comment:
+   * the region it is in (none when it is in a pane) and whether the reader wanted that region
+   * open before. The window goes back to the document when the job ends.
+   */
+  private guest: { readonly side: EdgeSide | null; readonly wanted: boolean } | null = null;
   /** The side asked for last: when there is not room for both, the other one gives way. */
   private asked: EdgeSide | null = null;
   /** The source picked in the library: what a Notes panel shows while a library tab leads. */
@@ -192,6 +199,11 @@ export class ReaderPanelWorkspace {
       this.navigation.visit(active);
     } else if (this.focusedPanel && !panelTab(change.state.panels[this.focusedPanel])) {
       this.focusedPanel = tabPanels(change.state)[0]?.id ?? null;
+    }
+    // Whatever takes the document out of maximize ends the mode with it: its pane was restored
+    // from the pane menu, or its last tab closed. A phone shows one panel either way.
+    if (this.singlePane && !this.guest && !this.mobile && change.state.maximized === null) {
+      this.singlePane = false;
     }
     this.notify();
   };
@@ -611,7 +623,8 @@ export class ReaderPanelWorkspace {
 
   /** Options for laying the workspace out, shared by the view and by visibility checks. */
   layoutOptions = (): LayoutOptions => {
-    const key = [this.overviewOpen, this.chromeHidden, this.coarse, this.asked];
+    const guest = this.guest?.side;
+    const key = [this.overviewOpen, this.chromeHidden, this.coarse, this.asked, guest];
     if (!this.options || key.some((value, index) => value !== this.options?.key[index])) {
       this.options = {
         key,
@@ -622,6 +635,8 @@ export class ReaderPanelWorkspace {
           minMainWidth: 360,
           overview: this.overviewOpen,
           preferEdge: this.asked,
+          // A guest is all that joins a maximized document: the other regions stay away.
+          ...(guest ? { hiddenEdges: edgeSides.filter((side) => side !== guest) } : {}),
         },
       };
     }
@@ -646,6 +661,10 @@ export class ReaderPanelWorkspace {
     this.size = layout.size;
     // A side panel that was a phone's screen, or that has just given way, no longer holds focus.
     this.settleFocus();
+    // A phone has nothing to maximize, so a document maximized there fills a wider window now.
+    if (this.singlePane && !this.guest && !this.mobile && this.state.maximized === null) {
+      this.maximizePane();
+    }
     // Width decides what is on screen: the phone layout, and side panels that give way.
     if (previous?.width !== layout.size.width) {
       this.notify();
@@ -724,8 +743,19 @@ export class ReaderPanelWorkspace {
       this.reveal(position, this.homeOperations(position));
     }
   }
-  /** Put a side region on screen, without activating or moving anything in it. */
-  private reveal(position: EdgeSide, more: readonly Operation[] = []): void {
+  /**
+   * Put a side region on screen, without activating or moving anything in it. A maximized
+   * document makes way: asked for outright, the region ends maximize; `passing`, it is a guest.
+   */
+  private reveal(position: EdgeSide, more: readonly Operation[] = [], passing = false): void {
+    if (this.singlePane && !this.mobile) {
+      if (passing) {
+        this.guest ??= { side: position, wanted: this.state.edges[position]?.visible ?? false };
+      } else {
+        this.guest = null;
+        this.singlePane = false;
+      }
+    }
     this.asked = position;
     this.store.dispatch(
       {
@@ -740,8 +770,12 @@ export class ReaderPanelWorkspace {
     );
     this.notify();
   }
-  /** Take a side region off screen. */
+  /** Take a side region off screen. Putting a guest away gives the document the window back. */
   private hide(position: EdgeSide): void {
+    if (this.guest?.side === position) {
+      this.endPassing();
+      return;
+    }
     this.store.dispatch({ type: "batch", operations: this.hideOperations(position) }, skip);
   }
   private hideOperations(side: EdgeSide): Operation[] {
@@ -800,17 +834,68 @@ export class ReaderPanelWorkspace {
           },
         ];
   }
-  /** Focus mode: the pane in use fills the workspace until it is turned off. */
+  /** Whether the document is maximized: the pane in use fills the workspace until turned off. */
+  get focusMode(): boolean {
+    return this.singlePane;
+  }
+  /**
+   * Maximize the document, or restore the panes. The workspace keeps this, not the view, because
+   * the arrangement can end it: asking for a side panel does, and so does restoring the pane.
+   */
   setSinglePane = (value: boolean): void => {
     const was = this.singlePane;
     this.singlePane = value;
+    this.guest = null;
     if (value) {
-      const pane = this.pane();
-      if (pane && mainStacks(this.state).some(({ id }) => id === pane.id)) {
-        this.store.dispatch({ type: "maximize", stack: pane.id }, skip);
-      }
+      this.maximizePane();
     } else if (was) {
       this.store.dispatch({ type: "maximize", stack: null }, skip);
+    }
+    if (was !== value) {
+      this.notify();
+    }
+  };
+  private maximizePane(): void {
+    const pane = this.pane();
+    if (pane && mainStacks(this.state).some(({ id }) => id === pane.id)) {
+      this.store.dispatch({ type: "maximize", stack: pane.id }, skip);
+    }
+  }
+  /**
+   * The job a panel was shown for (`passing`) has ended. A guest of a maximized document goes
+   * back to how the reader had it, and the document fills the window again.
+   */
+  endPassing = (): void => {
+    const guest = this.guest;
+    if (!guest) {
+      return;
+    }
+    this.guest = null;
+    const content = this.focusedPanel ?? this.contentPanels()[0]?.id;
+    const pane = this.pane();
+    const reading = pane && mainStacks(this.state).some(({ id }) => id === pane.id);
+    this.store.dispatch(
+      {
+        type: "batch",
+        operations: [
+          ...(guest.side
+            ? [
+                {
+                  type: "configureEdge" as const,
+                  side: guest.side,
+                  options: { visible: guest.wanted },
+                },
+              ]
+            : []),
+          ...(content ? [{ type: "activate" as const, panel: content }] : []),
+          ...(reading ? [{ type: "maximize" as const, stack: pane.id }] : []),
+        ],
+      },
+      skip,
+    );
+    this.notify();
+    if (content && typeof document !== "undefined") {
+      returnKeyboard(content);
     }
   };
   /**
@@ -832,29 +917,41 @@ export class ReaderPanelWorkspace {
       this.hide(side);
     }
   }
-  /** Go to the Notes panel for one of a source's tools. One that was closed comes back. */
-  showNotes(view: NotesView, activate = true): void {
+  /**
+   * Go to the Notes panel for one of a source's tools. One that was closed comes back. `passing`
+   * is for a job that ends, such as writing a comment: it keeps a maximized document maximized,
+   * with the panel beside it until `endPassing`.
+   */
+  showNotes(view: NotesView, activate = true, passing = false): void {
     // One that follows a pane was put there for that pane; this is the one for everything else.
     const existing = this.notesPanels().find(
       (panel) => notesView(panel) === view && !followedPane(panel),
     );
     if (existing) {
-      this.show(existing.id, activate);
+      this.show(existing.id, activate, passing);
       return;
     }
-    this.bring("right", [
-      { type: "add", panel: notesPanel(view), target: { at: "edge", side: "right" }, activate },
-      ...this.edgeSetup("right"),
-    ]);
+    this.bring(
+      "right",
+      [
+        { type: "add", panel: notesPanel(view), target: { at: "edge", side: "right" }, activate },
+        ...this.edgeSetup("right"),
+      ],
+      passing,
+    );
   }
-  private show(id: string, activate: boolean): void {
+  private show(id: string, activate: boolean, passing = false): void {
     const stack = stackOfPanel(this.state, id);
     const side = stack ? edgeOfStack(this.state, stack.id) : null;
     const focus: Operation[] = activate ? [{ type: "activate", panel: id }] : [];
     if (stack) {
       if (side && !this.mobile) {
-        this.reveal(side, focus);
+        this.reveal(side, focus, passing);
       } else if (focus.length) {
+        // In a pane, maximize follows the reader to it, and goes back with them afterwards.
+        if (passing && !side && this.singlePane && !this.mobile) {
+          this.guest ??= { side: null, wanted: false };
+        }
         // In a pane, or on a phone where it is a screen of its own: going to it is enough.
         this.store.dispatch({ type: "batch", operations: focus }, skip);
       }
@@ -866,9 +963,9 @@ export class ReaderPanelWorkspace {
     }
   }
   /** Add panels to the side they start at, and put that side on screen. */
-  private bring(side: "left" | "right", operations: readonly Operation[]): void {
+  private bring(side: "left" | "right", operations: readonly Operation[], passing = false): void {
     if (!this.mobile) {
-      this.reveal(side, operations);
+      this.reveal(side, operations, passing);
       return;
     }
     // A phone's screen says nothing about whether the side is open on a wider window.
@@ -888,6 +985,9 @@ export class ReaderPanelWorkspace {
       this.openLibrary();
     }
     const focused = this.focusedPanel;
+    // Flattening restores the panes; a document that was maximized is maximized again after.
+    const maximized = this.singlePane;
+    this.guest = null;
     this.asked = null;
     const operations: Operation[] = [{ type: "maximize", stack: null }, { type: "flatten" }];
     const away = (panel: PanelDescriptor, side: EdgeSide): boolean => {
@@ -943,7 +1043,7 @@ export class ReaderPanelWorkspace {
     if (!this.state.panels[navigatorPanelId]) {
       this.show(navigatorPanelId, false);
     }
-    if (this.singlePane) {
+    if (maximized) {
       this.setSinglePane(true);
     }
   }
@@ -984,6 +1084,17 @@ export class ReaderPanelWorkspace {
   redo = (): void => {
     this.store.redo(keepOpen);
   };
+}
+
+/** The keyboard goes back to a tab's page with the window, unless the reader has moved on. */
+function returnKeyboard(panel: string): void {
+  const focused = document.activeElement;
+  const page = document
+    .querySelector<HTMLElement>(`[data-mp-panel="${CSS.escape(panel)}"]`)
+    ?.querySelector<HTMLElement>("[data-session-id]");
+  if (page && (!focused || focused === document.body || focused.closest("[data-mp-panel]"))) {
+    focusReadingPane(page);
+  }
 }
 
 /** Undo rewinds where things are; what is open, shown or maximized stays as it is now. */

@@ -16,19 +16,22 @@ export const chromeHiddenAttribute = "data-chrome-hidden";
  *   top edge or focus moves into them.
  * - While a phone shows a document they hide as the reader reads on.
  *
- * Either way, scrolling back, reaching the start, or tapping the page brings them back. This
- * happens mid-scroll, so it sets an attribute on the shell rather than React state: re-rendering
+ * Either way, scrolling back, reaching the start, or tapping the page brings them back. A mouse
+ * in reading mode has the top edge for that, so its clicks stay with the text: selecting, and
+ * choosing a highlight, do not move the page. This happens mid-scroll, so it sets an attribute on the shell rather than React state: re-rendering
  * the whole workspace for it cost more than the change itself.
  */
 export function useReadingChrome(input: {
   readonly shell: RefObject<HTMLElement | null>;
   readonly focusMode: boolean;
   readonly autoHide: boolean;
+  /** A pointer that hovers is in use, and can reach the top edge. */
+  readonly hover: boolean;
   readonly surface: ReadingSurface | null;
   /** Lays the workspace out at once when the chrome changes; see `setChromeHidden`. */
   readonly onChange: () => void;
 }): void {
-  const { shell, focusMode, autoHide, surface, onChange } = input;
+  const { shell, focusMode, autoHide, hover, surface, onChange } = input;
   useEffect(() => {
     const setHidden = (hidden: boolean): void => setChromeHidden(shell, hidden, onChange);
     // A new document or mode starts with its chrome showing.
@@ -39,13 +42,16 @@ export function useReadingChrome(input: {
     const motion = surface.capabilities.motion?.motions.subscribe((value) =>
       setHidden(value === "forward"),
     );
-    const tapped = surface.capabilities.textSelection?.cleared?.subscribe(() => setHidden(false));
+    const tapped =
+      autoHide || !hover
+        ? surface.capabilities.textSelection?.cleared?.subscribe(() => setHidden(false))
+        : undefined;
     return () => {
       motion?.();
       tapped?.();
       setHidden(false);
     };
-  }, [autoHide, focusMode, onChange, shell, surface]);
+  }, [autoHide, focusMode, hover, onChange, shell, surface]);
   useEffect(() => {
     if (!focusMode) {
       return undefined;

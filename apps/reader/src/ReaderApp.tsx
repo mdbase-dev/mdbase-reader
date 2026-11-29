@@ -109,7 +109,6 @@ function OpenedReaderApp({
   readonly workspace: ReaderWorkspaceController;
   readonly library: ReaderWorkspaceViewModel["library"];
 }): JSX.Element {
-  const [focusMode, setFocusMode] = useState(false);
   const [commandsOpen, setCommandsOpen] = useState<boolean | "shortcuts">(false);
   const [theme, changeTheme] = useThemePreference();
   const [surfaces, setSurfaces] = useState<ReadonlyMap<string, ReadingSurface>>(new Map());
@@ -117,6 +116,14 @@ function OpenedReaderApp({
   useEffect(() => () => sessionLocations.clear(), [sessionLocations]);
   const deploymentUpdateAvailable = useDeploymentUpdate();
   const sourceWorkspace = useRestoredSourceWorkspace(workspace, library);
+  // The workspace keeps whether the document is maximized: its arrangement can end that.
+  const { dock } = sourceWorkspace;
+  const focusMode = dock.focusMode;
+  const setFocusMode = useCallback(
+    (value: boolean | ((current: boolean) => boolean)): void =>
+      dock.setSinglePane(typeof value === "function" ? value(dock.focusMode) : value),
+    [dock],
+  );
   const openSources = useMemo(
     () => openSourcesOf(library.sources, sourceWorkspace.openSourceIds),
     [library.sources, sourceWorkspace.openSourceIds],
