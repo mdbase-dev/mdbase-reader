@@ -21,11 +21,19 @@ export function intentKey(tabId: number): string {
 }
 
 export function isExtensionMessage(value: unknown): value is ExtensionMessage {
+  if (typeof value !== "object" || value === null || !("type" in value)) {
+    return false;
+  }
+  if (value.type === "mdbase-reader/selection" || value.type === "mdbase-reader/posts-changed") {
+    return true;
+  }
   return (
-    typeof value === "object" &&
-    value !== null &&
-    "type" in value &&
-    typeof value.type === "string" &&
-    value.type.startsWith("mdbase-reader/")
+    value.type === "mdbase-reader/invoke" &&
+    "tabId" in value &&
+    typeof value.tabId === "number" &&
+    Number.isSafeInteger(value.tabId) &&
+    value.tabId >= 0 &&
+    "intent" in value &&
+    (value.intent === "capture" || value.intent === "highlight" || value.intent === "note")
   );
 }
