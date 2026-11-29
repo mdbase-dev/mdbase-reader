@@ -6,7 +6,10 @@ export function unrollThread(
   available: readonly PostPart[],
   partial: boolean,
 ): SocialPost {
-  const byId = new Map(available.map((part) => [part.id, part]));
+  const byId = new Map<string, PostPart>();
+  for (const part of available) {
+    byId.set(part.id, part);
+  }
   byId.set(selected.id, selected);
   let root = selected;
   const seen = new Set([root.id]);
@@ -18,18 +21,32 @@ export function unrollThread(
     root = parent;
     seen.add(root.id);
   }
+  const replies = new Map<string, PostPart[]>();
+  for (const item of byId.values()) {
+    if (item.inReplyTo == null || item.author.id !== selected.author.id) {
+      continue;
+    }
+    const siblings = replies.get(item.inReplyTo);
+    if (siblings) {
+      siblings.push(item);
+    } else {
+      replies.set(item.inReplyTo, [item]);
+    }
+  }
   const parts: PostPart[] = [];
+  const visited = new Set<string>();
   const visit = (part: PostPart): void => {
-    if (parts.some((item) => item.id === part.id)) {
+    if (visited.has(part.id)) {
       return;
     }
+    visited.add(part.id);
     parts.push(part);
-    const children = [...byId.values()]
-      .filter((item) => item.inReplyTo === part.id && item.author.id === selected.author.id)
-      .sort(
+    replies
+      .get(part.id)
+      ?.sort(
         (a, b) => (a.published ?? "").localeCompare(b.published ?? "") || a.id.localeCompare(b.id),
-      );
-    children.forEach(visit);
+      )
+      .forEach(visit);
   };
   visit(root);
   return { ...root, threadRoot: root.id, parts, threadPartial: partial };
