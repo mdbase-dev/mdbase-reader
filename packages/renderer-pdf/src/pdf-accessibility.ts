@@ -26,13 +26,22 @@ export function installPdfAccessibility(
   let allPagesHaveText = true;
   let complete = false;
   let viewportReady = false;
+  let scroller: HTMLElement | null = null;
+  let viewport: HTMLElement | null = null;
   const updateSheet = pdfSheetAccessibility(root);
   const keydown = (event: Event): void => pdfNavigationKey(root, event as KeyboardEvent);
   root.addEventListener("keydown", keydown, true);
   const update = (): void => {
     updateSheet();
-    const scroller = findPdfScroller(root);
-    const viewport = findPdfViewport(scroller);
+    // Page tiles and the touch overlay also mutate this tree. The scroller
+    // and its viewport usually survive those updates.
+    if (!scroller || !root.contains(scroller)) {
+      scroller = findPdfScroller(root);
+      viewport = null;
+    }
+    if (scroller && !viewport?.contains(scroller)) {
+      viewport = findPdfViewport(scroller);
+    }
     if (scroller && !scroller.contains(text)) {
       scroller.prepend(text);
     }

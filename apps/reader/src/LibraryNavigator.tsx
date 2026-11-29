@@ -8,6 +8,9 @@ import { sourcesById } from "./source-creators.js";
 import type { MdbaseLibraryView } from "./mdbase-library-views.js";
 import type { SourceId, SourceSummary } from "@mdbase-reader/core";
 
+const noSources: readonly SourceSummary[] = [];
+const noSourceLookup = new Map<SourceId, SourceSummary>();
+
 interface LibraryNavigatorProps {
   readonly open?: boolean;
   readonly sources: readonly SourceSummary[];
@@ -33,7 +36,7 @@ interface LibraryNavigatorProps {
 export function LibraryNavigator({
   open = true,
   sources,
-  openSources = [],
+  openSources = noSources,
   selectedSourceId,
   activeView,
   views,
@@ -52,9 +55,16 @@ export function LibraryNavigator({
   const { t } = useLingui();
   // The open list is rebuilt on every workspace render; its identities are what matter.
   const openKey = openSources.map(({ id }) => id).join("\n");
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  const recent = useMemo(() => recentSources(sources, openSources), [openKey, sources]);
-  const library = useMemo(() => sourcesById(sources), [sources]);
+  const recent = useMemo(
+    () => (hideRecent ? noSources : recentSources(sources, openSources)),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [hideRecent, openKey, sources],
+  );
+  const hasSourceRows = openSources.length > 0 || recent.length > 0;
+  const library = useMemo(
+    () => (hasSourceRows ? sourcesById(sources) : noSourceLookup),
+    [hasSourceRows, sources],
+  );
   const rowProps = { library, selectedSourceId, onPreviewSource, onOpenSource, onOpenBeside };
   return (
     <aside
@@ -80,7 +90,7 @@ export function LibraryNavigator({
             {...rowProps}
           />
         ) : null}
-        {recent.length > 0 && !hideRecent ? (
+        {recent.length > 0 ? (
           <NavigatorShortList
             label={t({ message: "Recent", context: "LibraryNavigator interface" })}
             sources={recent}

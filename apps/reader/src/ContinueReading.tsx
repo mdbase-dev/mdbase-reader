@@ -1,6 +1,7 @@
 import { t, t as translate } from "@lingui/core/macro";
 import { useLingui as useLocale } from "@lingui/react";
 import { Trans } from "@lingui/react/macro";
+import { useMemo } from "react";
 
 import { publicationDateLabel } from "./library-publication-date.js";
 import {
@@ -24,7 +25,7 @@ export function continueReadingSources(
   sources: readonly SourceSummary[],
   limit = continueLimit,
 ): readonly SourceSummary[] {
-  return [...sources]
+  return sources
     .filter(
       (source) =>
         source.documents.length > 0 &&
@@ -58,11 +59,14 @@ export function ContinueReading({
   readonly sources: readonly SourceSummary[];
   readonly onOpen: (id: SourceId) => void;
 }): JSX.Element | null {
-  const resumable = continueReadingSources(sources);
-  if (resumable.length === 0) {
+  const resumable = useMemo(() => continueReadingSources(sources), [sources]);
+  const library = useMemo(
+    () => (resumable.length > 0 ? sourcesById(sources) : null),
+    [resumable, sources],
+  );
+  if (!library) {
     return null;
   }
-  const library = sourcesById(sources);
   return (
     <section className="continue-reading" aria-labelledby="continue-reading-heading">
       <h2 id="continue-reading-heading">

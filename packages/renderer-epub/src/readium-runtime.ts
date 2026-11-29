@@ -1,6 +1,7 @@
 import { t } from "@lingui/core/macro";
 import {
   createEventEmitter,
+  defaultReadingTypography,
   pageMotionTracker,
   readingMeasureCharacters,
 } from "@mdbase-reader/reading-surface";
@@ -134,6 +135,7 @@ export async function createReadiumRuntime(input: {
     throw new Error(t({ message: "Readium cannot open an EPUB with an empty reading order." }));
   }
   const initialLocator = startingLocator(input, publication) ?? positions[0];
+  let appliedTypography: ReadingTypography | null = defaultReadingTypography;
 
   const listeners: EpubNavigatorListeners = {
     frameLoaded: () => undefined,
@@ -165,7 +167,7 @@ export async function createReadiumRuntime(input: {
     listeners,
     positions,
     initialLocator,
-    { preferences: {}, defaults: readerEpubDefaults },
+    { preferences: epubPreferences(defaultReadingTypography), defaults: readerEpubDefaults },
   );
   await navigator.load();
   const annotationActivations = createEpubAnnotationActivations(navigator);
@@ -220,7 +222,24 @@ export async function createReadiumRuntime(input: {
       navigator.applyDecorations(decoration ? [decoration] : [], "mdbase-reader-active-annotation");
       frames.setActive(decoration && annotation ? annotation.id : null);
     },
-    setTypography: (typography) => navigator.submitPreferences(epubPreferences(typography)),
+    async setTypography(typography) {
+      if (
+        typography.scale === appliedTypography?.scale &&
+        typography.measure === appliedTypography.measure &&
+        typography.face === appliedTypography.face
+      ) {
+        return;
+      }
+      appliedTypography = typography;
+      try {
+        await navigator.submitPreferences(epubPreferences(typography));
+      } catch (reason) {
+        if (appliedTypography === typography) {
+          appliedTypography = null;
+        }
+        throw reason;
+      }
+    },
     async destroy() {
       locationListeners.clear();
       selectionListeners.clear();

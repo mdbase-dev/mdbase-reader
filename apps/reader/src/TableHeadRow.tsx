@@ -4,8 +4,6 @@ import { HeaderCell } from "./LibraryTableHeader.js";
 import { useRovingControls } from "./use-roving-controls.js";
 import { clampWidth, type ColumnsTable } from "./use-table-columns.js";
 
-import type { RowData } from "@tanstack/react-table";
-
 export type SortDirection = "asc" | "desc";
 
 /** How one column's header presents itself; the table decides what each column means. */
@@ -20,7 +18,7 @@ export interface HeaderColumn {
 }
 
 /** A sticky header row: sorting, per-column menus, resizing, reordering and hiding columns. */
-export function TableHeadRow<Row extends RowData>({
+export function TableHeadRow({
   table,
   gridTemplateColumns,
   columns,
@@ -28,7 +26,7 @@ export function TableHeadRow<Row extends RowData>({
   onSort,
   trailing,
 }: {
-  readonly table: ColumnsTable<Row>;
+  readonly table: ColumnsTable;
   readonly gridTemplateColumns: string;
   readonly columns: readonly HeaderColumn[];
   readonly onColumnsChange: (ids: readonly string[]) => void;
