@@ -15,9 +15,8 @@ import {
   annotationGroupHeadings,
   unlocatedGroupLabel,
 } from "./annotation-groups.js";
-
-import { seededIndex } from "./state-machine.test-fixtures.js";
 import { annotationMatchesColor } from "./annotation-list-order.js";
+import { seededIndex } from "./state-machine.test-fixtures.js";
 const book = sourceId("book");
 const chapter = sourceId("chapter");
 const base: Annotation = {
@@ -162,9 +161,11 @@ it.each([398, 1771])("regroups recoloured and edited passages after reload (seed
     Object.assign(cards[i]!, onPage(String(i), state.page, state.part ? chapter : book), {
       annotationType: state.note ? "note" : "highlight",
       color: state.pink ? "pink" : "yellow",
-      body: "Comment " + step,
+      body: "Comment " + String(step),
     });
-    if (step % 5 === 0) cards = structuredClone(cards);
+    if (step % 5 === 0) {
+      cards = structuredClone(cards);
+    }
     for (const color of ["", "pink", "yellow"] as const) {
       const visible = cards.filter((card) => annotationMatchesColor(card, color));
       const indices = model.flatMap((m, index) =>
@@ -178,7 +179,7 @@ it.each([398, 1771])("regroups recoloured and edited passages after reload (seed
           const prev = pos ? model[indices[pos - 1]!] : undefined;
           return prev?.page === m.page && prev.part === m.part
             ? null
-            : ["p. " + (m.page + 1), m.part ? "Chapter 2" : undefined];
+            : ["p. " + String(m.page + 1), m.part ? "Chapter 2" : undefined];
         }),
       );
     }
@@ -197,9 +198,14 @@ it.each([211, 398])(
     let prefix = "";
     let suffix = "";
     for (let step = 0; step < 24; step++) {
-      if (draw(2)) prefix += "Introduction " + step + ". ";
-      else suffix += " Afterword " + passage + ".";
-      if (step % 4 === 0) quote = structuredClone(quote);
+      if (draw(2)) {
+        prefix += "Introduction " + String(step) + ". ";
+      } else {
+        suffix += " Afterword " + passage + ".";
+      }
+      if (step % 4 === 0) {
+        quote = structuredClone(quote);
+      }
       expect(matchTextQuote(prefix + original + suffix, quote)).toMatchObject({
         start: prefix.length + start,
         end: prefix.length + start + passage.length,

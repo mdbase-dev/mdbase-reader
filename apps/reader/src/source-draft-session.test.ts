@@ -220,10 +220,10 @@ it.each([398, 719])(
     const storage = draftStorage();
     let local = "";
     for (let i = 0; i < 2 + (seed % 4); i++) {
-      local += " local " + draw(100);
+      local += " local " + String(draw(100));
       writeSourceDraft(storage, native.source, local);
     }
-    const remote = "Other device " + draw(100);
+    const remote = "Other device " + String(draw(100));
     native.app.replica().editElsewhere(native.source.path, { body: remote });
     const session = new SourceDraftSession(native.app.mdbase, native.source, storage, vi.fn());
     cleanup.push(() => trackUnstoredSourceChanges(session, false));
@@ -235,7 +235,7 @@ it.each([398, 719])(
     const chosen = keepLocal ? local : remote;
     expect(session.getText()).toBe(chosen);
     native.app.replica().setOnline(false);
-    const next = chosen + " offline " + draw(100);
+    const next = chosen + " offline " + String(draw(100));
     session.edit(next);
     await session.save();
     expect(readSourceDraft(storage, native.source)?.body).toBe(next);
