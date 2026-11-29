@@ -8,6 +8,11 @@ const revealBandPx = 64;
 const chromeSelector = ".reader-header, .mp-header";
 /** Set on the shell while its chrome is hidden; styles key off it. */
 export const chromeHiddenAttribute = "data-chrome-hidden";
+/**
+ * The height a PDF keeps while the chrome comes and goes, set on the shell. Its viewer fits
+ * pages to its own height, so following the header in and out would zoom the pages each time.
+ */
+export const pdfHeightProperty = "--reader-pdf-height";
 
 /**
  * Hides and shows Reader's header, tabs and phone bars so they make way for the text:
@@ -18,7 +23,8 @@ export const chromeHiddenAttribute = "data-chrome-hidden";
  *
  * Either way, scrolling back, reaching the start, or tapping the page brings them back. A mouse
  * in reading mode has the top edge for that, so its clicks stay with the text: selecting, and
- * choosing a highlight, do not move the page. This happens mid-scroll, so it sets an attribute on the shell rather than React state: re-rendering
+ * choosing a highlight, do not move the page. A PDF keeps the height it has without the chrome
+ * while this goes on: the chrome moves it down, and never re-fits its pages. This happens mid-scroll, so it sets an attribute on the shell rather than React state: re-rendering
  * the whole workspace for it cost more than the change itself.
  */
 export function useReadingChrome(input: {
@@ -33,9 +39,10 @@ export function useReadingChrome(input: {
 }): void {
   const { shell, focusMode, autoHide, hover, surface, onChange } = input;
   useEffect(() => {
-    const setHidden = (hidden: boolean): void => setChromeHidden(shell, hidden, onChange);
+    const setHidden = (hidden: boolean): void => setChromeHidden(shell, hidden, onChange, true);
+    const restore = (): void => setChromeHidden(shell, false, onChange, false);
     // A new document or mode starts with its chrome showing.
-    setHidden(false);
+    restore();
     if (!(focusMode || autoHide) || !surface) {
       return undefined;
     }
@@ -46,17 +53,23 @@ export function useReadingChrome(input: {
       autoHide || !hover
         ? surface.capabilities.textSelection?.cleared?.subscribe(() => setHidden(false))
         : undefined;
+    // A window of another size has another height to keep.
+    const resized = (): void => {
+      shell.current?.style.removeProperty(pdfHeightProperty);
+    };
+    globalThis.addEventListener("resize", resized);
     return () => {
       motion?.();
       tapped?.();
-      setHidden(false);
+      globalThis.removeEventListener("resize", resized);
+      restore();
     };
   }, [autoHide, focusMode, hover, onChange, shell, surface]);
   useEffect(() => {
     if (!focusMode) {
       return undefined;
     }
-    const setHidden = (hidden: boolean): void => setChromeHidden(shell, hidden, onChange);
+    const setHidden = (hidden: boolean): void => setChromeHidden(shell, hidden, onChange, true);
     let timer: ReturnType<typeof setTimeout> | null = null;
     const hideSoon = (): void => {
       timer ??= setTimeout(() => {
@@ -99,7 +112,7 @@ export function useReadingChrome(input: {
       }
       globalThis.removeEventListener("pointermove", onPointerMove);
       globalThis.removeEventListener("focusin", onFocusIn);
-      setHidden(false);
+      setChromeHidden(shell, false, onChange, false);
     };
   }, [focusMode, onChange, shell]);
 }
@@ -109,18 +122,53 @@ export function useReadingChrome(input: {
  * the workspace, which the dock otherwise notices a frame or more later: meanwhile the document
  * has moved but not grown, leaving a band of background, then jumps again. `onChange` lays it out
  * in the same frame instead.
+ *
+ * `passing` chrome is back for now, in a mode that hides it again. Chrome that is back to stay
+ * (the mode ended, or another document opened) lets a PDF take the height it is given.
  */
 function setChromeHidden(
   shell: RefObject<HTMLElement | null>,
   hidden: boolean,
   onChange: () => void,
+  passing: boolean,
 ): void {
   const element = shell.current;
-  if (!element || element.hasAttribute(chromeHiddenAttribute) === hidden) {
+  if (!element) {
     return;
+  }
+  if (!hidden && !passing) {
+    element.style.removeProperty(pdfHeightProperty);
+  }
+  if (element.hasAttribute(chromeHiddenAttribute) === hidden) {
+    return;
+  }
+  if (!hidden && passing) {
+    keepPdfHeight(element);
   }
   element.toggleAttribute(chromeHiddenAttribute, hidden);
   onChange();
+}
+
+/**
+ * Called while the chrome is still hidden: the PDF on screen has the whole height now, and
+ * keeps it from here. A height already kept stays, since the box may be mid-transition.
+ */
+function keepPdfHeight(shell: HTMLElement): void {
+  if (shell.style.getPropertyValue(pdfHeightProperty)) {
+    return;
+  }
+  for (const viewer of shell.querySelectorAll<HTMLElement>(".pdf-viewer")) {
+    const stage = viewer.closest<HTMLElement>(".document-renderer-stage");
+    if (stage && stage.clientHeight > 0 && isOnScreen(viewer)) {
+      shell.style.setProperty(pdfHeightProperty, `${String(stage.clientHeight)}px`);
+      return;
+    }
+  }
+}
+
+/** Tabs behind the one in front keep a box, but are not shown. */
+function isOnScreen(element: HTMLElement): boolean {
+  return !("checkVisibility" in element) || element.checkVisibility({ visibilityProperty: true });
 }
 
 function chromeHasFocus(): boolean {

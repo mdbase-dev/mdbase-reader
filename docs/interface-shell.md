@@ -72,6 +72,10 @@ action, and one stylesheet section for each redesigned component.
   It lasts through highlighting: a mouse click in the page does not bring the header back
   (the top edge does), and a comment's Annotations panel sits beside the document only
   while the comment is written. Asking for a side panel restores the panes.
+  A PDF keeps the height it has without the header while the header comes and goes
+  (`--reader-pdf-height`, set by `useReadingChrome`): its viewer fits pages to its own
+  height, so following the header would zoom the pages each time. The header moves the PDF
+  down instead, and its bottom edge is out of view until the header leaves.
   `mod+\` toggles the sidebar and `mod+shift+\` the
   Notes panel. A side panel alone in its group has no close button, and its pane menu appears
   on hover.
