@@ -1,6 +1,7 @@
 import {
   documentKey as fileKey,
   highlightColorKey,
+  highlightColorKeys,
   type Annotation,
   type HighlightColorKey,
   type SourceId,
@@ -73,7 +74,7 @@ const commentsByIndex = new WeakMap<
   readonly AnnotationSearchEntry[]
 >();
 
-function searchComments(index: readonly AnnotationSearchEntry[], search: string): Annotation[] {
+function commentEntries(index: readonly AnnotationSearchEntry[]): readonly AnnotationSearchEntry[] {
   let comments = commentsByIndex.get(index);
   if (!comments) {
     comments = index.filter(({ annotation }) =>
@@ -81,6 +82,11 @@ function searchComments(index: readonly AnnotationSearchEntry[], search: string)
     );
     commentsByIndex.set(index, comments);
   }
+  return comments;
+}
+
+function searchComments(index: readonly AnnotationSearchEntry[], search: string): Annotation[] {
+  const comments = commentEntries(index);
   if (!search) {
     return comments.map(({ annotation }) => annotation);
   }
@@ -119,10 +125,36 @@ export function annotationMatchesColor(
   if (!color) {
     return true;
   }
-  return (
-    (annotation.annotationType === "highlight" || Boolean(annotation.target?.quote)) &&
-    highlightColorKey(annotation.color) === color
-  );
+  return annotationPaletteColor(annotation) === color;
+}
+
+function annotationPaletteColor(annotation: Annotation): HighlightColorKey | null {
+  return annotation.annotationType === "highlight" || annotation.target?.quote
+    ? highlightColorKey(annotation.color)
+    : null;
+}
+
+export function countAnnotationColors(
+  index: readonly AnnotationSearchEntry[],
+  filter: AnnotationFilter,
+): ReadonlyMap<HighlightColorKey, number> {
+  const counts = new Map<HighlightColorKey, number>();
+  for (const color of highlightColorKeys) {
+    counts.set(color, 0);
+  }
+  const entries =
+    filter === "all"
+      ? index
+      : filter === "comments"
+        ? commentEntries(index)
+        : index.filter(({ annotation }) => annotation.annotationType === filter);
+  for (const { annotation } of entries) {
+    const color = annotationPaletteColor(annotation);
+    if (color) {
+      counts.set(color, (counts.get(color) ?? 0) + 1);
+    }
+  }
+  return counts;
 }
 function annotationDocumentKey(annotation: Annotation): string {
   const document = annotation.document;
