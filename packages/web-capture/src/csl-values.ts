@@ -121,8 +121,12 @@ export function citationAuthors(citation: CitationDraft): string[] {
   if (!Array.isArray(authors)) {
     return [];
   }
-  return authors.flatMap((author: CslName) => {
+  const names: string[] = [];
+  authors.forEach((author: CslName) => {
     const name = author.literal ?? [author.given, author.family].filter(Boolean).join(" ");
-    return name ? [name] : [];
+    if (name) {
+      names.push(name);
+    }
   });
+  return names;
 }
