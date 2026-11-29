@@ -1,11 +1,5 @@
 import { annotationSourceValue, legacySourceId } from "./annotation-source.js";
-import {
-  backlinksTo,
-  completeReaderPages,
-  mapConcurrent,
-  readerConnectBulkConcurrency,
-  recordPathById,
-} from "./repository-client.js";
+import { backlinksTo, completeReaderPages, recordPathById } from "./repository-client.js";
 
 import type { MdbaseClient, RecordView } from "@mdbase-dev/sdk";
 import type { ReaderRequestOptions, SourceId } from "@mdbase-reader/core";
@@ -67,30 +61,4 @@ async function legacySourceAnnotations(
     records.push(...page.records);
   }
   return records;
-}
-
-/**
- * The full query records (body and both frontmatter forms) at `paths`, keyed by path.
- * Hosted collections evaluate link-following filters from projections and refuse exact
- * output for them, so bodies are fetched here by path, with a filter that follows no links.
- */
-export async function annotationRecordsAt(
-  client: MdbaseClient,
-  paths: readonly string[],
-  options: ReaderRequestOptions,
-): Promise<Map<string, RecordView>> {
-  const records = await mapConcurrent([...new Set(paths)], readerConnectBulkConcurrency, (path) =>
-    client.find(
-      { path },
-      {
-        include: { effective: true, body: true, document: true },
-        ...(options.signal ? { signal: options.signal } : {}),
-      },
-    ),
-  );
-  return new Map(
-    records.flatMap((record) =>
-      record?.types.includes("reader-annotation") ? [[record.path, record] as const] : [],
-    ),
-  );
 }

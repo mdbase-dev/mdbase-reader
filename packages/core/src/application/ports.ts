@@ -189,7 +189,7 @@ export interface AnnotationRepository {
 /** A scoped annotation read. Progress snapshots are cumulative and may be incomplete. */
 export interface AnnotationListOptions extends ReaderRequestOptions {
   readonly paths?: ReadonlySet<string>;
-  /** Filter resolved owners before hydrating records, not one query per source. */
+  /** Keep only these owners' annotations, from one listing rather than a query per source. */
   readonly sourceIds?: ReadonlySet<SourceId>;
   readonly onProgress?: (annotations: readonly Annotation[]) => void;
   /** Bypass short-lived record caches, e.g. for an explicit retry. */

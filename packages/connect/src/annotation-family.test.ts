@@ -6,7 +6,7 @@ import { mockSdk, testRecord, testQuery } from "./records.fixtures.js";
 
 const success = <T>(value: T): T => value;
 describe("batch annotation owner filtering", () => {
-  it("discovers once for many owners and hydrates only selected owners", async () => {
+  it("lists once for many owners and keeps only the selected owners' annotations", async () => {
     const owners = ["src_book", "src_chapter_1", "src_chapter_2", "src_unrelated"];
     const documents = owners.map((source, index) => {
       const fields = {
@@ -53,7 +53,6 @@ describe("batch annotation owner filtering", () => {
     });
     expect(records.map(({ sourceId }) => sourceId)).toEqual(owners.slice(0, 3));
     expect(pages).toHaveBeenCalledOnce();
-    expect(read).toHaveBeenCalledTimes(3);
-    expect(read).not.toHaveBeenCalledWith({ path: documents[3]!.path });
+    expect(read).not.toHaveBeenCalled();
   });
 });

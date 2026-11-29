@@ -1,7 +1,6 @@
-import { isMdbaseError } from "@mdbase-dev/sdk";
 import { sourceLink } from "@mdbase-reader/core";
 
-import { annotationRecordsAt, sourceAnnotations } from "./annotation-query.js";
+import { sourceAnnotations } from "./annotation-query.js";
 import { annotationSourcePages } from "./annotation-source-pages.js";
 import * as sources from "./annotation-source.js";
 import { CreateFollowThrough } from "./create-follow-through.js";
@@ -15,7 +14,6 @@ import {
   preflightDeleteRecord,
   deleteRecord,
   updateRecord,
-  ConnectRepositoryError,
   mapConcurrent,
   readerConnectBulkConcurrency,
   recordPathById,
@@ -77,8 +75,6 @@ export class ConnectAnnotationRepository implements AnnotationRepository {
     if (options.paths?.size === 0) {
       return [];
     }
-    // Keep the first batches responsive; grow publication intervals as the list grows.
-    // Hydration stays bounded even when cumulative UI snapshots become less frequent.
     const annotations: Annotation[] = [];
     let published = 0;
     const publish = (): void => {
@@ -87,54 +83,26 @@ export class ConnectAnnotationRepository implements AnnotationRepository {
       }
       published = annotations.length;
     };
-    for await (const page of annotationSourcePages(this.client, options)) {
-      for (let offset = 0; offset < page.length;) {
-        options.signal?.throwIfAborted();
-        // A small first batch minimizes time to content; larger later batches limit rerenders.
-        const batchSize = annotations.length === 0 ? 16 : 64;
-        const entries = page.slice(offset, offset + batchSize);
-        const matches = await annotationRecordsAt(
-          this.client,
-          entries.map(({ path }) => path),
-          options,
-        );
-        const batch = await mapConcurrent(entries, readerConnectBulkConcurrency, async (entry) => {
-          const document = matches.get(entry.path);
-          if (!document) {
-            return null;
-          }
-          try {
-            return await this.#map(
-              collection,
-              document,
-              (document.effective ?? document.frontmatter)["source"] === entry.reference
-                ? entry.source
-                : undefined,
-            );
-          } catch (error) {
-            if (isMdbaseError(error) || error instanceof ConnectRepositoryError) {
-              throw error;
-            }
-            // Invalid records do not belong in the overview.
-            return null;
-          }
-        });
-        options.signal?.throwIfAborted();
-        annotations.push(
-          ...batch.filter(
-            (annotation): annotation is Annotation =>
-              annotation !== null &&
-              (!options.sourceIds || options.sourceIds.has(annotation.sourceId)),
-          ),
-        );
-        offset += batchSize;
-        if (
-          annotations.length <= 128 ||
-          annotations.length - published >= Math.max(16, Math.ceil(published / 4))
-        ) {
-          publish();
+    // Each page carries whole annotations, so a page is one request however many it holds.
+    for await (const page of annotationSourcePages(this.client, options, { body: true })) {
+      for (const { record, source } of page) {
+        let annotation: Annotation;
+        try {
+          annotation = annotationFromDocument(collection, record, source);
+        } catch {
+          // Invalid records do not belong in the overview.
+          continue;
+        }
+        if (!options.sourceIds || options.sourceIds.has(annotation.sourceId)) {
+          annotations.push(annotation);
         }
       }
+      // A snapshot copies the whole list: the first page shows at once, and later ones wait
+      // until the list has grown by a quarter.
+      if (annotations.length - published >= Math.max(1, Math.ceil(published / 4))) {
+        publish();
+      }
+      options.signal?.throwIfAborted();
     }
     if (annotations.length > published) {
       publish();
@@ -299,22 +267,14 @@ export class ConnectAnnotationRepository implements AnnotationRepository {
 
   async #buildIndex(options: ReaderRequestOptions): Promise<Map<string, string[]>> {
     const index = new Map<string, string[]>();
-    for (const { path, source } of await this.#annotationSources(options)) {
-      const paths = index.get(source) ?? [];
-      paths.push(path);
-      index.set(source, paths);
+    for await (const page of annotationSourcePages(this.client, options)) {
+      for (const { path, source } of page) {
+        const paths = index.get(source) ?? [];
+        paths.push(path);
+        index.set(source, paths);
+      }
     }
     return index;
-  }
-
-  async #annotationSources(
-    options: ReaderRequestOptions,
-  ): Promise<{ readonly path: string; readonly source: SourceId; readonly reference: unknown }[]> {
-    const listed: { path: string; source: SourceId; reference: unknown }[] = [];
-    for await (const page of annotationSourcePages(this.client, options)) {
-      listed.push(...page);
-    }
-    return listed;
   }
 }
 
