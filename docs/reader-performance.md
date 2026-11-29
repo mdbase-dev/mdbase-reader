@@ -20,9 +20,10 @@ production chunk graph, renderer preloading and offline lazy-code checks.
   progress. Only cancellation of the final subscriber aborts underlying work. Failed and abandoned
   requests do not populate completed caches. A source read overtaken by a cached local write
   publishes the newer source.
-- **Annotation overview:** cumulative progress publication intervals grow with list size rather
-  than copying the growing list on every hydration batch. The first rows remain immediate and
-  the last batch is always published. See [annotation loading](annotation-loading-performance.md).
+- **Annotation overview:** annotations arrive whole with the pages of the listing query, with no
+  read per annotation. Cumulative progress publication intervals grow with list size rather
+  than copying the growing list on every page. The first page shows at once and the last is
+  always published. See [annotation loading](annotation-loading-performance.md).
 
 Regression tests cover request sharing/cancellation/retry, HTML range/index reuse and mutation
 invalidation, bounded cumulative copying, scoped search, and sidebar mount counts/editor/focus

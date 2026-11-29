@@ -77,9 +77,10 @@ function fixture(count: number): {
               ? [byPath.get(where)!]
               : []
             : documents;
-    for (let offset = 0; offset < scoped.length; offset += 500) {
+    const size = input.limit ?? 500;
+    for (let offset = 0; offset < scoped.length; offset += size) {
       yield await Promise.resolve(
-        testQuery({ records: scoped.slice(offset, offset + 500), complete: true }),
+        testQuery({ records: scoped.slice(offset, offset + size), complete: true }),
       );
     }
   });
@@ -117,9 +118,9 @@ describe("annotations in collections past the query budget", () => {
         expect(input).not.toHaveProperty("select");
         expect(input.where ?? "").not.toContain("asFile");
       }
-      // Each page of annotations resolves its links in one request: they share a folder.
-      const pageCount = Math.ceil(count / 500);
-      expect(links.resolveLinks).toHaveBeenCalledTimes(2 * pageCount);
+      // The count and the list each resolve the one link once, however many pages they read:
+      // the annotations share a folder.
+      expect(links.resolveLinks).toHaveBeenCalledTimes(2);
       expect(links.backlinks).toHaveBeenCalledOnce();
     },
   );

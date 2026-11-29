@@ -177,10 +177,9 @@ action, and one stylesheet section for each redesigned component.
   annotations. Search also covers source titles and creators; document order groups by source
   title. Clicking a card opens the annotation in its document. _Copy as Markdown_, at the end of
   the Filter menu in both places, copies the listed annotations grouped by source, as
-  blockquotes with a wikilink back to each record. `AnnotationRepository.listAll` lists paths
-  with a contract query limited to `reader-annotation`, then reads each record with the bulk
-  read concurrency: semantic contract views reject `includeBody` and every field but `types`,
-  `timezone`, pagination, `frontmatterMode` and `contract`. There is no annotations table, no
+  blockquotes with a wikilink back to each record. `AnnotationRepository.listAll` lists whole
+  records with a paged query limited to `reader-annotation`, so no annotation is read by
+  itself ([annotation loading](annotation-loading-performance.md)). There is no annotations table, no
   saved annotation views and no "Annotations for this source" view record; view records an
   earlier build wrote with `readerViewKind: annotations` are not listed as library views
   (`isReaderSourcesView`).
