@@ -6,6 +6,7 @@ import {
   buildLibraryView,
   defaultLibraryViewConfiguration,
   libraryViewConfiguration,
+  type LibraryViewConfiguration,
 } from "./mdbase-library-views.js";
 
 import type { SourceSummary } from "@mdbase-reader/core";
@@ -148,6 +149,51 @@ describe("mdbase library views", () => {
       },
     );
     expect(visible.map(({ title }) => title)).toEqual(["Attention"]);
+  });
+
+  it("applies edited conditions and replacement rows after warming the title order", () => {
+    const base = defaultLibraryViewConfiguration;
+    const rows = [
+      { ...source("old", "Same", "reading", []), properties: { course: ["Café"] } },
+      { ...source("new", "Same", "reading", []), properties: { course: ["東京"] } },
+    ];
+    const filter = (value: string): LibraryViewConfiguration => ({
+      ...base,
+      filter: {
+        ...base.filter,
+        conditions: [{ key: "course", operator: "is" as const, value }],
+      },
+    });
+    expect(applyLibraryViewConfiguration([], filter("CAFÉ"))).toEqual([]);
+    expect(applyLibraryViewConfiguration(rows, base)).toEqual(rows);
+    expect(applyLibraryViewConfiguration(rows, filter("CAFÉ"))).toEqual([rows[0]]);
+    expect(applyLibraryViewConfiguration(rows, filter(" 東京 "))).toEqual([rows[1]]);
+    const updated = rows.map((row) => ({ ...row, properties: { course: ["東京"] } }));
+    expect(applyLibraryViewConfiguration(updated, filter(" 東京 "))).toEqual(updated);
+  });
+
+  it("keeps stable ordering and AND semantics in a 10,000-row projection", () => {
+    const rows = Array.from({ length: 10_000 }, (_, i) => ({
+      ...source(String(i), i % 2 ? "Étude 1" : "Étude 0", "reading", []),
+      properties: { review: { score: i % 10 }, labels: [i % 3 ? "Café" : "Other"] },
+    }));
+    const base = defaultLibraryViewConfiguration;
+    const expected = rows
+      .filter((_, i) => i % 10 >= 6 && i % 3 !== 0)
+      .sort((a, b) => b.title.localeCompare(a.title));
+    const configuration = {
+      ...base,
+      sortDirection: "desc" as const,
+      filter: {
+        ...base.filter,
+        conditions: [
+          { key: "review.score", operator: "at-least" as const, value: "6" },
+          { key: "labels", operator: "contains" as const, value: " CAFÉ " },
+          { key: "draft", operator: "is" as const, value: " " },
+        ],
+      },
+    };
+    expect(applyLibraryViewConfiguration(rows, configuration)).toEqual(expected);
   });
 });
 
