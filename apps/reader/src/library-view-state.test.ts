@@ -46,9 +46,10 @@ function source(id: string, title: string, creator: string, published: number): 
 
 it.each([398, 9021])("keeps search, conditions and opposing sorts consistent (seed %i)", (seed) => {
   const draw = seededIndex(seed);
+  const emptyFields = (): { course?: string; score?: number } => ({});
   const library = Array.from({ length: 16 }, (_, i) => ({
     ...source(String(i), "Café " + String(i).padStart(2, "0"), String(99 - i), 2024),
-    properties: {},
+    properties: emptyFields(),
   }));
   const course = prepareFieldCondition({ key: "course", operator: "is", value: "東京" });
   const score = prepareFieldCondition({ key: "score", operator: "at-least", value: "2" });
