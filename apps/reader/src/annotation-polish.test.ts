@@ -1,4 +1,4 @@
-import { annotationId, collectionId, dateTime, sourceId } from "@mdbase-reader/core";
+import { annotationId, collectionId, dateTime, fileRevision, sourceId } from "@mdbase-reader/core";
 import { expect, it, vi } from "vitest";
 
 import { annotationEditorKeys } from "./annotation-draft-actions.js";
@@ -42,6 +42,40 @@ it("orders PDF passages by page and vertical position, not creation sequence", (
     "late",
   ]);
 });
+it("orders by canonical file and revision before comparing passage positions", () => {
+  const first = fileRevision("sha256:aaaaaa");
+  const second = fileRevision("sha256:bbbbbb");
+  const file = "[[files/Étude Straße 📖.pdf]]";
+  const sameFile = "[Chapter](<files/E\u0301tude STRASSE 📖.pdf#page=2>)";
+  const early = { ...pdf("early", 1, 10), document: { file: sameFile, revision: first } };
+  const late = { ...pdf("late", 10, 0), document: { file, revision: first } };
+  const revised = { ...pdf("revised", 0, 0), document: { file, revision: second } };
+  const other = {
+    ...pdf("other", 0, 0),
+    document: { file: "[[files/Z.pdf]]", revision: first },
+  };
+  const input = Object.freeze([other, revised, late, early]);
+  const ordered = (values: readonly Annotation[]): Annotation[] =>
+    indexAnnotations(values, "document").map(({ annotation }) => annotation);
+  expect(ordered(input)).toEqual([early, late, revised, other]);
+
+  const moved = { ...early, document: other.document };
+  expect(ordered([other, revised, late, moved])).toEqual([late, revised, other, moved]);
+  expect(ordered([])).toEqual([]);
+});
+
+it("preserves stable ties and all positions in a large single-document index", () => {
+  const document = { file: "[[files/巻.pdf]]", revision: fileRevision("sha256:aaaaaa") };
+  const values = Array.from({ length: 10_000 }, (_, y) => ({ ...pdf(String(y), 2, y), document }));
+  const tied = { ...values[0]!, body: "Second record at the same position" };
+  const input = Object.freeze([...values].reverse().concat(tied));
+  const ordered = indexAnnotations(input, "document");
+  expect(ordered).toHaveLength(values.length + 1);
+  expect(ordered[0]?.annotation).toBe(values[0]);
+  expect(ordered[1]?.annotation).toBe(tied);
+  expect(ordered.slice(2).every(({ annotation }, i) => annotation === values[i + 1])).toBe(true);
+});
+
 it("orders HTML offsets in the same text basis and puts unlocated annotations last", () => {
   const position = (start: number): NonNullable<Annotation["target"]> => ({
     textPosition: {

@@ -163,10 +163,17 @@ function position(annotation: Annotation): Position {
 const sectionOrder = new Intl.Collator(undefined, { numeric: true });
 function compareDocumentOrder(a: Annotation, b: Annotation): number {
   // Offsets are only comparable inside the same file, revision and coordinate basis.
+  // Most passages in one source name exactly the same file and revision. Only differing
+  // spellings need the canonical key (wikilinks, aliases and Unicode folding).
+  if (a.document?.file !== b.document?.file || a.document?.revision !== b.document?.revision) {
+    const documents = annotationDocumentKey(a).localeCompare(annotationDocumentKey(b));
+    if (documents !== 0) {
+      return documents;
+    }
+  }
   const ap = position(a),
     bp = position(b);
   return (
-    annotationDocumentKey(a).localeCompare(annotationDocumentKey(b)) ||
     ap.kind - bp.kind ||
     sectionOrder.compare(ap.section, bp.section) ||
     ap.offset - bp.offset ||
