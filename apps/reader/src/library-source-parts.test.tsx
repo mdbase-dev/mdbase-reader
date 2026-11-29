@@ -1,4 +1,5 @@
 // @vitest-environment happy-dom
+import { sourceId, sourcePartMaxDepth } from "@mdbase-reader/core";
 import { act, type JSX } from "react";
 import { describe, expect, it, vi } from "vitest";
 
@@ -14,6 +15,14 @@ const section = partSource("Section", "Chapter");
 const all = [chapter, book, section];
 
 describe("library source parts", () => {
+  it("keeps an empty match list even when the library has relationships", () => {
+    const matches = [] as const;
+    const collapsed = new Set([book.id]);
+    const result = librarySourceParts(matches, all, collapsed, true, false);
+    expect(result.sources).toBe(matches);
+    expect(result.rowFor(book.id)).toEqual({ depth: 0, expanded: false, expandable: false });
+  });
+
   it("reuses sorted standalone matches and keeps their treegrid metadata", () => {
     const other = partSource("Other");
     const matches = [other, book];
@@ -42,7 +51,49 @@ describe("library source parts", () => {
     );
     const flat = librarySourceParts(hits, all, new Set([book.id]), true, true);
     expect(flat.sources).toHaveLength(2);
+    expect(flat.sources).toEqual(hits);
+    expect(flat.rowFor(book.id)).toEqual({ depth: 0, expanded: false, expandable: false });
+    expect(flat.rowFor(chapter.id)).toEqual({
+      depth: 0,
+      context: "in Book",
+      expanded: true,
+      expandable: false,
+    });
   });
+
+  it("uses fresh parent summaries when the library or match snapshot changes", () => {
+    const japaneseBook = { ...book, title: "東京 — Café" };
+    const renamed = { ...book, title: "Cafe\u0301 — 京都" };
+    const matches = [chapter];
+    const previous = librarySourceParts(matches, [japaneseBook], new Set(), true, true);
+    const current = librarySourceParts(matches, [renamed], new Set(), true, true);
+    expect(previous.rowFor(chapter.id)?.context).toBe("in 東京 — Café");
+    expect(current.rowFor(chapter.id)?.context).toBe("in Cafe\u0301 — 京都");
+    const nested = librarySourceParts([chapter, renamed], [japaneseBook], new Set(), false, true);
+    expect(nested.sources).toEqual([renamed, chapter]);
+    expect(nested.rowFor(chapter.id)).toMatchObject({ depth: 1, context: "in Cafe\u0301 — 京都" });
+
+    const moved = { ...chapter, partOf: sourceId("missing") };
+    const afterMove = librarySourceParts([renamed, moved], [japaneseBook], new Set(), false, true);
+    expect(afterMove.rowFor(renamed.id)?.expandable).toBe(false);
+    expect(afterMove.rowFor(moved.id)).toMatchObject({
+      depth: 0,
+      diagnostic: "Missing parent — repair the part-of link",
+    });
+    expect(afterMove.rowFor(sourceId("outside"))).toBeUndefined();
+  });
+
+  it("rechecks standalone snapshots when a match acquires a parent", () => {
+    const before = [partSource(chapter.id), book];
+    const collapsed = new Set([book.id]);
+    expect(librarySourceParts(before, before, collapsed, false, true).sources).toBe(before);
+    expect(librarySourceParts(before, before, collapsed, true, true).sources).toBe(before);
+    const after = [chapter, book];
+    const result = librarySourceParts(after, after, collapsed, false, true);
+    expect(result.sources).toEqual([book]);
+    expect(result.rowFor(book.id)?.expandable).toBe(true);
+  });
+
   it("never hides cycles, unresolved relations, missing parents or partial coverage", () => {
     const a = partSource("a", "b");
     const b = partSource("b", "a");
@@ -65,6 +116,60 @@ describe("library source parts", () => {
         ?.diagnostic,
     ).toContain("partial");
   });
+  it("keeps self-links and over-deep chains visible, and counts duplicate links as one parent", () => {
+    const relation = { relation: "part-of", target: "[[Book]]" };
+    const duplicateLinks = {
+      ...chapter,
+      relations: [relation, { relation: "related", target: "[[Other]]" }, relation],
+    };
+    const unresolved = { ...partSource("未解決"), relations: [relation] };
+    const self = partSource("self", "self");
+    const chain = Array.from({ length: sourcePartMaxDepth + 1 }, (_, index) =>
+      partSource(`depth-${String(index)}`, index === 0 ? book.id : `depth-${String(index - 1)}`),
+    );
+    const sources = [duplicateLinks, unresolved, self, book, ...chain];
+    const { rowFor } = librarySourceParts(sources, sources, new Set(), false, true);
+    expect(rowFor(chapter.id)).toMatchObject({ depth: 1, context: "in Book" });
+    expect(rowFor(chapter.id)?.diagnostic).toBeUndefined();
+    expect(rowFor(unresolved.id)?.diagnostic).toMatch(/unresolved.*\[\[Book\]\]/iu);
+    expect(rowFor(self.id)?.diagnostic).toContain("self-reference");
+    expect(rowFor(sourceId(`depth-${String(sourcePartMaxDepth - 1)}`))?.depth).toBe(
+      sourcePartMaxDepth,
+    );
+    expect(rowFor(sourceId(`depth-${String(sourcePartMaxDepth)}`))).toMatchObject({
+      depth: 0,
+      diagnostic: "Parent relation: depth-exceeded",
+    });
+  });
+
+  it("preserves order and ranges in a 10,000-source library when collapsing a branch", () => {
+    const range = { kind: "pages", start: 5, end: 8 } as const;
+    const rangedChapter = {
+      ...chapter,
+      documents: chapter.documents.map((document) => ({ ...document, range })),
+    };
+    const standalone = Array.from({ length: 9_997 }, (_, index) =>
+      partSource(`独立-${String(index)}`),
+    );
+    const matches = [section, ...standalone, rangedChapter, book];
+    const visible = librarySourceParts(matches, matches, new Set(), false, true);
+    expect(visible.sources.map(({ id }) => id)).toEqual(
+      [...standalone, book, rangedChapter, section].map(({ id }) => id),
+    );
+    expect(visible.sources.at(-2)?.documents[0]?.range).toEqual(range);
+    const collapsed = librarySourceParts(matches, matches, new Set([book.id]), false, true);
+    expect(collapsed.sources.map(({ id }) => id)).toEqual(
+      [...standalone, book].map(({ id }) => id),
+    );
+    expect(collapsed.rowFor(book.id)).toEqual({ depth: 0, expanded: false, expandable: true });
+    expect(collapsed.rowFor(chapter.id)).toEqual({
+      depth: 0,
+      context: "in Book",
+      expanded: false,
+      expandable: false,
+    });
+  });
+
   it("implements treegrid left/right travel while disclosures retain native Tab, Space and Enter semantics", () => {
     const rowFor = librarySourceParts(all, all, new Set(), false, true).rowFor;
     expect(libraryPartKey("ArrowLeft", book, rowFor(book.id))).toBe("collapse");
