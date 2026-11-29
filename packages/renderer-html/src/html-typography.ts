@@ -19,6 +19,9 @@ export function applyHtmlTypography(document: Document, typography: ReadingTypog
   }
   const scale = Math.max(0.8, Math.min(1.6, typography.scale));
   const measure = readingMeasureCharacters[typography.measure];
-  style.textContent = `body { font-size: ${String(18 * scale)}px; font-family: ${faces[typography.face]}; max-width: calc(${String(measure)}ch + 6rem); }
+  const css = `body { font-size: ${String(18 * scale)}px; font-family: ${faces[typography.face]}; max-width: calc(${String(measure)}ch + 6rem); }
     @media (max-width: 640px) { body { font-size: ${String(17 * scale)}px; } }`;
+  if (style.textContent !== css) {
+    style.textContent = css;
+  }
 }

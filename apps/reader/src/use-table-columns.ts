@@ -6,7 +6,6 @@ import {
   useTable,
   type ColumnSizingState,
   type ReactTable,
-  type RowData,
   type columnResizingState,
 } from "@tanstack/react-table";
 import { useEffect, useEffectEvent, useMemo, useState } from "react";
@@ -19,7 +18,8 @@ interface ColumnState {
   readonly columnSizing: ColumnSizingState;
   readonly columnResizing: columnResizingState;
 }
-export type ColumnsTable<Row extends RowData> = ReactTable<typeof features, Row, ColumnState>;
+export type ColumnsTable = ReactTable<typeof features, never, ColumnState>;
+const noRows: readonly never[] = [];
 
 export interface TableColumnSpec {
   readonly id: string;
@@ -33,21 +33,17 @@ export interface TableColumnSpec {
  * written back through `onWidthsChange`, so a drag is one layout change rather than hundreds.
  * Widths are read once: a caller that replaces them wholesale (a reset) remounts the table.
  */
-export function useTableColumns<Row extends RowData>({
-  rows,
+export function useTableColumns({
   columns,
   columnWidths,
   onWidthsChange,
-  getRowId,
 }: {
-  readonly rows: readonly Row[];
   readonly columns: readonly TableColumnSpec[];
   readonly columnWidths: Readonly<Record<string, number>>;
   readonly onWidthsChange: (widths: Readonly<Record<string, number>>) => void;
-  readonly getRowId: (row: Row) => string;
-}): ColumnsTable<Row> {
+}): ColumnsTable {
   const columnDefs = useMemo(() => {
-    const helper = createColumnHelper<typeof features, Row>();
+    const helper = createColumnHelper<typeof features, never>();
     return columns.map(({ id, header, size }) =>
       helper.display({
         id,
@@ -65,8 +61,8 @@ export function useTableColumns<Row extends RowData>({
     {
       features,
       columns: columnDefs,
-      data: rows,
-      getRowId,
+      // The virtual grid owns the data rows. TanStack only manages the header.
+      data: noRows,
       columnResizeMode: "onChange",
       state: { columnSizing },
       onColumnSizingChange: setColumnSizing,

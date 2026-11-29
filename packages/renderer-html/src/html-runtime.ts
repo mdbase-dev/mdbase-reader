@@ -71,7 +71,7 @@ export class HtmlDocumentRuntime {
   };
   readonly #onResize = (): void => {
     this.#motion.settle("resize");
-    this.#markers.layout();
+    this.#scheduleMarkerLayout();
   };
   readonly #onKeyDown = (event: KeyboardEvent): void => {
     if (scrollHtmlKey(event, this.#view)) {
@@ -83,10 +83,13 @@ export class HtmlDocumentRuntime {
   readonly #targets: HtmlTargetLocator;
   // Images and fonts reflow the page after load; markers follow the text.
   readonly #reflow =
-    typeof ResizeObserver === "undefined" ? null : new ResizeObserver(() => this.#markers.layout());
+    typeof ResizeObserver === "undefined"
+      ? null
+      : new ResizeObserver(() => this.#scheduleMarkerLayout());
   readonly #stopSettledSelection: Unsubscribe;
   readonly #stopPalette: Unsubscribe;
   #destroyed = false;
+  #markerFrame: number | null = null;
   #annotationRanges: readonly { readonly annotation: Annotation; readonly range: Range }[] = [];
   /** Ranges whose page text outside the article is shown. */
   #revealed: readonly Range[] = [];
@@ -229,6 +232,7 @@ export class HtmlDocumentRuntime {
       this.#view,
       this.#annotationRanges.map(({ annotation, range }) => ({ color: annotation.color, range })),
     );
+    this.#cancelMarkerLayout();
     this.#markers.set(
       this.#annotationRanges.map(({ annotation, range }) => ({
         id: annotation.id,
@@ -251,7 +255,22 @@ export class HtmlDocumentRuntime {
 
   public setTypography(typography: ReadingTypography): void {
     applyHtmlTypography(this.#document, typography);
-    this.#markers.layout();
+    this.#scheduleMarkerLayout();
+  }
+
+  #scheduleMarkerLayout(): void {
+    // A change in typography can also resize both the body and the viewport.
+    this.#markerFrame ??= this.#view.requestAnimationFrame(() => {
+      this.#markerFrame = null;
+      this.#markers.layout();
+    });
+  }
+
+  #cancelMarkerLayout(): void {
+    if (this.#markerFrame !== null) {
+      this.#view.cancelAnimationFrame(this.#markerFrame);
+      this.#markerFrame = null;
+    }
   }
 
   public clearSelection(): void {
@@ -265,6 +284,7 @@ export class HtmlDocumentRuntime {
     if (!this.#revealed.includes(range)) {
       this.#revealed = [...this.#revealed, range];
       this.#showRevealed();
+      this.#cancelMarkerLayout();
       this.#markers.layout();
     }
   }
@@ -322,6 +342,7 @@ export class HtmlDocumentRuntime {
     this.#stopSettledSelection();
     this.#stopPalette();
     this.#reflow?.disconnect();
+    this.#cancelMarkerLayout();
     this.#markers.destroy();
     this.#targets.destroy();
     clearCssHighlights(this.#view);

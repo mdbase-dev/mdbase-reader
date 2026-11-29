@@ -7,13 +7,13 @@ import {
 } from "./LibraryTableHeader.js";
 import { TableHeadRow } from "./TableHeadRow.js";
 
-import type { LibraryColumnsTable } from "./use-library-columns.js";
 import type { LibraryLayout } from "./use-library-layout-draft.js";
+import type { ColumnsTable } from "./use-table-columns.js";
 import type { JSX } from "react";
 
 /** The library table's header row, with an add-column menu at its end. */
 export function LibraryTableHead(props: {
-  readonly table: LibraryColumnsTable;
+  readonly table: ColumnsTable;
   readonly gridTemplateColumns: string;
   readonly layout: LibraryLayout;
   readonly onLayoutChange: (layout: LibraryLayout) => void;
