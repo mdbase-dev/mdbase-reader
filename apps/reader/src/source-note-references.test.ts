@@ -1,4 +1,5 @@
 import { annotationId, collectionId, dateTime, sourceId } from "@mdbase-reader/core";
+import { readerI18n } from "@mdbase-reader/i18n";
 import { describe, expect, it } from "vitest";
 
 import {
@@ -25,6 +26,49 @@ const source = {
 } as const;
 
 describe("source note references", () => {
+  it("preserves source order, repeated paths, literal suffixes, and current source details", () => {
+    expect(sourceNoteWikiCandidates([], [])).toEqual([]);
+    const rows = Array.from({ length: 10000 }, (_, i) => ({
+      ...source,
+      id: sourceId(String(i)),
+      path: i % 2 ? "東京/📚.MD" : "Cafe\u0301.md",
+      title: "章 " + String(i),
+      creators: [] as string[],
+      publication: "",
+    }));
+    const before = sourceNoteWikiCandidates(rows, []);
+    expect(before).toEqual(
+      rows.map((row, i) => ({
+        label: row.title,
+        path: i % 2 ? row.path : "Cafe\u0301",
+        detail: "",
+        kind: "Source",
+      })),
+    );
+    const changed = { ...source, title: "新版", creators: ["Éva", "陳"] };
+    expect(sourceNoteWikiCandidates([changed], [])[0]).toMatchObject({
+      label: "新版",
+      detail: "Éva, 陳",
+    });
+  });
+
+  it("uses the active catalogue on each projection", async () => {
+    const rows = [{ ...source, creators: [] }];
+    try {
+      expect(sourceNoteWikiCandidates(rows, [])[0]).toMatchObject({
+        kind: "Source",
+        detail: "Library source",
+      });
+      await readerI18n.selectLocale("de");
+      expect(sourceNoteWikiCandidates(rows, [])[0]).toMatchObject({
+        kind: "Quelle",
+        detail: "Bibliotheksquelle",
+      });
+    } finally {
+      await readerI18n.selectLocale("en");
+    }
+  });
+
   it("offers source links, annotations, and citations", () => {
     const annotations = [
       {
@@ -39,10 +83,12 @@ describe("source note references", () => {
       },
     ] as const;
 
-    expect(sourceNoteWikiCandidates([source], annotations).map(({ path }) => path)).toEqual([
-      "annotations/attention",
-      "sources/crime",
-    ]);
+    expect(
+      sourceNoteWikiCandidates(
+        [source, { ...source, path: "annotations/attention.md" }],
+        annotations,
+      ).map(({ path }) => path),
+    ).toEqual(["annotations/attention", "sources/crime"]);
     expect(sourceNoteCitationCandidates([source])).toEqual([
       {
         id: "dostoevsky1914",
