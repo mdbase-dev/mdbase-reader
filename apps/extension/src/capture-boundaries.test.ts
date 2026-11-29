@@ -54,16 +54,22 @@ it("reuses the committed clip while the previous panel still awaits acknowledgem
   const f = fixture();
   const commit = f.commit.getMockImplementation();
   if (!commit) throw new Error("Missing fixture commit");
-  const committed = Promise.withResolvers<void>();
-  const response = Promise.withResolvers<void>();
+  let markCommitted!: () => void;
+  const committed = new Promise<void>((resolve) => {
+    markCommitted = resolve;
+  });
+  let loseResponse!: (reason: Error) => void;
+  const response = new Promise<void>((_, reject) => {
+    loseResponse = reject;
+  });
   f.commit.mockImplementationOnce(async (plan) => {
     const source = await commit(plan);
-    committed.resolve();
-    await response.promise;
+    markCommitted();
+    await response;
     return source;
   });
   const first = expect(f.save({ highlight: false })).rejects.toThrow("offline");
-  await committed.promise;
+  await committed;
   try {
     const reopened = new CaptureWriter(f.storage);
     const result = await reopened.save({
@@ -81,7 +87,7 @@ it("reuses the committed clip while the previous panel still awaits acknowledgem
       await f.storage.get(`capture-import:${f.collection.collectionId}:${capture.canonicalUrl}`),
     ).toBeNull();
   } finally {
-    response.reject(new Error("offline"));
+    loseResponse(new Error("offline"));
     await first;
   }
 });
