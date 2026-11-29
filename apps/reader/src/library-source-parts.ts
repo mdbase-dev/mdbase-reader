@@ -25,6 +25,11 @@ export interface LibraryPartRow {
 
 const flatRoot = { depth: 0, expandable: false, expanded: true };
 const collapsedRoot = { ...flatRoot, expanded: false };
+const standaloneRow = (): LibraryPartRow => flatRoot;
+// The table reuses immutable sorted snapshots across view and layout changes.
+const standaloneMatches = new WeakSet<readonly SourceSummary[]>();
+
+type MutableLibraryPartRow = { -readonly [Key in keyof LibraryPartRow]: LibraryPartRow[Key] };
 
 /** Bounded graph traversal; filters determine membership, nesting only changes presentation. */
 // Each independent external-data fault must remain visible; traversal stays depth-bounded.
@@ -41,52 +46,98 @@ export function librarySourceParts(
 } {
   // With no part-of edges among the matches, even a filtered list is already in tree order.
   if (
+    standaloneMatches.has(matches) ||
     !matches.some(
       (source) =>
         source.partOf !== undefined ||
         source.relations?.some(({ relation }) => relation === "part-of"),
     )
   ) {
+    standaloneMatches.add(matches);
     return {
       sources: matches,
-      rowFor: (id) => (collapsed.has(id) ? collapsedRoot : flatRoot),
+      rowFor: collapsed.size
+        ? (id) => (collapsed.has(id) ? collapsedRoot : flatRoot)
+        : standaloneRow,
     };
   }
-  const byId = new Map([...library, ...matches].map((source) => [source.id, source]));
-  const included = new Set(matches.map(({ id }) => id));
+  const byId = new Map<SourceId, SourceSummary>();
+  if (matches !== library) {
+    for (const source of library) {
+      byId.set(source.id, source);
+    }
+  }
+  const included = new Set<SourceId>();
+  for (const source of matches) {
+    byId.set(source.id, source);
+    if (!flat) {
+      included.add(source.id);
+    }
+  }
   const children = new Map<SourceId, SourceSummary[]>();
   const roots: SourceSummary[] = [];
-  const rows = new Map<SourceId, LibraryPartRow>();
+  const rows = new Map<SourceId, MutableLibraryPartRow>();
+  const parentContexts = new Map<string, string>();
   for (const source of matches) {
-    const chain = validateSourcePartChain(source.id, byId);
-    const relations = source.relations?.filter(({ relation }) => relation === "part-of") ?? [];
-    const ambiguous = new Set(relations.map(({ target }) => target)).size > 1;
-    const diagnostic = ambiguous
+    // The match snapshot wins over the library copy. Links to an indexed root end there.
+    const parentId = byId.get(source.id)?.partOf;
+    const indexedParent = parentId && byId.get(parentId);
+    const chain =
+      parentId && (!indexedParent || indexedParent.partOf)
+        ? validateSourcePartChain(source.id, byId)
+        : undefined;
+    const declared = source.relations;
+    const relations =
+      declared?.length === 1 && declared[0]?.relation === "part-of"
+        ? declared
+        : declared?.filter(({ relation }) => relation === "part-of");
+    const firstTarget = relations?.[0]?.target;
+    const diagnostic = relations?.some(({ target }) => target !== firstTarget)
       ? translate`Multiple parents: ${relations.map(({ target }) => target).join("; ")}`
-      : chain.problem
+      : chain?.problem
         ? translate`Parent relation: ${chain.problem}`
-        : chain.missing
+        : chain?.missing
           ? complete
             ? translate({ message: "Missing parent — repair the part-of link" })
             : translate({ message: "Parent not indexed — coverage is partial" })
-          : relations.length && !source.partOf
+          : relations?.length && !source.partOf
             ? translate`Unresolved parent: ${relations.map(({ target }) => target).join("; ")}`
             : undefined;
-    const parent = source.partOf && byId.get(source.partOf);
-    rows.set(source.id, {
+    const parent =
+      source.partOf === parentId ? indexedParent : source.partOf && byId.get(source.partOf);
+    let context: string | undefined;
+    if (parent) {
+      context = parentContexts.get(parent.title);
+      if (context === undefined) {
+        context = translate`in ${parent.title}`;
+        parentContexts.set(parent.title, context);
+      }
+    }
+    const row: MutableLibraryPartRow = {
       depth: 0,
-      ...(parent ? { context: translate`in ${parent.title}` } : {}),
-      ...(diagnostic ? { diagnostic } : {}),
       expandable: false,
-      expanded: false,
-    });
-    if (!flat && !diagnostic && source.partOf && included.has(source.partOf)) {
+      expanded: flat && !collapsed.has(source.id),
+    };
+    if (context !== undefined) {
+      row.context = context;
+    }
+    if (diagnostic) {
+      row.diagnostic = diagnostic;
+    }
+    rows.set(source.id, row);
+    if (flat) {
+      continue;
+    }
+    if (!diagnostic && source.partOf && included.has(source.partOf)) {
       const siblings = children.get(source.partOf) ?? [];
       siblings.push(source);
       children.set(source.partOf, siblings);
     } else {
       roots.push(source);
     }
+  }
+  if (flat) {
+    return { sources: matches, rowFor: (id) => rows.get(id) };
   }
   const sources: SourceSummary[] = [];
   const stack = roots.map((source) => ({ source, depth: 0 })).reverse();
@@ -96,11 +147,16 @@ export function librarySourceParts(
       break;
     }
     const { source, depth } = item;
-    const parts = children.get(source.id) ?? [];
+    const parts = children.get(source.id);
     const expanded = !collapsed.has(source.id);
-    rows.set(source.id, { ...rows.get(source.id), depth, expandable: parts.length > 0, expanded });
+    const row = rows.get(source.id);
+    if (row) {
+      row.depth = depth;
+      row.expandable = parts !== undefined;
+      row.expanded = expanded;
+    }
     sources.push(source);
-    if (expanded) {
+    if (expanded && parts) {
       for (let i = parts.length - 1; i >= 0; i--) {
         const part = parts[i];
         if (part) {
