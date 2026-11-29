@@ -123,20 +123,10 @@ export function citationAuthors(citation: CitationDraft): string[] {
   }
   const names: string[] = [];
   authors.forEach((author: CslName) => {
-    const name = author.literal ?? formattedAuthorName(author);
+    const name = author.literal ?? [author.given, author.family].filter(Boolean).join(" ");
     if (name) {
       names.push(name);
     }
   });
   return names;
-}
-
-function formattedAuthorName({ given, family }: CslName): string {
-  if (typeof given === "string" && typeof family === "string") {
-    return given && family ? `${given} ${family}` : given || family;
-  }
-  if (!given && !family) {
-    return "";
-  }
-  return [given, family].filter(Boolean).join(" ");
 }

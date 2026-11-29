@@ -4,6 +4,7 @@ import { expect, it, vi } from "vitest";
 import { annotationEditorKeys } from "./annotation-draft-actions.js";
 import {
   browseAnnotations,
+  countAnnotationColors,
   indexAnnotations,
   searchAnnotationIndex,
 } from "./annotation-list-order.js";
@@ -106,7 +107,7 @@ it("filters authored comments rather than quotation-only annotations", () => {
   expect(browseAnnotations([base], "", "comments", "document")).toEqual([]);
   expect(browseAnnotations([base, comment], "missing", "all", "newest")).toEqual([]);
 });
-it("reuses comment presence across queries and evaluates edited bodies in a new index", () => {
+it("reflects in-place comment edits and index changes in search and palette counts", () => {
   const screenshot = { ...base, id: annotationId("screenshot"), body: "![[files/figure.png]]" };
   const comment = {
     ...base,
@@ -120,10 +121,19 @@ it("reuses comment presence across queries and evaluates edited bodies in a new 
   expect(searchAnnotationIndex(index, "Passage", "comments")).toEqual([comment]);
   expect(searchAnnotationIndex(index, "missing", "comments")).toEqual([]);
 
-  const edited = { ...base, body: "> Quoted passage\n\nA new observation." };
-  const removed = { ...comment, body: "> Passage" };
-  const next = indexAnnotations([edited, screenshot, removed], "document");
-  expect(searchAnnotationIndex(next, "", "comments")).toEqual([edited]);
+  expect(countAnnotationColors(index, "comments").get("yellow")).toBe(1);
+  comment.body = "> Passage";
+  expect(searchAnnotationIndex(index, "", "comments")).toEqual([]);
+  expect(countAnnotationColors(index, "comments").get("yellow")).toBe(0);
+
+  const added = { ...base, body: "A new observation." };
+  index.push(...indexAnnotations([added], "document"));
+  expect(searchAnnotationIndex(index, "new observation", "comments")).toEqual([added]);
+  expect(countAnnotationColors(index, "comments").get("yellow")).toBe(1);
+
+  added.body = "A revised observation.";
+  expect(searchAnnotationIndex(index, "new observation", "comments")).toEqual([]);
+  expect(searchAnnotationIndex(index, "revised", "comments")).toEqual([added]);
 });
 it("uses numeric EPUB CFI ordering rather than lexical page ordering", () => {
   const later = {

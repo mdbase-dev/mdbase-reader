@@ -83,13 +83,13 @@ describe("library source parts", () => {
     expect(afterMove.rowFor(sourceId("outside"))).toBeUndefined();
   });
 
-  it("rechecks standalone snapshots when a match acquires a parent", () => {
+  it("rechecks a standalone array after replacing a match in place", () => {
     const before = [partSource(chapter.id), book];
     const collapsed = new Set([book.id]);
     expect(librarySourceParts(before, before, collapsed, false, true).sources).toBe(before);
     expect(librarySourceParts(before, before, collapsed, true, true).sources).toBe(before);
-    const after = [chapter, book];
-    const result = librarySourceParts(after, after, collapsed, false, true);
+    before[0] = chapter;
+    const result = librarySourceParts(before, before, collapsed, false, true);
     expect(result.sources).toEqual([book]);
     expect(result.rowFor(book.id)?.expandable).toBe(true);
   });

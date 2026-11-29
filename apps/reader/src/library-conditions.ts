@@ -112,14 +112,10 @@ export function prepareFieldCondition(condition: FieldCondition): FieldCondition
   }
   const { key, operator, value } = condition;
   const matchesItem = prepareItemMatcher(operator, value.trim());
-  const matchesListItem =
-    operator === "is" || operator === "is-not" || operator === "contains"
-      ? rememberListTextMatches(matchesItem)
-      : matchesItem;
   const negate = operator === "empty" || operator === "is-not";
   return (source, selected) => {
     const raw = propertyValue(source, key, selected);
-    const found = Array.isArray(raw) ? raw.some(matchesListItem) : matchesItem(raw);
+    const found = Array.isArray(raw) ? raw.some(matchesItem) : matchesItem(raw);
     return found !== negate;
   };
 }
@@ -154,33 +150,6 @@ function prepareItemMatcher(
     default:
       return prepareComparison(operator, value);
   }
-}
-
-/** Repeated list entries such as tags share results within one projection. */
-function rememberListTextMatches(
-  matchesItem: (item: unknown) => boolean,
-): (item: unknown) => boolean {
-  let latestText: string | undefined;
-  let latestMatch = false;
-  let previousText: string | undefined;
-  let previousMatch = false;
-  return (item) => {
-    if (typeof item !== "string") {
-      return matchesItem(item);
-    }
-    // Two recent entries cover a repeating pair without indexing distinct list values.
-    if (item === latestText) {
-      return latestMatch;
-    }
-    if (item === previousText) {
-      return previousMatch;
-    }
-    previousText = latestText;
-    previousMatch = latestMatch;
-    latestText = item;
-    latestMatch = matchesItem(item);
-    return latestMatch;
-  };
 }
 
 function prepareComparison(operator: ConditionOperator, value: string): (item: unknown) => boolean {

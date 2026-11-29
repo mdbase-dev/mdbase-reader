@@ -19,11 +19,9 @@ export function browseAnnotations(
   return searchAnnotationIndex(indexAnnotations(annotations, order), query, filter);
 }
 
-/** Search text is normalized on demand and reused for subsequent queries. */
 interface AnnotationSearchEntry {
   readonly annotation: Annotation;
   readonly source: SourceSummary | undefined;
-  text?: string;
 }
 /**
  * `sources` is given when the list covers many sources: search then also matches a source's
@@ -56,47 +54,20 @@ export function searchAnnotationIndex(
   filter: AnnotationFilter,
 ): Annotation[] {
   const search = query.trim().toLocaleLowerCase();
-  if (filter === "comments") {
-    return searchComments(index, search);
-  }
   return index
     .filter(
       (entry) =>
-        (filter === "all" || entry.annotation.annotationType === filter) &&
-        (!search || (entry.text ??= annotationSearchText(entry)).includes(search)),
+        matchesAnnotationFilter(entry.annotation, filter) &&
+        (!search || annotationSearchText(entry).includes(search)),
     )
     .map(({ annotation }) => annotation);
 }
 
-// The list rebuilds its index when annotations change, including edits to a comment.
-const commentsByIndex = new WeakMap<
-  readonly AnnotationSearchEntry[],
-  readonly AnnotationSearchEntry[]
->();
-
-function commentEntries(index: readonly AnnotationSearchEntry[]): readonly AnnotationSearchEntry[] {
-  let comments = commentsByIndex.get(index);
-  if (!comments) {
-    comments = index.filter(({ annotation }) =>
-      Boolean(annotationBodyContent(annotation.body).note.trim()),
-    );
-    commentsByIndex.set(index, comments);
+function matchesAnnotationFilter(annotation: Annotation, filter: AnnotationFilter): boolean {
+  if (filter === "comments") {
+    return Boolean(annotationBodyContent(annotation.body).note.trim());
   }
-  return comments;
-}
-
-function searchComments(index: readonly AnnotationSearchEntry[], search: string): Annotation[] {
-  const comments = commentEntries(index);
-  if (!search) {
-    return comments.map(({ annotation }) => annotation);
-  }
-  const matches: Annotation[] = [];
-  for (const entry of comments) {
-    if ((entry.text ??= annotationSearchText(entry)).includes(search)) {
-      matches.push(entry.annotation);
-    }
-  }
-  return matches;
+  return filter === "all" || annotation.annotationType === filter;
 }
 
 function annotationSearchText({ annotation, source }: AnnotationSearchEntry): string {
@@ -142,13 +113,10 @@ export function countAnnotationColors(
   for (const color of highlightColorKeys) {
     counts.set(color, 0);
   }
-  const entries =
-    filter === "all"
-      ? index
-      : filter === "comments"
-        ? commentEntries(index)
-        : index.filter(({ annotation }) => annotation.annotationType === filter);
-  for (const { annotation } of entries) {
+  for (const { annotation } of index) {
+    if (!matchesAnnotationFilter(annotation, filter)) {
+      continue;
+    }
     const color = annotationPaletteColor(annotation);
     if (color) {
       counts.set(color, (counts.get(color) ?? 0) + 1);
