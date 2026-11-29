@@ -53,7 +53,9 @@ it("preserves seeded PDF bytes at the message limit and refuses one extra byte",
 it("reuses the committed clip while the previous panel still awaits acknowledgement", async () => {
   const f = fixture();
   const commit = f.commit.getMockImplementation();
-  if (!commit) throw new Error("Missing fixture commit");
+  if (!commit) {
+    throw new Error("Missing fixture commit");
+  }
   let markCommitted!: () => void;
   const committed = new Promise<void>((resolve) => {
     markCommitted = resolve;

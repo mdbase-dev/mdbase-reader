@@ -32,7 +32,9 @@ it("handles only extension-page host requests and ignores toolbar clicks without
   await import("./background.js");
 
   const click = clicked.mock.calls[0]?.[0];
-  if (!click) throw new Error("Toolbar listener missing");
+  if (!click) {
+    throw new Error("Toolbar listener missing");
+  }
   click({ windowId: 1 });
   expect(open).not.toHaveBeenCalled();
   expect(fake.session.size).toBe(0);
