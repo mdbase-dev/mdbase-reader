@@ -149,7 +149,9 @@ export function PdfViewerSurface({
       config={viewerConfig}
       onInit={handleInit}
       onReady={handleReady}
-      style={{ height: "100%", width: "100%" }}
+      // The viewer fits pages to its own height. A host whose chrome comes and goes can hold
+      // that height with this property, so the pages are not zoomed each time.
+      style={{ height: "var(--reader-pdf-height, 100%)", width: "100%" }}
     />
   );
 }
