@@ -26,8 +26,6 @@ export interface LibraryPartRow {
 const flatRoot = { depth: 0, expandable: false, expanded: true };
 const collapsedRoot = { ...flatRoot, expanded: false };
 const standaloneRow = (): LibraryPartRow => flatRoot;
-// The table reuses immutable sorted snapshots across view and layout changes.
-const standaloneMatches = new WeakSet<readonly SourceSummary[]>();
 
 type MutableLibraryPartRow = { -readonly [Key in keyof LibraryPartRow]: LibraryPartRow[Key] };
 
@@ -46,14 +44,12 @@ export function librarySourceParts(
 } {
   // With no part-of edges among the matches, even a filtered list is already in tree order.
   if (
-    standaloneMatches.has(matches) ||
     !matches.some(
       (source) =>
         source.partOf !== undefined ||
         source.relations?.some(({ relation }) => relation === "part-of"),
     )
   ) {
-    standaloneMatches.add(matches);
     return {
       sources: matches,
       rowFor: collapsed.size
