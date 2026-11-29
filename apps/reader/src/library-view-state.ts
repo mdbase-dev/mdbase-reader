@@ -72,20 +72,23 @@ export function sortLibrarySources(
   sort: LibrarySort,
   recentSourceIds: readonly SourceSummary["id"][],
 ): readonly SourceSummary[] {
-  const recentRank = new Map(recentSourceIds.map((id, index) => [id, index]));
-  return [...sources].sort((left, right) => {
-    if (sort === "recent") {
-      return (
+  const sorted = [...sources];
+  if (sort === "recent") {
+    const recentRank = new Map(recentSourceIds.map((id, index) => [id, index]));
+    return sorted.sort(
+      (left, right) =>
         (recentRank.get(left.id) ?? Number.MAX_SAFE_INTEGER) -
-        (recentRank.get(right.id) ?? Number.MAX_SAFE_INTEGER)
-      );
-    }
-    if (sort === "published") {
-      return publicationYear(right) - publicationYear(left);
-    }
+        (recentRank.get(right.id) ?? Number.MAX_SAFE_INTEGER),
+    );
+  }
+  if (sort === "published") {
+    return sorted.sort((left, right) => publicationYear(right) - publicationYear(left));
+  }
+  const collator = new Intl.Collator(undefined, { sensitivity: "base" });
+  return sorted.sort((left, right) => {
     const leftValue = sort === "creator" ? (left.creators[0] ?? "") : left.title;
     const rightValue = sort === "creator" ? (right.creators[0] ?? "") : right.title;
-    return leftValue.localeCompare(rightValue, undefined, { sensitivity: "base" });
+    return collator.compare(leftValue, rightValue);
   });
 }
 
