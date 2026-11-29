@@ -2,7 +2,11 @@ import { annotationId, collectionId, dateTime, sourceId } from "@mdbase-reader/c
 import { expect, it, vi } from "vitest";
 
 import { annotationEditorKeys } from "./annotation-draft-actions.js";
-import { browseAnnotations } from "./annotation-list-order.js";
+import {
+  browseAnnotations,
+  indexAnnotations,
+  searchAnnotationIndex,
+} from "./annotation-list-order.js";
 import { navigateToAnnotation } from "./annotation-navigation.js";
 
 import type { Annotation } from "@mdbase-reader/core";
@@ -67,6 +71,25 @@ it("filters authored comments rather than quotation-only annotations", () => {
   expect(browseAnnotations([base, comment], "USEFUL", "comments", "document")).toEqual([comment]);
   expect(browseAnnotations([base], "", "comments", "document")).toEqual([]);
   expect(browseAnnotations([base, comment], "missing", "all", "newest")).toEqual([]);
+});
+it("reuses comment presence across queries and evaluates edited bodies in a new index", () => {
+  const screenshot = { ...base, id: annotationId("screenshot"), body: "![[files/figure.png]]" };
+  const comment = {
+    ...base,
+    id: annotationId("comment"),
+    body: "> Passage\n\n![[files/figure.png]]\n\nA useful observation.",
+  };
+  const index = indexAnnotations([base, screenshot, comment], "document");
+
+  expect(searchAnnotationIndex(index, "", "comments")).toEqual([comment]);
+  expect(searchAnnotationIndex(index, "  USEFUL  ", "comments")).toEqual([comment]);
+  expect(searchAnnotationIndex(index, "Passage", "comments")).toEqual([comment]);
+  expect(searchAnnotationIndex(index, "missing", "comments")).toEqual([]);
+
+  const edited = { ...base, body: "> Quoted passage\n\nA new observation." };
+  const removed = { ...comment, body: "> Passage" };
+  const next = indexAnnotations([edited, screenshot, removed], "document");
+  expect(searchAnnotationIndex(next, "", "comments")).toEqual([edited]);
 });
 it("uses numeric EPUB CFI ordering rather than lexical page ordering", () => {
   const later = {

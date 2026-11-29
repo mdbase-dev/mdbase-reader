@@ -55,16 +55,42 @@ export function searchAnnotationIndex(
   filter: AnnotationFilter,
 ): Annotation[] {
   const search = query.trim().toLocaleLowerCase();
+  if (filter === "comments") {
+    return searchComments(index, search);
+  }
   return index
     .filter(
       (entry) =>
-        (filter === "all" ||
-          (filter === "comments"
-            ? Boolean(annotationBodyContent(entry.annotation.body).note.trim())
-            : entry.annotation.annotationType === filter)) &&
+        (filter === "all" || entry.annotation.annotationType === filter) &&
         (!search || (entry.text ??= annotationSearchText(entry)).includes(search)),
     )
     .map(({ annotation }) => annotation);
+}
+
+// The list rebuilds its index when annotations change, including edits to a comment.
+const commentsByIndex = new WeakMap<
+  readonly AnnotationSearchEntry[],
+  readonly AnnotationSearchEntry[]
+>();
+
+function searchComments(index: readonly AnnotationSearchEntry[], search: string): Annotation[] {
+  let comments = commentsByIndex.get(index);
+  if (!comments) {
+    comments = index.filter(({ annotation }) =>
+      Boolean(annotationBodyContent(annotation.body).note.trim()),
+    );
+    commentsByIndex.set(index, comments);
+  }
+  if (!search) {
+    return comments.map(({ annotation }) => annotation);
+  }
+  const matches: Annotation[] = [];
+  for (const entry of comments) {
+    if ((entry.text ??= annotationSearchText(entry)).includes(search)) {
+      matches.push(entry.annotation);
+    }
+  }
+  return matches;
 }
 
 function annotationSearchText({ annotation, source }: AnnotationSearchEntry): string {
