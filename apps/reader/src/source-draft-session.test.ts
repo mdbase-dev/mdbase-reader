@@ -4,6 +4,7 @@ import { afterEach, expect, it, vi } from "vitest";
 import { draftStorage, editorFixture } from "./editor.fixtures.js";
 import { SourceDraftSession } from "./source-draft-session.js";
 import { readSourceDraft, sourceDraftKey, writeSourceDraft } from "./source-draft-storage.js";
+import { seededIndex } from "./state-machine.test-fixtures.js";
 import { trackUnstoredSourceChanges } from "./unsaved-source-drafts.js";
 
 const cleanup: (() => void | Promise<void>)[] = [];
@@ -209,3 +210,42 @@ it("reopens a native source lease after its last saved view closes", async () =>
   expect(session.getSnapshot()).toMatchObject({ status: "saved", body: "After returning" });
   stop();
 });
+
+it.each([398, 719])(
+  "recovers independent device edits across reconnect and conflict choice (seed %i)",
+  async (seed) => {
+    const draw = seededIndex(seed);
+    const native = await editorFixture();
+    cleanup.push(native.close);
+    const storage = draftStorage();
+    let local = "";
+    for (let i = 0; i < 2 + (seed % 4); i++) {
+      local += " local " + draw(100);
+      writeSourceDraft(storage, native.source, local);
+    }
+    const remote = "Other device " + draw(100);
+    native.app.replica().editElsewhere(native.source.path, { body: remote });
+    const session = new SourceDraftSession(native.app.mdbase, native.source, storage, vi.fn());
+    cleanup.push(() => trackUnstoredSourceChanges(session, false));
+    await session.save();
+    expect(session.getSnapshot()).toMatchObject({ body: local, conflict: { body: remote } });
+    const keepLocal = seed % 2 === 0;
+    session.resolve(keepLocal ? "local" : "remote");
+    await session.save();
+    const chosen = keepLocal ? local : remote;
+    expect(session.getText()).toBe(chosen);
+    native.app.replica().setOnline(false);
+    const next = chosen + " offline " + draw(100);
+    session.edit(next);
+    await session.save();
+    expect(readSourceDraft(storage, native.source)?.body).toBe(next);
+    native.app.replica().setOnline(true);
+    await vi.waitFor(() =>
+      expect(native.app.client().ledger.getSnapshot().pending).toHaveLength(0),
+    );
+    expect(
+      (await native.app.client().get({ path: native.source.path }, { include: { body: true } }))
+        .body,
+    ).toBe(next);
+  },
+);

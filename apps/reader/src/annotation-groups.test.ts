@@ -1,5 +1,7 @@
 import {
   annotationId,
+  matchTextQuote,
+  textQuoteAt,
   collectionId,
   dateTime,
   sourceId,
@@ -14,6 +16,8 @@ import {
   unlocatedGroupLabel,
 } from "./annotation-groups.js";
 
+import { seededIndex } from "./state-machine.test-fixtures.js";
+import { annotationMatchesColor } from "./annotation-list-order.js";
 const book = sourceId("book");
 const chapter = sourceId("chapter");
 const base: Annotation = {
@@ -141,3 +145,66 @@ it("looks up owners once per library and retains the first title for a duplicate
   expect(headings.every((heading) => heading?.source?.summary === owners.at(-1))).toBe(true);
   expect(reads).toBeLessThanOrEqual(2 * owners.length);
 });
+
+it.each([398, 1771])("regroups recoloured and edited passages after reload (seed %i)", (seed) => {
+  const draw = seededIndex(seed);
+  const model = Array.from({ length: 8 }, (_, i) => ({
+    page: i % 2,
+    part: false,
+    pink: false,
+    note: false,
+  }));
+  let cards = model.map((m, i) => onPage(String(i), m.page));
+  for (let step = 0; step < 48; step++) {
+    const i = draw(cards.length);
+    const state = { page: draw(3), part: !!draw(2), pink: !!draw(2), note: !!draw(3) };
+    model[i] = state;
+    Object.assign(cards[i]!, onPage(String(i), state.page, state.part ? chapter : book), {
+      annotationType: state.note ? "note" : "highlight",
+      color: state.pink ? "pink" : "yellow",
+      body: "Comment " + step,
+    });
+    if (step % 5 === 0) cards = structuredClone(cards);
+    for (const color of ["", "pink", "yellow"] as const) {
+      const visible = cards.filter((card) => annotationMatchesColor(card, color));
+      const indices = model.flatMap((m, index) =>
+        !color || (!m.note && color === (m.pink ? "pink" : "yellow")) ? [index] : [],
+      );
+      expect(visible.map((card) => Number(card.id))).toEqual(indices);
+      const headings = annotationGroupHeadings(visible, book, sources);
+      expect(headings.map((h) => h && [h.label, h.source?.title])).toEqual(
+        indices.map((index, pos) => {
+          const m = model[index]!;
+          const prev = pos ? model[indices[pos - 1]!] : undefined;
+          return prev?.page === m.page && prev.part === m.part
+            ? null
+            : ["p. " + (m.page + 1), m.part ? "Chapter 2" : undefined];
+        }),
+      );
+    }
+  }
+});
+
+it.each([211, 398])(
+  "keeps a repeated quote attached to its original passage across edits (seed %i)",
+  (seed) => {
+    const draw = seededIndex(seed);
+    const passage = "café 東京";
+    const original =
+      "Earlier occurrence: " + passage + ". Selected occurrence: " + passage + " ends here.";
+    const start = original.lastIndexOf(passage);
+    let quote = textQuoteAt(original, start, start + passage.length);
+    let prefix = "";
+    let suffix = "";
+    for (let step = 0; step < 24; step++) {
+      if (draw(2)) prefix += "Introduction " + step + ". ";
+      else suffix += " Afterword " + passage + ".";
+      if (step % 4 === 0) quote = structuredClone(quote);
+      expect(matchTextQuote(prefix + original + suffix, quote)).toMatchObject({
+        start: prefix.length + start,
+        end: prefix.length + start + passage.length,
+        ambiguous: false,
+      });
+    }
+  },
+);
