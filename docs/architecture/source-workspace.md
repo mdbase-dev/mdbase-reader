@@ -206,7 +206,12 @@ prevent opening Reader.
 - Right-click a tab, or use the pane-action popover, to move, split, merge or maximize,
   to show all tabs, and to undo or redo an arrangement change. The same commands are in the command palette. F6 cycles
   panes, including side regions. Existing Reader tab and history shortcuts remain available.
-- Maximizing a reading pane hides the side regions and restores them on exit.
+- Maximizing a reading pane hides the side regions and restores them on exit. The workspace
+  (`ReaderPanelWorkspace.focusMode`) keeps whether the document is maximized, because the
+  arrangement can end it: showing a side panel, the pane menu's restore, or closing the
+  pane's last tab. A panel shown for a job that ends (`showNotes(view, true, true)`, used
+  for writing a comment) is a guest instead: only its region joins the document, and
+  `endPassing` puts the region back as the reader had it and maximizes the document again.
 - Floating windows and popouts are not implemented. A second browser window on the same
   collection has a workspace of its own (see [Persistence](#persistence)).
 

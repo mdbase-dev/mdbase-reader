@@ -78,6 +78,41 @@ export async function auditReadingWorkspace(page, { screenshot }) {
   await screenshot("margin-marker");
   completed.push("A new highlight gets a margin marker that selects its card");
 
+  await frame.locator("#p2").click();
+  await page.keyboard.press("Control+.");
+  const shell = page.locator(".reader-shell");
+  await expect(shell).toHaveAttribute("data-chrome-hidden", "", { timeout: 5000 });
+  // With a mouse the top edge brings the header back, so a click in the page leaves it away.
+  await frame.locator("#p8").click();
+  await page.waitForTimeout(300);
+  await expect(shell).toHaveAttribute("data-chrome-hidden", "");
+  await frame.locator("#p3").click({ position: { x: 30, y: 8 } });
+  await page
+    .getByRole("toolbar", { name: "Highlight" })
+    .getByRole("button", { name: "Comment on highlight" })
+    .click();
+  // The comment's panel is beside the document, and nothing else has come back with it.
+  const notesPanel = page.getByRole("complementary", { name: "Source workspace" });
+  const restore = page.getByRole("button", { name: "Restore document panes" });
+  await expect(notesPanel).toBeVisible();
+  await expect(navigator).toBeHidden();
+  await expect(restore).toHaveAttribute("aria-pressed", "true");
+  await screenshot("maximized-comment");
+  // These fixtures have no comment editor to close; choosing the highlight ends the edit too.
+  await frame.locator("#p3").click({ position: { x: 30, y: 8 } });
+  await expect(notesPanel).toBeHidden();
+  await expect(restore).toHaveAttribute("aria-pressed", "true");
+  await page.keyboard.press("Escape");
+  // Asking for a side panel outright is asking for the panes back.
+  await frame.locator("#p8").press("Control+Shift+Backslash");
+  await expect(notesPanel).toBeVisible();
+  await expect(navigator).toBeVisible();
+  await expect(page.getByRole("button", { name: "Maximize document" })).toHaveAttribute(
+    "aria-pressed",
+    "false",
+  );
+  completed.push("A maximized document stays maximized while it is highlighted and commented on");
+
   await page.getByRole("tab", { name: "All sources" }).click();
   await expect(page.getByRole("columnheader", { name: "Annotations" })).toBeVisible();
   completed.push("The library counts annotations per source");

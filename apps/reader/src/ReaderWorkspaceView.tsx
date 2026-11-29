@@ -147,9 +147,6 @@ export function ReaderWorkspaceView({
   const sourceToolsOpen = dock.isSidebarVisible("right");
   const mobile = useMediaQuery("(max-width: 680px)");
   const libraryOpen = dock.isSidebarVisible("left");
-  useEffect(() => {
-    dock.setSinglePane(model.focusMode);
-  }, [dock, model.focusMode]);
   const reading = useReadingPreferences(model, shell);
   const shellRef = useRef<HTMLDivElement>(null);
   useShellChrome(shellRef, model, mobile);
@@ -175,14 +172,17 @@ export function ReaderWorkspaceView({
     const revealId = composer.editingAnnotationId ?? composer.revealedAnnotationId;
     if (!revealId) {
       routedEditingIdRef.current = null;
+      // The comment is written: a maximized document gets the window back.
+      dock.endPassing();
       return;
     }
     if (revealId === routedEditingIdRef.current || !inspectorSource) {
       return;
     }
     routedEditingIdRef.current = revealId;
-    // The annotation's card is in the Annotations panel, wherever the reader keeps it.
-    const timer = globalThis.setTimeout(() => dock.showNotes("annotations"), 0);
+    // The annotation's card is in the Annotations panel, wherever the reader keeps it. It is
+    // there for the comment, so a maximized document stays maximized beside it.
+    const timer = globalThis.setTimeout(() => dock.showNotes("annotations", true, true), 0);
     return () => globalThis.clearTimeout(timer);
   }, [composer.editingAnnotationId, composer.revealedAnnotationId, inspectorSource, dock]);
   useEffect(() => {
@@ -602,6 +602,7 @@ function useShellChrome(
   const activeTab = model.sourceWorkspace.activeTab;
   const readingDocument = activeTab?.kind === "source" && activeTab.view === "document";
   const dock = model.sourceWorkspace.dock;
+  const hover = useMediaQuery("(hover: hover) and (pointer: fine)");
   const relayout = useCallback(() => {
     // Reading mode takes the tab strips away with the header, in the same frame.
     dock.setChrome(shell.current?.hasAttribute("data-chrome-hidden") ?? false);
@@ -611,6 +612,7 @@ function useShellChrome(
     onChange: relayout,
     focusMode: model.focusMode,
     autoHide: mobile && readingDocument,
+    hover,
     surface: readingDocument ? (model.surfaces.get(activeTab.id) ?? null) : null,
   });
 }

@@ -522,6 +522,101 @@ describe("arrangement", () => {
     expect(mainStacks(workspace.store.state)).toHaveLength(1);
     expect(titles(workspace)).toHaveLength(2);
   });
+  it("keeps a document maximized while a comment's panel is beside it", () => {
+    const workspace = new ReaderPanelWorkspace("preview", null, known);
+    sized(workspace, 1400);
+    workspace.open(one);
+    workspace.split(idOf(workspace, one), "vertical");
+    workspace.setSideVisible(notes(workspace, "annotations"), false);
+    expect(wanted(workspace)).toEqual({ left: true, right: false });
+    workspace.setSinglePane(true);
+    const changes = vi.fn();
+    workspace.subscribe(changes);
+
+    // Writing a comment brings the Annotations panel, and nothing else, beside the document.
+    workspace.showNotes("annotations", true, true);
+    expect(workspace.focusMode).toBe(true);
+    expect(workspace.isSidebarVisible("right")).toBe(true);
+    expect(workspace.isSidebarVisible("left")).toBe(false);
+    expect(workspace.activePanel()?.id).toBe(notes(workspace, "annotations"));
+    expect(changes).toHaveBeenCalled();
+
+    // The comment written, the document has the window again and the panel is as it was left.
+    workspace.endPassing();
+    expect(workspace.focusMode).toBe(true);
+    expect(workspace.store.state.maximized).toBe(workspace.paneOf(idOf(workspace, one))?.id);
+    expect(workspace.activeTab()?.sourceId).toBe(one);
+    expect(wanted(workspace)).toEqual({ left: true, right: false });
+    expect(workspace.isSidebarVisible("right")).toBe(false);
+
+    // Putting the panel away by hand does the same.
+    workspace.showNotes("annotations", true, true);
+    workspace.toggleSidebar("right");
+    expect(workspace.focusMode).toBe(true);
+    expect(workspace.store.state.maximized).not.toBeNull();
+    expect(wanted(workspace)).toEqual({ left: true, right: false });
+
+    // Leaving maximize while the comment is being written keeps the panel it is written in.
+    workspace.showNotes("annotations", true, true);
+    workspace.setSinglePane(false);
+    workspace.endPassing();
+    expect(workspace.store.state.maximized).toBeNull();
+    expect(workspace.isSidebarVisible("right")).toBe(true);
+    expect(workspace.isSidebarVisible("left")).toBe(true);
+  });
+  it("ends maximize when the reader asks for the panes or a side panel", () => {
+    const workspace = new ReaderPanelWorkspace("preview", null, known);
+    sized(workspace, 1400);
+    workspace.open(one);
+    const maximize = (): void => {
+      workspace.setSinglePane(true);
+      expect(workspace.focusMode).toBe(true);
+    };
+    maximize();
+    workspace.toggleSidebar("right");
+    expect(workspace.focusMode).toBe(false);
+    expect(workspace.isSidebarVisible("right")).toBe(true);
+    expect(workspace.isSidebarVisible("left")).toBe(true);
+
+    maximize();
+    workspace.showNotes("note");
+    expect(workspace.focusMode).toBe(false);
+
+    // The pane menu's own restore.
+    maximize();
+    workspace.store.dispatch({ type: "maximize", stack: null });
+    expect(workspace.focusMode).toBe(false);
+
+    // A side panel asked for while a comment's panel is a guest brings everything back.
+    maximize();
+    workspace.showNotes("annotations", true, true);
+    workspace.toggleSidebar("left");
+    expect(workspace.focusMode).toBe(false);
+    expect(workspace.isSidebarVisible("left")).toBe(true);
+    expect(workspace.isSidebarVisible("right")).toBe(true);
+    workspace.endPassing();
+    expect(workspace.store.state.maximized).toBeNull();
+
+    // Resetting the layout restores the panes under a maximized document, which stays so.
+    maximize();
+    workspace.reset();
+    expect(workspace.focusMode).toBe(true);
+    expect(workspace.store.state.maximized).not.toBeNull();
+  });
+  it("maximizes on a wider window a document that was maximized on a phone", () => {
+    const workspace = new ReaderPanelWorkspace("preview", null, known);
+    sized(workspace, 400);
+    workspace.open(one);
+    workspace.setSinglePane(true);
+    // A phone's Notes screen is the side panel itself, which is not part of maximize.
+    workspace.showNotes("annotations");
+    expect(workspace.store.state.maximized).toBeNull();
+    expect(workspace.focusMode).toBe(true);
+    workspace.backToContent();
+    sized(workspace, 1400);
+    expect(workspace.focusMode).toBe(true);
+    expect(workspace.store.state.maximized).not.toBeNull();
+  });
   it("opens beside as a pane to the right, or below", () => {
     const workspace = new ReaderPanelWorkspace("preview", null, known);
     sized(workspace, 1400);

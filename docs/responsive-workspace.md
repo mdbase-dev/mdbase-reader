@@ -20,7 +20,9 @@ one arrangement; what changes is how much of it is shown.
   again on the way back.
 - Panel content stays mounted across the change: editors keep their state and document
   frames are not reloaded.
-- Maximizing a reading pane hides the side regions; leaving it restores them.
+- Maximizing a reading pane hides the side regions; leaving it restores them. Asking for
+  a side panel leaves it. Writing a comment does not: the Annotations panel sits beside the
+  document, alone, until the comment is done, and the document fills the window again.
 
 ## Persistence
 
