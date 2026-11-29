@@ -12,30 +12,30 @@ export function sourceNoteWikiCandidates(
   sources: readonly SourceSummary[],
   annotations: readonly Annotation[],
 ): readonly WikiLinkCandidate[] {
-  const annotationCandidates = annotations.map(annotationWikiCandidate);
-  const annotationPaths = new Set(annotationCandidates.map(({ path }) => path));
-  return [
-    ...annotationCandidates,
-    ...sources.flatMap((source) => {
-      const path = source.path.replace(/\.md$/u, "");
-      return annotationPaths.has(path)
-        ? []
-        : [
-            {
-              label: source.title,
-              path,
-              kind: t({ message: "Source", context: "source note references" }),
-              detail: sourceDetail(source),
-            },
-          ];
-    }),
-  ];
-}
-
-function sourceDetail(source: SourceSummary): string {
-  return source.creators.length > 0
-    ? source.creators.join(", ")
-    : (source.publication ?? t({ message: "Library source", context: "source note references" }));
+  const candidates = annotations.map(annotationWikiCandidate);
+  const annotationPaths = new Set(candidates.map(({ path }) => path));
+  let sourceKind: string | undefined;
+  let fallbackDetail: string | undefined;
+  for (const source of sources) {
+    const path = source.path.replace(/\.md$/u, "");
+    if (annotationPaths.has(path)) {
+      continue;
+    }
+    candidates.push({
+      label: source.title,
+      path,
+      kind: (sourceKind ??= t({ message: "Source", context: "source note references" })),
+      detail:
+        source.creators.length > 0
+          ? source.creators.join(", ")
+          : (source.publication ??
+            (fallbackDetail ??= t({
+              message: "Library source",
+              context: "source note references",
+            }))),
+    });
+  }
+  return candidates;
 }
 
 export function sourceNoteCitationCandidates(
