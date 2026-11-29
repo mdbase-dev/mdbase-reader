@@ -21,7 +21,11 @@ export function first(meta: MetaIndex, ...keys: readonly string[]): string | und
 }
 
 export function all(meta: MetaIndex, ...keys: readonly string[]): string[] {
-  return keys.flatMap((key) => meta.get(key) ?? []);
+  const result: string[] = [];
+  for (const key of keys) {
+    meta.get(key)?.forEach((value) => result.push(value));
+  }
+  return result;
 }
 
 export function defined(value: Record<string, unknown>): Record<string, unknown> {
