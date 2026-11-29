@@ -97,58 +97,112 @@ export function matchesCondition(
   condition: FieldCondition,
   selected?: Readonly<Record<string, unknown>>,
 ): boolean {
+  return prepareFieldCondition(condition)(source, selected);
+}
+
+type FieldConditionMatcher = (
+  source: SourceSummary,
+  selected?: Readonly<Record<string, unknown>>,
+) => boolean;
+
+/** Prepare the condition once, then read the current field values for each row. */
+export function prepareFieldCondition(condition: FieldCondition): FieldConditionMatcher {
   if (!isActiveCondition(condition)) {
-    return true;
+    return () => true;
   }
-  const raw = propertyValue(source, condition.key, selected);
-  const items = Array.isArray(raw) ? (raw as readonly unknown[]) : [raw];
-  if (!operatorNeedsValue(condition.operator)) {
-    const empty = items.every((item) => item === undefined || item === null || item === "");
-    return condition.operator === "empty" ? empty : !empty;
+  const { key, operator, value } = condition;
+  const matchesItem = prepareItemMatcher(operator, value.trim());
+  const matchesListItem =
+    operator === "is" || operator === "is-not" || operator === "contains"
+      ? rememberListTextMatches(matchesItem)
+      : matchesItem;
+  const negate = operator === "empty" || operator === "is-not";
+  return (source, selected) => {
+    const raw = propertyValue(source, key, selected);
+    const found = Array.isArray(raw) ? raw.some(matchesListItem) : matchesItem(raw);
+    return found !== negate;
+  };
+}
+
+function prepareItemMatcher(
+  operator: ConditionOperator,
+  value: string,
+): (item: unknown) => boolean {
+  if (!operatorNeedsValue(operator)) {
+    return (item) => item !== undefined && item !== null && item !== "";
   }
-  switch (condition.operator) {
+  switch (operator) {
     case "is":
     case "is-not":
     case "contains": {
-      const wanted = condition.value.trim().toLocaleLowerCase();
-      const matches = (text: string): boolean =>
-        condition.operator === "contains" ? text.includes(wanted) : text === wanted;
-      const found = items.some(
-        (item) =>
-          (typeof item === "string" && matches(item.toLocaleLowerCase())) ||
-          matches(conditionValue(item).toLocaleLowerCase()),
-      );
-      return condition.operator === "is-not" ? !found : found;
+      const wanted = value.toLocaleLowerCase();
+      const matches =
+        operator === "contains"
+          ? (text: string): boolean => text.includes(wanted)
+          : (text: string): boolean => text === wanted;
+      return (item) => {
+        if (typeof item === "string") {
+          // String formatting only changes wiki links, which can also match by alias or target.
+          return (
+            matches(item.toLocaleLowerCase()) ||
+            (item.includes("[[") && matches(conditionValue(item).toLocaleLowerCase()))
+          );
+        }
+        return matches(conditionValue(item).toLocaleLowerCase());
+      };
     }
     default:
-      return compare(items, condition);
+      return prepareComparison(operator, value);
   }
 }
 
-function compare(items: readonly unknown[], condition: FieldCondition): boolean {
-  const wanted = condition.value.trim();
-  const number = Number(wanted);
+/** Repeated list entries such as tags share results within one projection. */
+function rememberListTextMatches(
+  matchesItem: (item: unknown) => boolean,
+): (item: unknown) => boolean {
+  let latestText: string | undefined;
+  let latestMatch = false;
+  let previousText: string | undefined;
+  let previousMatch = false;
+  return (item) => {
+    if (typeof item !== "string") {
+      return matchesItem(item);
+    }
+    // Two recent entries cover a repeating pair without indexing distinct list values.
+    if (item === latestText) {
+      return latestMatch;
+    }
+    if (item === previousText) {
+      return previousMatch;
+    }
+    previousText = latestText;
+    previousMatch = latestMatch;
+    latestText = item;
+    latestMatch = matchesItem(item);
+    return latestMatch;
+  };
+}
+
+function prepareComparison(operator: ConditionOperator, value: string): (item: unknown) => boolean {
+  const number = Number(value);
   // As in a saved view's CEL: numbers compare with numbers, text with text. A number stored as
   // text ("11") does not compare with 10, because mdbase's CEL cannot convert it.
-  const target = Number.isFinite(number) ? number : wanted;
-  return items.some((value) => {
-    if (
-      typeof value !== typeof target ||
-      (typeof value !== "number" && typeof value !== "string")
-    ) {
+  const target = Number.isFinite(number) ? number : value;
+  return (item) => {
+    if (typeof item !== typeof target || (typeof item !== "number" && typeof item !== "string")) {
       return false;
     }
-    switch (condition.operator) {
+    switch (operator) {
       case "less-than":
-        return value < target;
+        return item < target;
       case "at-most":
-        return value <= target;
+        return item <= target;
       case "greater-than":
-        return value > target;
+        return item > target;
       default:
-        return value >= target;
+        return item >= target;
     }
-  });
+  };
 }
 
 /** Saved condition operands are data, not translated display labels. Preserve the

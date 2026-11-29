@@ -8,6 +8,7 @@ import {
   isActiveCondition,
   matchesCondition,
   parseConditions,
+  prepareFieldCondition,
   type FieldCondition,
 } from "./library-conditions.js";
 
@@ -39,6 +40,47 @@ describe("field conditions", () => {
         { course: "[[x|Philosophy of attention]]" },
       ),
     ).toBe(true);
+  });
+
+  it("matches Unicode raw text and formatted aliases with the same case folding", () => {
+    const is = { key: "course", operator: "is", value: "  ÉTUDE 東京  " } as const;
+    expect(when(is, { course: "étude 東京" })).toBe(true);
+    expect(when(is, { course: ["Other", " [[courses/jp|Étude 東京]] "] })).toBe(true);
+    expect(when(is, { course: "E\u0301tude 東京" })).toBe(false);
+    expect(when({ ...is, operator: "is-not" }, { course: ["", "東京"] })).toBe(true);
+    expect(
+      when(
+        { ...is, operator: "contains", value: "COURSES/" },
+        { course: "[[courses/jp|Étude 東京]]" },
+      ),
+    ).toBe(true);
+  });
+
+  it("reads fresh dotted and selected values with one prepared condition", () => {
+    const matches = prepareFieldCondition({
+      key: "review.score",
+      operator: "at-least",
+      value: " 3 ",
+    });
+    const original = source({ review: { score: 2 } });
+    expect(matches(original)).toBe(false);
+    expect(matches(original, { "review.score": [null, 4] })).toBe(true);
+    expect(matches(original, { "review.score": undefined })).toBe(false);
+    expect(matches({ ...original, properties: { review: { score: 4 } } })).toBe(true);
+    expect(matches({ ...original, properties: { review: { score: "4" } } })).toBe(false);
+    expect(matches({ ...original, properties: { review: [{ score: 4 }] } })).toBe(false);
+  });
+
+  it("rechecks distinct text values as recent list entries change", () => {
+    const matches = prepareFieldCondition({ key: "course", operator: "contains", value: "CAFÉ" });
+    const row = source({ course: ["Other", "[[courses/coffee|Café]]"] });
+    expect(matches(row)).toBe(true);
+    for (const text of ["Other 1", "Other 2", "Other 3"]) {
+      expect(matches(row, { course: [text] })).toBe(false);
+    }
+    expect(matches(row, { course: ["A different café"] })).toBe(true);
+    expect(matches(row, { course: ["Other"] })).toBe(false);
+    expect(matches(row)).toBe(true);
   });
 
   it("compares numbers numerically and dates as text", () => {

@@ -16,8 +16,8 @@ import {
 } from "./library-columns.js";
 import {
   conditionToCel,
-  matchesCondition,
   parseConditions,
+  prepareFieldCondition,
   type FieldCondition,
   type FieldShape,
 } from "./library-conditions.js";
@@ -231,6 +231,7 @@ export function applyLibraryViewConfiguration(
   if (unfiltered && ordered) {
     return ordered;
   }
+  const conditions = filter.conditions.map(prepareFieldCondition);
   const matchingTags = new Map<string, boolean>();
   function matchesTag(candidate: string): boolean {
     const known = matchingTags.get(candidate);
@@ -259,9 +260,7 @@ export function applyLibraryViewConfiguration(
         if (tag && !source.tags.some(matchesTag)) {
           return false;
         }
-        if (
-          !configuration.filter.conditions.every((condition) => matchesCondition(source, condition))
-        ) {
+        if (!conditions.every((matches) => matches(source))) {
           return false;
         }
         return !query || metadataSearchText(source, parentTitle).includes(query);
