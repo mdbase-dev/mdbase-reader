@@ -120,8 +120,14 @@ export function pruneRowSelection<Id extends string>(
   if (current.ids.size === 0 && current.active === null) {
     return current;
   }
-  const visible = new Set(rows);
-  const ids = new Set([...current.ids].filter((id) => visible.has(id)));
+  // A single selected row needs only one membership probe after filtering.
+  const visible = current.ids.size > 1 ? new Set(rows) : null;
+  const ids = new Set<Id>();
+  for (const id of current.ids) {
+    if (visible ? visible.has(id) : rows.includes(id)) {
+      ids.add(id);
+    }
+  }
   const clamp = (value: number | null): number | null =>
     value === null || rows.length === 0 ? null : Math.min(value, rows.length - 1);
   if (ids.size === current.ids.size && clamp(current.active) === current.active) {
