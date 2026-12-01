@@ -287,3 +287,33 @@ it.each([398, 719])(
     ).toBe(next);
   },
 );
+
+it.each(["before open", "while open"])(
+  "clears a source conflict when the peer matches %s",
+  async (when) => {
+    const native = await editorFixture();
+    cleanup.push(native.close);
+    const storage = draftStorage();
+    const update = vi.spyOn(native.app.client(), "update");
+    let body = "Recovered source";
+    writeSourceDraft(storage, native.source, body, { unresolvedConflict: true });
+    if (when === "before open") {
+      native.app.replica().editElsewhere(native.source.path, { body });
+    }
+    const session = new SourceDraftSession(native.app.mdbase, native.source, storage, vi.fn());
+    cleanup.push(() => trackUnstoredSourceChanges(session, false));
+    await session.save();
+    if (when === "while open") {
+      expect(session.getSnapshot().conflict?.body).toBe(native.source.body);
+      // The peer can match the latest edit before the device checkpoint catches up.
+      body = "Edited recovered source";
+      session.edit(body);
+      native.app.replica().editElsewhere(native.source.path, { body });
+    }
+    await vi.waitFor(() =>
+      expect(session.getSnapshot()).toMatchObject({ body, conflict: null, status: "saved" }),
+    );
+    expect(readSourceDraft(storage, native.source)).toBeNull();
+    expect(update).not.toHaveBeenCalled();
+  },
+);

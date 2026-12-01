@@ -283,16 +283,12 @@ export class AnnotationEditSession {
       saveAnnotationDraft(this.key, this.deviceDraft);
       flushAnnotationDraft(this.key);
     }
-    if (this.restoredConflict) {
-      this.restoredConflict = next;
-      return;
-    }
-    if (record.state !== "saved" || !this.deviceDraft) {
-      return;
-    }
-    if (record.body === this.deviceDraft.body) {
+    if (record.state === "saved" && next.body === this.deviceDraft?.body) {
+      this.restoredConflict = null;
       this.clearDeviceDraft();
-    } else {
+    } else if (this.restoredConflict) {
+      this.restoredConflict = next;
+    } else if (record.state === "saved" && this.deviceDraft) {
       this.text = this.deviceDraft.body;
       this.holdConflict(this.deviceDraft, next);
     }
