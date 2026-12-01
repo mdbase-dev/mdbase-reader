@@ -6,6 +6,7 @@ export type {
   Mdbase,
   RecordLease,
   RecordCheckpointEntry,
+  RecordCheckpointOptions,
   RecordCheckpointStore,
   RecordSession,
   RecordSessionSnapshot,

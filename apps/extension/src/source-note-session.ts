@@ -6,6 +6,7 @@ import {
   type Mdbase,
   type JsonObject,
   type RecordCheckpointStore,
+  type RecordCheckpointOptions,
   type RecordSession,
   type RecordSessionState,
   type RecordSessionSnapshot,
@@ -87,17 +88,7 @@ export class SourceNoteSession {
     const missingRef = draft?.requestId && !draft.recovery;
     const lease = await openReaderRecord(this.mdbase, collectionId, this.base, {
       store: this.store.checkpoint,
-      ...(draft && !missingRef
-        ? {
-            importDraft: {
-              body: draft.body,
-              baseBody: draft.baseBody,
-              ...(draft.baseFrontmatter ? { baseFrontmatter: draft.baseFrontmatter } : {}),
-              ...(draft.patch ? { fields: draft.patch } : {}),
-              ...(draft.recovery ? { recovery: draft.recovery } : {}),
-            },
-          }
-        : {}),
+      ...(draft && !missingRef ? { importDraft: previousDraft(draft) } : {}),
     });
     try {
       const copied = draft && matchesPreviousNote(lease.session.getSnapshot(), draft);
@@ -212,6 +203,16 @@ export class SourceNoteSession {
   #emit(): void {
     this.#listeners.forEach((listener) => listener());
   }
+}
+
+function previousDraft(draft: NoteDraft): NonNullable<RecordCheckpointOptions["importDraft"]> {
+  return {
+    body: draft.body,
+    baseBody: draft.baseBody,
+    ...(draft.baseFrontmatter ? { baseFrontmatter: draft.baseFrontmatter } : {}),
+    ...(draft.patch ? { fields: draft.patch } : {}),
+    ...(draft.recovery ? { recovery: draft.recovery } : {}),
+  };
 }
 
 /** Check the exact previous copy before removing it after an import. */
