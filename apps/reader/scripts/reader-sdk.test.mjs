@@ -35,7 +35,9 @@ test("the Reader app installs only the SDKs selected by its builds", async () =>
   );
   assert.deepEqual(
     sdkDependencies.sort(),
-    Object.values(readerSdkPins).map(([name]) => name).sort(),
+    Object.values(readerSdkPins)
+      .map(([name]) => name)
+      .sort(),
   );
 });
 
