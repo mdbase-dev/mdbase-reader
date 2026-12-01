@@ -116,6 +116,44 @@ it("offers a recovered body conflict before sending any new write", async () => 
   expect(session.getText()).toBe("Other device text");
   expect(update).not.toHaveBeenCalled();
 });
+it.each([false, true])(
+  "keeps an edited source-note conflict across reopening (peer reverted: %s)",
+  async (reverted) => {
+    const native = await editorFixture();
+    cleanup.push(native.close);
+    const storage = draftStorage();
+    writeSourceDraft(storage, native.source, "Recovered local text");
+    native.app.replica().editElsewhere(native.source.path, { body: "Peer note" });
+    const session = new SourceDraftSession(native.app.mdbase, native.source, storage, vi.fn());
+    cleanup.push(() => trackUnstoredSourceChanges(session, false));
+    const detach = session.subscribe(vi.fn());
+    await session.save();
+    const peer = session.getSnapshot().conflict!;
+    expect(peer.body).toBe("Peer note");
+    session.edit("Merged draft in progress");
+    detach();
+    const collectionBody = reverted ? native.source.body : peer.body;
+    if (reverted) {
+      native.app.replica().editElsewhere(peer.path, { body: collectionBody });
+    }
+    const reopened = new SourceDraftSession(native.app.mdbase, peer, storage, vi.fn());
+    cleanup.push(() => trackUnstoredSourceChanges(reopened, false));
+    await reopened.save();
+    expect(
+      (await native.app.client().get({ path: peer.path }, { include: { body: true } })).body,
+    ).toBe(collectionBody);
+    expect(reopened.getSnapshot()).toMatchObject({
+      body: "Merged draft in progress",
+      conflict: { body: collectionBody },
+    });
+    expect(readSourceDraft(storage, peer)).toMatchObject({
+      body: "Merged draft in progress",
+      baseBody: native.source.body,
+      baseRevision: native.source.recordRevision,
+      unresolvedConflict: true,
+    });
+  },
+);
 it("rebases recovered text after an explicit local choice", async () => {
   const native = await editorFixture();
   cleanup.push(native.close);

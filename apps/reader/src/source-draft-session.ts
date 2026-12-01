@@ -16,6 +16,7 @@ import {
   readSourceDraft,
   writeSourceDraft,
   type DraftStorage,
+  type StoredSourceDraft,
 } from "./source-draft-storage.js";
 import { trackUnstoredSourceChanges } from "./unsaved-source-drafts.js";
 
@@ -42,7 +43,7 @@ export class SourceDraftSession {
   private detached = false;
   private storedBody: string | undefined;
   private deviceBody: string | undefined;
-  private restoredBaseBody: string | undefined;
+  private draftBase: Pick<StoredSourceDraft, "baseBody" | "baseRevision"> | undefined;
   private recovery: RecordRecoveryRef | undefined;
   private restoredConflict: Source | null = null;
   private current: Source;
@@ -69,8 +70,11 @@ export class SourceDraftSession {
       this.storedBody = draft?.body;
       this.deviceBody = draft?.savedOnDevice ? draft.body : undefined;
       this.recovery = draft?.recovery;
-      if (draft && draft.body !== base.body) {
-        this.restoredBaseBody = draft.baseBody;
+      if (draft) {
+        this.draftBase = { baseBody: draft.baseBody, baseRevision: draft.baseRevision };
+      }
+      if (draft && (draft.unresolvedConflict || draft.body !== base.body)) {
+        this.restoredConflict = draft.unresolvedConflict ? base : null;
         this.snapshot = {
           ...this.snapshot,
           body: draft.body,
@@ -106,14 +110,20 @@ export class SourceDraftSession {
         const changed = local !== base.body || this.snapshot.recovered;
         this.current = sourceFromDocument(base.collectionId, record.record);
         if (
-          !recovery &&
-          changed &&
-          (this.deviceBody !== undefined ||
-            (this.restoredBaseBody ?? base.body) !== this.current.body) &&
-          local !== this.current.body
+          this.restoredConflict ||
+          (!recovery &&
+            changed &&
+            (this.deviceBody !== undefined ||
+              (this.draftBase?.baseBody ?? base.body) !== this.current.body) &&
+            local !== this.current.body)
         ) {
+          const alreadyUnresolved = this.restoredConflict !== null;
+          this.draftBase ??= { baseBody: base.body, baseRevision: base.recordRevision };
           this.restoredConflict = this.current;
           this.update({ conflict: this.current, status: "unsaved" });
+          if (!alreadyUnresolved) {
+            this.store();
+          }
         } else if (changed) {
           lease.session.setBody(local);
         }
@@ -182,6 +192,7 @@ export class SourceDraftSession {
     if (!this.lease || !this.snapshot.conflict || this.snapshot.status === "saving") {
       return;
     }
+    this.draftBase = undefined;
     const checkpointBody = this.storedBody ?? this.snapshot.body;
     if (choice === "remote") {
       this.deviceBody = undefined;
@@ -251,6 +262,7 @@ export class SourceDraftSession {
       this.snapshot.status === "saving" &&
       record.body !== this.current.body
     ) {
+      this.draftBase ??= { baseBody: this.current.body, baseRevision: this.current.recordRevision };
       this.deviceBody = record.body;
       this.store(record.body);
     }
@@ -265,9 +277,11 @@ export class SourceDraftSession {
       if (this.deviceBody !== undefined && record.body !== this.deviceBody) {
         this.restoredConflict = source;
         this.update({ conflict: source, status: "unsaved", recovered: true });
+        this.store();
         return true;
       }
       this.deviceBody = undefined;
+      this.draftBase = undefined;
       this.checkpoint.cancel();
       try {
         clearSourceDraft(this.storage, source, record.body);
@@ -292,13 +306,14 @@ export class SourceDraftSession {
   private store(body = this.snapshot.body): void {
     this.checkpoint.cancel();
     try {
-      writeSourceDraft(
-        this.storage,
-        this.current,
-        body,
-        this.lease?.session.getSnapshot().recovery ?? undefined,
-        this.deviceBody !== undefined,
-      );
+      const record = this.lease?.session.getSnapshot();
+      const recovery = record?.recovery ?? this.recovery;
+      writeSourceDraft(this.storage, this.current, body, {
+        ...this.draftBase,
+        unresolvedConflict: Boolean(this.restoredConflict ?? record?.remote),
+        savedOnDevice: this.deviceBody !== undefined,
+        ...(recovery ? { recovery } : {}),
+      });
       this.storedBody = body;
       this.update({ locallySaved: true, localProblem: null });
     } catch {

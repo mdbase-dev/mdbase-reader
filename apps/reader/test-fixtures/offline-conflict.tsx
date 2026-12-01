@@ -30,6 +30,7 @@ import type { Annotation } from "@mdbase-reader/core";
 
 interface OfflineFixture {
   editNotes(): Promise<void>;
+  editSource(text: string): void;
   editSourceAndHighlight(): Promise<Annotation>;
   resolveNotes(): Promise<void>;
   current(): Promise<{ body: string | undefined; tags: unknown; reading: unknown }>;
@@ -39,6 +40,7 @@ interface OfflineFixture {
     annotation: { text: string; conflict: string | undefined };
     ready: boolean;
     sourceDraft: string | null;
+    sourceSavedOnDevice: boolean;
     annotationDraft: string | null;
   };
 }
@@ -93,6 +95,7 @@ async function setup(): Promise<OfflineFixture> {
   const sources = new ConnectSourceRepository(client);
   const annotations = new ConnectAnnotationRepository(client);
   return {
+    editSource: note.edit,
     async editNotes() {
       note.edit("Offline article note");
       comment.edit("Offline annotation comment");
@@ -152,7 +155,8 @@ async function setup(): Promise<OfflineFixture> {
         source: { text: note.getText(), conflict: note.getSnapshot().conflict?.body },
         annotation: { text: comment.getText(), conflict: comment.getSnapshot().conflict?.body },
         ready: comment.getSnapshot().status === "saved",
-        sourceDraft: sourceDraft?.savedOnDevice ? sourceDraft.body : null,
+        sourceDraft: sourceDraft?.body ?? null,
+        sourceSavedOnDevice: sourceDraft?.savedOnDevice === true,
         annotationDraft:
           annotationDraft.value?.savedOnDevice && annotationDraft.saved
             ? annotationDraft.value.body

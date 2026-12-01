@@ -139,3 +139,47 @@ it("retains an acknowledged offline comment when the replica later refuses it", 
   await vi.waitFor(() => expect(annotationDraftSnapshot(session.key).value).toBeNull());
   expect(session.getText()).toBe("Other device's comment");
 });
+
+it.each(["local", "remote"] as const)(
+  "retains edits to a recovered conflict until choosing %s",
+  async (choice) => {
+    const native = await editorFixture();
+    closes.push(native.close);
+    const session = new AnnotationEditSession(native.app.mdbase, native.annotation);
+    sessions.push(session);
+    saveAnnotationDraft(session.key, {
+      body: "Recovered comment",
+      baseBody: native.annotation.body,
+    });
+    native.app.replica().editElsewhere(native.annotation.path!, { body: "Peer comment" });
+    const detach = session.subscribe(vi.fn());
+    await session.save();
+    const peer = session.getSnapshot().conflict!;
+    expect(peer.body).toBe("Peer comment");
+    session.edit("Combined comment");
+    detach();
+    await vi.waitFor(() =>
+      expect(annotationDraftSnapshot(session.key)).toMatchObject({
+        saved: true,
+        value: {
+          body: "Combined comment",
+          baseBody: native.annotation.body,
+          unresolvedConflict: true,
+        },
+      }),
+    );
+    const reopened = new AnnotationEditSession(native.app.mdbase, peer);
+    sessions.push(reopened);
+    reopened.start();
+    await reopened.save();
+    const readBody = async (): Promise<string | undefined> =>
+      (await native.app.client().get({ path: peer.path! }, { include: { body: true } })).body;
+    expect(await readBody()).toBe("Peer comment");
+    expect(reopened.getText()).toBe("Combined comment");
+    expect(reopened.getSnapshot().conflict?.body).toBe("Peer comment");
+    reopened.resolve(choice);
+    await reopened.save();
+    expect(await readBody()).toBe(choice === "local" ? "Combined comment" : "Peer comment");
+    await vi.waitFor(() => expect(annotationDraftSnapshot(session.key).value).toBeNull());
+  },
+);

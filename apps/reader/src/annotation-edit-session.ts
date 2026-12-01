@@ -76,10 +76,14 @@ export class AnnotationEditSession {
       this.current = annotationFromDocument(base.collectionId, record.record, base.sourceId);
       this.deviceDraft = draft?.savedOnDevice ? draft : null;
       this.legacy = draft !== null && !this.deviceDraft;
-      if (draft && draft.body !== this.current.body) {
+      if (draft && (draft.unresolvedConflict || draft.body !== this.current.body)) {
         this.text = draft.body;
-        if (draft.savedOnDevice || draft.baseBody !== this.current.body) {
-          this.restoredConflict = this.current;
+        if (
+          draft.unresolvedConflict ||
+          draft.savedOnDevice ||
+          draft.baseBody !== this.current.body
+        ) {
+          this.holdConflict(draft, this.current);
         } else {
           lease.session.setBody(draft.body);
         }
@@ -135,7 +139,8 @@ export class AnnotationEditSession {
     }
     this.text = body;
     if (this.deviceDraft) {
-      this.checkpointDeviceDraft(body);
+      this.deviceDraft = { ...this.deviceDraft, body };
+      saveAnnotationDraft(this.key, this.deviceDraft);
     }
     if (!this.restoredConflict) {
       this.lease.session.setBody(body);
@@ -171,6 +176,11 @@ export class AnnotationEditSession {
     }
     if (this.restoredConflict) {
       this.restoredConflict = null;
+      if (choice === "local" && this.deviceDraft) {
+        this.deviceDraft = { body: this.text, baseBody: this.current.body };
+        saveAnnotationDraft(this.key, this.deviceDraft);
+        flushAnnotationDraft(this.key);
+      }
       this.lease.session.setBody(choice === "local" ? this.text : this.current.body);
     } else {
       this.lease.session.resolve({ keep: choice === "local" ? "mine" : "theirs" });
@@ -264,34 +274,44 @@ export class AnnotationEditSession {
       this.snapshot.status === "saving" &&
       record.body !== this.current.body
     ) {
-      this.checkpointDeviceDraft(record.body);
+      this.deviceDraft = {
+        body: record.body,
+        baseBody: this.deviceDraft?.baseBody ?? this.current.body,
+        savedOnDevice: true,
+      };
+      this.legacy = false;
+      saveAnnotationDraft(this.key, this.deviceDraft);
       flushAnnotationDraft(this.key);
+    }
+    if (this.restoredConflict) {
+      this.restoredConflict = next;
+      return;
     }
     if (record.state !== "saved" || !this.deviceDraft) {
       return;
     }
     if (record.body === this.deviceDraft.body) {
-      this.restoredConflict = null;
       this.clearDeviceDraft();
     } else {
       this.text = this.deviceDraft.body;
-      this.restoredConflict = next;
+      this.holdConflict(this.deviceDraft, next);
     }
   }
-  private checkpointDeviceDraft(body: string): void {
-    const draft = {
-      body,
-      baseBody: this.deviceDraft?.baseBody ?? this.current.body,
-      savedOnDevice: true,
-    };
-    this.deviceDraft = draft;
+  private holdConflict(draft: AnnotationLocalDraft, peer: Annotation): void {
+    this.restoredConflict = peer;
     this.legacy = false;
-    saveAnnotationDraft(this.key, draft);
+    this.deviceDraft = draft;
+    if (!draft.unresolvedConflict) {
+      this.deviceDraft = { ...draft, unresolvedConflict: true };
+      saveAnnotationDraft(this.key, this.deviceDraft);
+      flushAnnotationDraft(this.key);
+    }
   }
   private clearDeviceDraft(): void {
     const draft = this.deviceDraft;
     this.deviceDraft = null;
     if (draft) {
+      flushAnnotationDraft(this.key);
       void clearAnnotationDraftIfCurrent(this.key, draft).catch(() => {
         // A retained checkpoint is safe to review on the next open.
       });
