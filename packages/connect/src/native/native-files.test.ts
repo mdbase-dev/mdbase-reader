@@ -6,12 +6,11 @@ import { digest, plan, recordDocument, success } from "../source-imports.fixture
 import { ConnectSourceImportRepository } from "../source-imports.js";
 
 import { nativeReaderFiles, type NativeReaderFileClient } from "./native-files.js";
-
 import { memoryConnection } from "./testing.js";
 
 import type { MdbaseClient, FileView } from "@mdbase-dev/sdk";
 
-function fixture(state = "confirmed"): {
+function fixture(): {
   files: {
     grant: null;
     upload: Mock;
@@ -33,18 +32,6 @@ function fixture(state = "confirmed"): {
     confirmedSeq: 1,
   };
   const settle = vi.fn().mockResolvedValue(view);
-  if (state === "rejected") settle.mockRejectedValue(new Error("The collection refused this file"));
-  if (state === "pending")
-    settle.mockRejectedValue(
-      new MdbaseError(
-        {
-          code: "outcome_unknown",
-          recovery: "resolve_outcome",
-          message: "The upload is not confirmed",
-        },
-        { mutationId: "mutation" },
-      ),
-    );
   const files = {
     grant: null,
     upload: vi.fn().mockResolvedValue({ mutationId: "mutation", fileId: "file" }),
@@ -84,7 +71,17 @@ describe("native file confirmation", () => {
   });
 
   it("ends an unconfirmed wait without replaying the upload or claiming success", async () => {
-    const { adapter, files } = fixture("pending");
+    const { adapter, files } = fixture();
+    files.settle.mockRejectedValue(
+      new MdbaseError(
+        {
+          code: "outcome_unknown",
+          recovery: "resolve_outcome",
+          message: "The upload is not confirmed",
+        },
+        { mutationId: "mutation" },
+      ),
+    );
     await expect(adapter.upload("reading.html", new Blob(["reading"]))).rejects.toMatchObject({
       code: "outcome_unknown",
       mutationId: "mutation",
@@ -94,7 +91,8 @@ describe("native file confirmation", () => {
   });
 
   it("reports a refused acknowledgement without reading back an optimistic file", async () => {
-    const { adapter, files } = fixture("rejected");
+    const { adapter, files } = fixture();
+    files.settle.mockRejectedValue(new Error("The collection refused this file"));
     await expect(adapter.upload("reading.html", new Blob(["reading"]))).rejects.toThrow(
       "The collection refused this file",
     );
