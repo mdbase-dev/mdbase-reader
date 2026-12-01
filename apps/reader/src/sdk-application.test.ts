@@ -3,7 +3,14 @@
 import { createReaderMdbase, type Mdbase } from "@mdbase-reader/connect/native";
 import { afterEach, expect, it, vi } from "vitest";
 
+import { version } from "../package.json";
+
 import manifest from "./generated/mdbase-app.json";
+
+vi.mock(import("@mdbase-dev/sdk"), async (importOriginal) => {
+  const sdk = await importOriginal();
+  return { ...sdk, createMdbase: vi.fn(sdk.createMdbase) };
+});
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -25,7 +32,7 @@ it("constructs the live entry on its own origin without IO and leaves the phase 
   });
   vi.stubGlobal("Worker", worker);
   vi.stubGlobal("MessageChannel", channel);
-  const entry = createReaderMdbase({ environment: "lab", manifest });
+  const entry = createReaderMdbase({ environment: "lab", manifest, version });
   expect(entry.getSnapshot().status).toBe("not_started");
   expect(worker).not.toHaveBeenCalled();
   expect(channel).not.toHaveBeenCalled();
@@ -47,8 +54,10 @@ it("selects the native entry for production with the production environment", as
       throw new Error("No test channel allocation");
     }),
   );
+  const sdk = await import("@mdbase-dev/sdk");
   // The committed bundled manifest declares the production origin.
   const entry = (await readerSdk())();
+  expect(vi.mocked(sdk.createMdbase).mock.lastCall?.[0].version).toBe(version);
   expect(entry.getSnapshot().status).toBe("not_started");
   await entry.close();
 });

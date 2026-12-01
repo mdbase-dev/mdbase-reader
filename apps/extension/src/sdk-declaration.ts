@@ -4,6 +4,8 @@ import {
   type SdkApplicationEnvironment,
 } from "@mdbase-reader/connect/native";
 
+import { version } from "../package.json";
+
 import { environment } from "./environment.js";
 import manifest from "./generated/mdbase-app.json";
 
@@ -31,6 +33,7 @@ export function extensionDeclaration(
 ): MdbaseApplicationDeclaration {
   return {
     id: manifest.id,
+    version,
     name: manifest.name,
     origin: `chrome-extension://${runtimeId}`,
     environment: sdkEnvironment(),
