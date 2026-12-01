@@ -253,7 +253,7 @@ export function useSourceToolsWorkspace(
     saveStatus: snapshot.status,
     saveError: snapshot.error,
     draftRecovery: snapshot,
-    resolveDraftConflict: (choice) => session?.resolve(choice),
+    resolveDraftConflict: (choice) => void session?.resolve(choice),
     citation,
     sourceFields,
     transclusion,

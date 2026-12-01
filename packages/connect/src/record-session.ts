@@ -1,10 +1,12 @@
 import { MdbaseError } from "@mdbase-dev/sdk";
 
-import type { Mdbase, RecordLease, RecordOpenOptions } from "@mdbase-dev/sdk";
+import type { Mdbase, RecordCheckpointOptions, RecordLease } from "@mdbase-dev/sdk";
 
 export type {
   Mdbase,
   RecordLease,
+  RecordCheckpointEntry,
+  RecordCheckpointStore,
   RecordSession,
   RecordSessionSnapshot,
   RecordSessionState,
@@ -15,8 +17,8 @@ export type {
 export async function openReaderRecord(
   mdbase: Mdbase,
   collectionId: string,
-  path: string,
-  options: RecordOpenOptions = {},
+  record: { id: string; path?: string; replicaId?: string },
+  checkpoint: Omit<RecordCheckpointOptions, "scope"> = {},
 ): Promise<RecordLease> {
   const connection = mdbase.connection(collectionId);
   if (!connection?.isCurrent()) {
@@ -26,7 +28,25 @@ export async function openReaderRecord(
       message: "This collection is no longer open in mdbase Reader.",
     });
   }
-  const lease = await connection.records.records.open({ path }, options);
+  let id = record.replicaId;
+  if (!id) {
+    if (!record.path) {
+      throw new Error("Reader requires a path to open this record.");
+    }
+    const native = await connection.records.get(
+      { path: record.path },
+      { include: { effective: true } },
+    );
+    if ((native.effective ?? native.frontmatter)["id"] !== record.id) {
+      throw new Error("The opened record has changed.");
+    }
+    id = native.id;
+  }
+  const account = mdbase.getSnapshot().signIn?.accountId ?? null;
+  const lease = await connection.records.records.open(id, {
+    autosave: { idleMs: 1000 },
+    checkpoint: { ...checkpoint, scope: JSON.stringify(["reader", account]) },
+  });
   if (!connection.isCurrent()) {
     lease.release();
     throw new MdbaseError({

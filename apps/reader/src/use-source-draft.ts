@@ -10,6 +10,7 @@ import type { Source } from "@mdbase-reader/core";
 
 const sessions = new WeakMap<ReaderWorkspaceGateway, Map<string, SourceDraftSession>>();
 const empty: SourceDraftSnapshot = {
+  readOnly: true,
   body: "",
   status: "saved",
   error: null,

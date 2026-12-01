@@ -4,6 +4,7 @@ export interface AnnotationEditSnapshot {
   readonly status: "loading" | "saved" | "unsaved" | "saving" | "error";
   readonly problem: string | null;
   readonly conflict: Annotation | null;
+  readonly needsReview?: boolean;
   readonly locked: boolean;
   readonly editing: boolean;
   readonly textVersion: number;

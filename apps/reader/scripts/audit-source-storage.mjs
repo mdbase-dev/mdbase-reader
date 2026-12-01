@@ -1,13 +1,13 @@
 export async function blockSourceDraftStorage(page, blocked) {
   await page.evaluate((value) => {
-    const prototype = globalThis.Storage.prototype;
-    globalThis.__readerOriginalStorageWrite ??= prototype.setItem;
+    const prototype = globalThis.IDBObjectStore.prototype;
+    globalThis.__readerOriginalStorageWrite ??= prototype.put;
     const original = globalThis.__readerOriginalStorageWrite;
-    prototype.setItem = value
-      ? function (key, body) {
-          if (key.startsWith("mdbase-reader:draft:v1:"))
+    prototype.put = value
+      ? function (...args) {
+          if (this.transaction.db.name === "mdbase.record-drafts.v1")
             throw new Error("[test] Local storage unavailable");
-          return original.call(this, key, body);
+          return original.apply(this, args);
         }
       : original;
   }, blocked);

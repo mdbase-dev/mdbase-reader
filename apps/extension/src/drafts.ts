@@ -2,7 +2,12 @@ import { normalizedSourceUrl, type QuoteSelector } from "@mdbase-reader/core";
 
 import { highlightColors, type CaptureDraft, type HighlightColor } from "./save-capture.js";
 
-import type { JsonObject, RecordRecoveryRef } from "@mdbase-reader/connect";
+import type {
+  JsonObject,
+  RecordCheckpointEntry,
+  RecordCheckpointStore,
+  RecordRecoveryRef,
+} from "@mdbase-reader/connect";
 
 /**
  * Unsaved text survives closing the panel, reloading the extension page or switching
@@ -113,14 +118,15 @@ export async function loadNoteDraft(
   return isNoteDraft(value) ? value : null;
 }
 
-/** Rejects when the copy could not be kept, so the panel can say so. */
-export function saveNoteDraft(
+/** Remove the previous-format copy only after the SDK has retained the same draft. */
+export async function clearNoteDraftIfCurrent(
   collectionId: string,
   sourceId: string,
-  draft: NoteDraft | null,
+  expected: NoteDraft,
 ): Promise<void> {
-  const key = noteDraftKey(collectionId, sourceId);
-  return draft ? chrome.storage.session.set({ [key]: draft }) : chrome.storage.session.remove(key);
+  if (JSON.stringify(await loadNoteDraft(collectionId, sourceId)) === JSON.stringify(expected)) {
+    await chrome.storage.session.remove(noteDraftKey(collectionId, sourceId));
+  }
 }
 
 function isNoteDraft(value: unknown): value is NoteDraft {
@@ -133,3 +139,28 @@ function isNoteDraft(value: unknown): value is NoteDraft {
     typeof value.baseBody === "string"
   );
 }
+
+/** Session-only payloads, shared between extension panels. The lock covers the
+ * storage read and write together so an older panel cannot clear a newer edit. */
+export const sessionCheckpoints: RecordCheckpointStore = {
+  async read(key) {
+    const name = "record-checkpoint:" + key;
+    return (
+      ((await chrome.storage.session.get(name))[name] as RecordCheckpointEntry | undefined) ?? null
+    );
+  },
+  async replace(key, expected, next) {
+    const name = "record-checkpoint:" + key;
+    await navigator.locks.request(name, async () => {
+      const current = await this.read(key);
+      if ((current?.revision ?? null) !== expected) {
+        throw new Error("The stored note changed in another panel.");
+      }
+      if (next) {
+        await chrome.storage.session.set({ [name]: next });
+      } else {
+        await chrome.storage.session.remove(name);
+      }
+    });
+  },
+};

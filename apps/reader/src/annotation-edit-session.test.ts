@@ -99,7 +99,7 @@ it("discards only an unsent change", async () => {
   const { session, app } = await fixture();
   const update = vi.spyOn(app.client(), "update");
   session.edit("Unsent");
-  session.discard();
+  await session.discard();
   expect(session.getText()).toBe("Original annotation");
   await session.save();
   expect(update).not.toHaveBeenCalled();
@@ -145,7 +145,7 @@ it("does not overwrite a recovered legacy draft whose base is unknown", async ()
   await vi.waitFor(() => expect(session.getSnapshot().conflict).not.toBeNull());
   expect(session.getText()).toBe("Earlier draft");
   expect(update).not.toHaveBeenCalled();
-  session.resolve("remote");
+  await session.resolve("remote");
   expect(session.getText()).toBe("Original annotation");
   await vi.waitFor(() => expect(annotationDraftSnapshot(session.key).value).toBeNull());
 });

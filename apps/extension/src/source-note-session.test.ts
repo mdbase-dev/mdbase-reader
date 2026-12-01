@@ -1,8 +1,10 @@
+// @vitest-environment happy-dom
 import { sourceFromDocument } from "@mdbase-reader/connect";
 import { createTestApp } from "@mdbase-reader/connect/testing";
 import { collectionId } from "@mdbase-reader/core";
 import { afterEach, expect, it, vi } from "vitest";
 
+import { memoryCheckpoints } from "./panel-checkpoint.fixtures.js";
 import { SourceNoteSession, type NoteDraftStore } from "./source-note-session.js";
 
 import type { NoteDraft } from "./drafts.js";
@@ -18,7 +20,10 @@ afterEach(async () => {
   }
   vi.restoreAllMocks();
 });
-async function fixture(draft?: NoteDraft): Promise<{
+async function fixture(
+  draft?: NoteDraft,
+  open = true,
+): Promise<{
   app: TestApp;
   client: MdbaseClient;
   source: Source;
@@ -50,35 +55,46 @@ async function fixture(draft?: NoteDraft): Promise<{
   );
   let stored = draft ?? null;
   const store: NoteDraftStore = {
+    checkpoint: memoryCheckpoints(),
     load: () => Promise.resolve(stored),
-    save: vi.fn((_collection, _source, value) => {
-      stored = value;
+    clear: vi.fn((_collection, _source, expected) => {
+      if (stored === expected) {
+        stored = null;
+      }
       return Promise.resolve();
     }),
   };
   const publish = vi.fn();
   const session = new SourceNoteSession(app.mdbase, source, store, publish);
-  await session.start();
+  if (open) {
+    await session.start();
+  }
   return { app, client, source, session, store, publish, stored: () => stored };
 }
 it("autosaves the note and details with a native record lease", async () => {
-  const { session, source, client, stored, publish } = await fixture();
+  const { session, source, client, store, publish } = await fixture();
   session.edit("Edited");
   session.editDetails({ title: "New title", tags: ["changed"] });
-  await vi.waitFor(() => expect(stored()?.body).toBe("Edited"));
+  await vi.waitFor(() =>
+    expect((store.checkpoint as ReturnType<typeof memoryCheckpoints>).entries.size).toBe(1),
+  );
   session.save();
   await vi.waitFor(() => expect(session.getSnapshot().state).toBe("saved"));
   const record = await client.get({ path: source.path }, { include: { body: true } });
   expect(record.body).toBe("Edited");
   expect(record.frontmatter).toMatchObject({ title: "New title", tags: ["changed"] });
-  expect(stored()).toBeNull();
+  await vi.waitFor(() =>
+    expect((store.checkpoint as ReturnType<typeof memoryCheckpoints>).entries.size).toBe(0),
+  );
   expect(publish).toHaveBeenCalled();
 });
 it("restores unsent text and saves against its original base", async () => {
   const { session, stored } = await fixture({ body: "Restored", baseBody: "Original" });
   expect(session.getSnapshot()).toMatchObject({ body: "Restored", restored: true });
   session.save();
-  await vi.waitFor(() => expect(session.getSnapshot().state).toBe("saved"));
+  expect(session.getSnapshot().restored).toBe(true);
+  await session.resolve("mine");
+  expect(session.getSnapshot().state).toBe("saved");
   expect(stored()).toBeNull();
 });
 it.each(["mine", "theirs"] as const)(
@@ -88,7 +104,7 @@ it.each(["mine", "theirs"] as const)(
     const update = vi.spyOn(client, "update");
     expect(session.getSnapshot()).toMatchObject({ state: "conflict", body: "Recovered" });
     expect(update).not.toHaveBeenCalled();
-    session.resolve(choice);
+    await session.resolve(choice);
     await vi.waitFor(() => expect(session.getSnapshot().state).toBe("saved"));
     expect(session.getSnapshot().body).toBe(choice === "mine" ? "Recovered" : "Original");
     expect(update.mock.calls.length).toBe(choice === "mine" ? 1 : 0);
@@ -105,26 +121,23 @@ it("observes remote body changes and retains conflicting local text", async () =
       remote: { body: "Remote" },
     }),
   );
-  session.resolve("theirs");
+  await session.resolve("theirs");
   expect(session.getSnapshot().body).toBe("Remote");
 });
 it("keeps title and tag changes in the browser checkpoint when the panel closes", async () => {
-  const { session, stored } = await fixture();
+  const { session, store } = await fixture();
   session.editDetails({ title: "Unsent title", tags: ["new"] });
-  session.keepCopy();
+  window.dispatchEvent(new Event("pagehide"));
   await vi.waitFor(() =>
-    expect(stored()).toMatchObject({
-      body: "Original",
-      patch: { title: "Unsent title", tags: ["new"] },
-    }),
+    expect((store.checkpoint as ReturnType<typeof memoryCheckpoints>).entries.size).toBe(1),
   );
+  expect(session.getSnapshot().details).toEqual({ title: "Unsent title", tags: ["new"] });
 });
 it("retains older request-only recovery without inventing a native witness", async () => {
   const draft = { body: "Uncertain text", baseBody: "Original", requestId: "earlier-request" };
-  const { session, stored, client } = await fixture(draft);
+  const { session, stored, client } = await fixture(draft, false);
   const update = vi.spyOn(client, "update");
-  session.save();
-  expect(session.getSnapshot().state).toBe("error");
+  await expect(session.start()).rejects.toThrow("original recovery information");
   expect(stored()).toEqual(draft);
   expect(update).not.toHaveBeenCalled();
 });

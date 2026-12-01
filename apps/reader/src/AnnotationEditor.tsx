@@ -57,7 +57,7 @@ export function AnnotationBodyEditor(props: AnnotationEditProps): JSX.Element {
         <AnnotationFieldsEditor
           body={edit.body}
           selectedText={props.annotation.target?.quote?.exact}
-          readOnly={locked}
+          readOnly={locked || edit.needsReview}
           onChange={edit.setBody}
         />
       ) : (
