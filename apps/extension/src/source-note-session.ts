@@ -1,5 +1,4 @@
-import { i18n } from "@lingui/core";
-import { t as translate, msg } from "@lingui/core/macro";
+import { t as translate } from "@lingui/core/macro";
 import {
   openReaderRecord,
   sourceFromDocument,
@@ -12,6 +11,7 @@ import {
   type RecordSessionSnapshot,
 } from "@mdbase-reader/connect";
 import { describeError } from "@mdbase-reader/connect/native";
+import { checkpointProblemMessage } from "@mdbase-reader/i18n/checkpoint-problem";
 
 import {
   sessionCheckpoints,
@@ -55,7 +55,6 @@ const browserSession: NoteDraftStore = {
   load: loadNoteDraft,
   clear: clearNoteDraftIfCurrent,
 };
-const localProblem = msg`Your browser could not keep a copy of this note. Keep the panel open until it is saved.`;
 export class SourceNoteSession {
   private record: RecordSession | null = null;
   readonly #listeners = new Set<() => void>();
@@ -196,7 +195,7 @@ export class SourceNoteSession {
           ? translate`This source is no longer in the collection. Your text is kept in this panel.`
           : (record.problem?.message ?? null),
       restored: !!record.checkpoint?.needsReview,
-      localProblem: record.checkpoint?.problem ? i18n._(localProblem) : null,
+      localProblem: checkpointProblemMessage(record.checkpoint?.problem),
     };
   }
 

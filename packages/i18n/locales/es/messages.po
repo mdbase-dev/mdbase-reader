@@ -7250,6 +7250,10 @@ msgstr "Guardado. Los elementos nuevos de esta colección usan estos nombres."
 msgid "Saved. The highlights on this page couldn’t be updated; there is no need to save again."
 msgstr "Guardado. No se pudieron actualizar los resaltados de esta página; no hace falta volver a guardar."
 
+#: packages/i18n/src/checkpoint-problem.ts
+msgid "Saving is paused because Reader could not keep a local copy. Keep this editor open and retry. {detail}"
+msgstr "El guardado está en pausa porque Reader no pudo conservar una copia local. Mantén abierto este editor y vuelve a intentarlo. {detail}"
+
 #: apps/reader/src/use-annotation-edit.ts
 msgid "Saving may continue in this window, but reloading Reader before it finishes will lose these changes."
 msgstr "El guardado puede continuar en esta ventana, pero si recargas Reader antes de que termine perderás estos cambios."
@@ -8585,10 +8589,6 @@ msgctxt "PDF viewer passwordPrompt"
 msgid "This document is password protected. Please enter the password to open it."
 msgstr "Este documento está protegido con contraseña. Introduce la contraseña para abrirlo."
 
-#: apps/reader/src/source-draft-session.ts
-msgid "This draft could not be saved locally. Keep this tab open and retry saving to the collection."
-msgstr "No se pudo guardar este borrador localmente. Mantén abierta esta pestaña y reintenta guardarlo en la colección."
-
 #: packages/migration/src/zotero-bundle.ts
 msgid "This export is incomplete. Export again in Zotero."
 msgstr "Esta exportación está incompleta. Vuelve a exportar en Zotero."
@@ -9387,10 +9387,6 @@ msgstr "Has salido de este capítulo"
 #: apps/reader/src/annotation-owner-copy.ts
 msgid "Your annotation setting keeps new annotations on the book."
 msgstr "Tu ajuste de anotaciones deja las nuevas anotaciones en el libro."
-
-#: apps/extension/src/source-note-session.ts
-msgid "Your browser could not keep a copy of this note. Keep the panel open until it is saved."
-msgstr "Tu navegador no pudo conservar una copia de esta nota. Mantén abierto el panel hasta que se guarde."
 
 #: apps/reader/src/SettingsPage.tsx
 msgid "Your changes to {joined} have not been saved."

@@ -6,6 +6,7 @@ import {
   type RecordLease,
 } from "@mdbase-reader/connect";
 import { describeError } from "@mdbase-reader/connect/native";
+import { checkpointProblemMessage } from "@mdbase-reader/i18n/checkpoint-problem";
 
 import { recordEditStatus } from "./record-edit-status.js";
 import { clearSourceDraft, readSourceDraft, type DraftStorage } from "./source-draft-storage.js";
@@ -168,9 +169,7 @@ export class SourceDraftSession {
       readOnly: !!record.checkpoint?.needsReview,
       recovered: !!record.checkpoint?.needsReview,
       locallySaved: !!record.checkpoint?.stored,
-      localProblem: record.checkpoint?.problem
-        ? t`This draft could not be saved locally. Keep this tab open and retry saving to the collection.`
-        : null,
+      localProblem: checkpointProblemMessage(record.checkpoint?.problem),
       error:
         record.state === "deleted"
           ? t`This source no longer exists. Your local draft has been retained.`

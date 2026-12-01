@@ -7250,6 +7250,10 @@ msgstr "Enregistré. Les nouveaux éléments de cette collection utilisent ces n
 msgid "Saved. The highlights on this page couldn’t be updated; there is no need to save again."
 msgstr "Enregistré. Les surlignages de cette page n’ont pas pu être mis à jour ; il n’est pas nécessaire de réenregistrer."
 
+#: packages/i18n/src/checkpoint-problem.ts
+msgid "Saving is paused because Reader could not keep a local copy. Keep this editor open and retry. {detail}"
+msgstr "L’enregistrement est en pause car Reader n’a pas pu conserver de copie locale. Gardez cet éditeur ouvert et réessayez. {detail}"
+
 #: apps/reader/src/use-annotation-edit.ts
 msgid "Saving may continue in this window, but reloading Reader before it finishes will lose these changes."
 msgstr "L’enregistrement peut se poursuivre dans cette fenêtre, mais recharger Reader avant la fin fera perdre ces modifications."
@@ -8585,10 +8589,6 @@ msgctxt "PDF viewer passwordPrompt"
 msgid "This document is password protected. Please enter the password to open it."
 msgstr "Ce document est protégé par un mot de passe. Veuillez saisir le mot de passe pour l’ouvrir."
 
-#: apps/reader/src/source-draft-session.ts
-msgid "This draft could not be saved locally. Keep this tab open and retry saving to the collection."
-msgstr "Ce brouillon n’a pas pu être enregistré localement. Gardez cet onglet ouvert et réessayez l’enregistrement dans la collection."
-
 #: packages/migration/src/zotero-bundle.ts
 msgid "This export is incomplete. Export again in Zotero."
 msgstr "Cette exportation est incomplète. Exportez de nouveau depuis Zotero."
@@ -9387,10 +9387,6 @@ msgstr "Vous avez quitté ce chapitre"
 #: apps/reader/src/annotation-owner-copy.ts
 msgid "Your annotation setting keeps new annotations on the book."
 msgstr "Votre paramètre d’annotation conserve les nouvelles annotations sur le livre."
-
-#: apps/extension/src/source-note-session.ts
-msgid "Your browser could not keep a copy of this note. Keep the panel open until it is saved."
-msgstr "Votre navigateur n’a pas pu conserver une copie de cette note. Gardez le panneau ouvert jusqu’à son enregistrement."
 
 #: apps/reader/src/SettingsPage.tsx
 msgid "Your changes to {joined} have not been saved."

@@ -5,6 +5,7 @@
   "type": "module",
   "exports": {
     ".": "./src/runtime.ts",
+    "./checkpoint-problem": "./src/checkpoint-problem.ts",
     "./react": "./src/react.tsx",
     "./english": "./locales/en/messages.json",
     "./locales/*": "./locales/*/messages.json"

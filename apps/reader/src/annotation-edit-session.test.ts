@@ -41,6 +41,19 @@ async function fixture(): Promise<
   return { ...native, session, publish };
 }
 
+it("shows the checkpoint failure and preserves the comment without dispatching", async () => {
+  const { session, app } = await fixture();
+  const submit = vi.spyOn(app.client(), "update");
+  vi.spyOn(IDBObjectStore.prototype, "add").mockImplementation(() => {
+    throw new Error("Storage unavailable");
+  });
+  session.edit("Unsent comment");
+  await session.save();
+  expect(session.getSnapshot().problem).toMatch(/Saving is paused.*Storage unavailable/u);
+  expect(session.getText()).toBe("Unsent comment");
+  expect(submit).not.toHaveBeenCalled();
+});
+
 it("uses a native writer and exposes its actual acknowledgement", async () => {
   const { session, app, annotation, publish } = await fixture();
   const update = vi.spyOn(app.client(), "update");

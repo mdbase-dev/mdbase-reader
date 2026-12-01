@@ -6,6 +6,7 @@ import {
   type RecordLease,
 } from "@mdbase-reader/connect";
 import { describeError } from "@mdbase-reader/connect/native";
+import { checkpointProblemMessage } from "@mdbase-reader/i18n/checkpoint-problem";
 
 import { clearAnnotationDraftIfCurrent, type AnnotationLocalDraft } from "./annotation-drafts.js";
 import { readLegacyEdits } from "./annotation-edit-recovery.js";
@@ -236,17 +237,16 @@ export class AnnotationEditSession {
     const changed = text !== previousText;
     this.text = text;
     const status = recordEditStatus(record.state);
-    const problem = record.checkpoint?.problem ?? record.problem;
+    const saveProblem =
+      describeError(record.problem)?.message ??
+      (status === "error" ? t`Could not save. Keep Reader open and retry.` : null);
     this.update({
       status,
       needsReview: !!record.checkpoint?.needsReview,
       conflict: record.remote
         ? annotationFromDocument(next.collectionId, record.remote, next.sourceId)
         : null,
-      problem:
-        problem || status === "error"
-          ? (describeError(problem)?.message ?? t`Could not save. Keep Reader open and retry.`)
-          : null,
+      problem: checkpointProblemMessage(record.checkpoint?.problem) ?? saveProblem,
       ...(changed || loaded ? { textVersion: this.snapshot.textVersion + 1 } : {}),
     });
     if (published) {

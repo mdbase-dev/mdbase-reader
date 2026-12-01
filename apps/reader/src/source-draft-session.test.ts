@@ -216,30 +216,20 @@ it("keeps the exact SDK recovery reference when confirmation succeeds but readba
   expect(writes).toHaveBeenCalledOnce();
   expect(session.getSnapshot()).toMatchObject({ status: "saved", body: "Ambiguous readback" });
 });
-it("reports unavailable checkpoint storage instead of claiming a local save", async () => {
-  const native = await editorFixture();
-  cleanup.push(native.close);
-  const storage = {
-    getItem: () => null,
-    removeItem: vi.fn(),
-    setItem: () => {
-      throw new Error("Storage unavailable");
-    },
-  };
-  const session = new SourceDraftSession(native.app.mdbase, native.source, storage, vi.fn());
-  cleanup.push(() => trackUnstoredSourceChanges(session, false));
-  await session.save();
-  vi.spyOn(indexedDB, "open").mockImplementation(() => {
+it("shows the checkpoint failure, keeps the local text, and refuses to submit", async () => {
+  const { session, app } = await fixture();
+  const submit = vi.spyOn(app.client(), "update");
+  vi.spyOn(IDBObjectStore.prototype, "add").mockImplementation(() => {
     throw new Error("Storage unavailable");
   });
   session.edit("Keep this tab");
-  session.subscribe(() => undefined)();
-  await vi.waitFor(() =>
-    expect(session.getSnapshot()).toMatchObject({
-      locallySaved: false,
-      localProblem: expect.any(String),
-    }),
-  );
+  await session.save();
+  expect(session.getSnapshot()).toMatchObject({
+    body: "Keep this tab",
+    locallySaved: false,
+    localProblem: expect.stringMatching(/Saving is paused.*Storage unavailable/u),
+  });
+  expect(submit).not.toHaveBeenCalled();
 });
 
 it("reopens a native source lease after its last saved view closes", async () => {

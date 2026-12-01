@@ -7250,6 +7250,10 @@ msgstr "已保存。此集合中的新项目将使用这些名称。"
 msgid "Saved. The highlights on this page couldn’t be updated; there is no need to save again."
 msgstr "已保存。此网页上的高亮无法更新；无需再次保存。"
 
+#: packages/i18n/src/checkpoint-problem.ts
+msgid "Saving is paused because Reader could not keep a local copy. Keep this editor open and retry. {detail}"
+msgstr "Reader 无法保留本地副本，已暂停保存。请保持此编辑器打开并重试。{detail}"
+
 #: apps/reader/src/use-annotation-edit.ts
 msgid "Saving may continue in this window, but reloading Reader before it finishes will lose these changes."
 msgstr "保存操作可能会在此窗口中继续，但在完成前重新加载 Reader 会丢失这些更改。"
@@ -8585,10 +8589,6 @@ msgctxt "PDF viewer passwordPrompt"
 msgid "This document is password protected. Please enter the password to open it."
 msgstr "此文档受密码保护。请输入密码以打开。"
 
-#: apps/reader/src/source-draft-session.ts
-msgid "This draft could not be saved locally. Keep this tab open and retry saving to the collection."
-msgstr "无法在本地保存此草稿。请保持此标签页打开，并重试保存到集合。"
-
 #: packages/migration/src/zotero-bundle.ts
 msgid "This export is incomplete. Export again in Zotero."
 msgstr "此导出不完整。请在 Zotero 中重新导出。"
@@ -9387,10 +9387,6 @@ msgstr "你已离开此章节"
 #: apps/reader/src/annotation-owner-copy.ts
 msgid "Your annotation setting keeps new annotations on the book."
 msgstr "你的注释设置会将新注释保留在整本书中。"
-
-#: apps/extension/src/source-note-session.ts
-msgid "Your browser could not keep a copy of this note. Keep the panel open until it is saved."
-msgstr "你的浏览器无法保留此笔记的副本。请保持面板打开，直到笔记保存。"
 
 #: apps/reader/src/SettingsPage.tsx
 msgid "Your changes to {joined} have not been saved."
