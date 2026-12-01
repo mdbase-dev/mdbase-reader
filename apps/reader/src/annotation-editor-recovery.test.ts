@@ -172,13 +172,14 @@ it.each(["local", "remote"] as const)(
     sessions.push(reopened);
     reopened.start();
     await reopened.save();
-    const read = () => native.app.client().get({ path: peer.path! }, { include: { body: true } });
-    expect((await read()).body).toBe("Peer comment");
+    const readBody = async (): Promise<string | undefined> =>
+      (await native.app.client().get({ path: peer.path! }, { include: { body: true } })).body;
+    expect(await readBody()).toBe("Peer comment");
     expect(reopened.getText()).toBe("Combined comment");
     expect(reopened.getSnapshot().conflict?.body).toBe("Peer comment");
     reopened.resolve(choice);
     await reopened.save();
-    expect((await read()).body).toBe(choice === "local" ? "Combined comment" : "Peer comment");
+    expect(await readBody()).toBe(choice === "local" ? "Combined comment" : "Peer comment");
     await vi.waitFor(() => expect(annotationDraftSnapshot(session.key).value).toBeNull());
   },
 );

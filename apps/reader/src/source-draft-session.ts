@@ -310,7 +310,7 @@ export class SourceDraftSession {
       const recovery = record?.recovery ?? this.recovery;
       writeSourceDraft(this.storage, this.current, body, {
         ...this.draftBase,
-        unresolvedConflict: Boolean(this.restoredConflict || record?.remote),
+        unresolvedConflict: Boolean(this.restoredConflict ?? record?.remote),
         savedOnDevice: this.deviceBody !== undefined,
         ...(recovery ? { recovery } : {}),
       });
