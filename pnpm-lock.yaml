@@ -223,9 +223,6 @@ importers:
       '@mdbase-dev/sdk-lab':
         specifier: file:../../packages/connect/vendor/sdk-e8ffb806-lab-beta188.tgz
         version: file:packages/connect/vendor/sdk-e8ffb806-lab-beta188.tgz
-      '@mdbase-dev/sdk-legacy-729b5391':
-        specifier: file:../../vendor/mdbase-dev-sdk-0.0.0-729b5391.tgz
-        version: '@mdbase-dev/sdk@file:vendor/mdbase-dev-sdk-0.0.0-729b5391.tgz'
       '@mdbase-dev/sdk-staging':
         specifier: file:../../packages/connect/vendor/sdk-e8ffb806-staging-beta188.tgz
         version: file:packages/connect/vendor/sdk-e8ffb806-staging-beta188.tgz
@@ -1691,11 +1688,6 @@ packages:
     engines: {node: '>=20'}
     bundledDependencies:
       - '@mdbase-dev/connect-protocol'
-
-  '@mdbase-dev/sdk@file:vendor/mdbase-dev-sdk-0.0.0-729b5391.tgz':
-    resolution: {integrity: sha512-2KKV/f44MbSePCpR6ACXxiiKNbw3c2Cj91cdXyItBeQcBGpz+DNviUl+6zw34ztzwyb7k7d6UpcaDgr5VfwFLw==, tarball: file:vendor/mdbase-dev-sdk-0.0.0-729b5391.tgz}
-    version: 0.0.0
-    engines: {node: '>=20'}
 
   '@mdbase-dev/ui@0.2.107':
     resolution: {integrity: sha512-/IqRS47reRbscR6wvWW3VNzyfob2ynDb5bscRVI9zYtS1SuNRPYmKn7cJ1r2e/Ab6uw6Nf91/JM2pxOXzioEBw==}
@@ -5786,12 +5778,6 @@ snapshots:
       '@noble/hashes': 2.4.0
 
   '@mdbase-dev/sdk@0.2.106':
-    dependencies:
-      '@noble/ciphers': 2.4.0
-      '@noble/curves': 2.4.0
-      '@noble/hashes': 2.4.0
-
-  '@mdbase-dev/sdk@file:vendor/mdbase-dev-sdk-0.0.0-729b5391.tgz':
     dependencies:
       '@noble/ciphers': 2.4.0
       '@noble/curves': 2.4.0
