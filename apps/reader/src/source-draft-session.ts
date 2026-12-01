@@ -120,7 +120,6 @@ export class SourceDraftSession {
           const alreadyUnresolved = this.restoredConflict !== null;
           this.draftBase ??= { baseBody: base.body, baseRevision: base.recordRevision };
           this.restoredConflict = this.current;
-          this.update({ conflict: this.current, status: "unsaved" });
           if (!alreadyUnresolved) {
             this.store();
           }
@@ -266,12 +265,18 @@ export class SourceDraftSession {
       this.deviceBody = record.body;
       this.store(record.body);
     }
+    let checkpointBody = record.body;
     if (this.restoredConflict) {
-      if (source.recordRevision !== this.current.recordRevision) {
-        this.restoredConflict = source;
-        this.update({ conflict: source });
+      if (record.state !== "saved" || source.body !== this.snapshot.body) {
+        if (source.recordRevision !== this.snapshot.conflict?.recordRevision) {
+          this.restoredConflict = source;
+          this.update({ conflict: source, status: "unsaved" });
+        }
+        return true;
       }
-      return true;
+      this.restoredConflict = null;
+      // An incoming peer update can match an edit before its checkpoint runs.
+      checkpointBody = this.storedBody ?? record.body;
     }
     if (record.state === "saved") {
       if (this.deviceBody !== undefined && record.body !== this.deviceBody) {
@@ -284,7 +289,7 @@ export class SourceDraftSession {
       this.draftBase = undefined;
       this.checkpoint.cancel();
       try {
-        clearSourceDraft(this.storage, source, record.body);
+        clearSourceDraft(this.storage, source, checkpointBody);
         this.storedBody = undefined;
       } catch {
         /* Keep an older checkpoint if storage is unavailable. */

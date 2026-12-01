@@ -30,7 +30,9 @@ recovery. Reader keeps its existing source checkpoint and older annotation draft
 recovery, retaining the SDK's actual recovery reference when needed. Once Reader detects a
 conflicting recovered draft, its device checkpoint keeps the draft's original base and an
 unresolved-conflict flag through edits and reloads. Reader shows the current collection body
-alongside the local edit and submits the chosen text only after explicit resolution.
+alongside the local edit and submits the chosen text only after explicit resolution. If a
+confirmed collection body exactly matches the draft, Reader clears the conflict and its device
+checkpoint without submitting a write.
 
 The no-collection sample preview previously let users type and format source-note
 Markdown, autosaving it through a callback-based legacy record session. Saved

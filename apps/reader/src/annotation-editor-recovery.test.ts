@@ -183,3 +183,36 @@ it.each(["local", "remote"] as const)(
     await vi.waitFor(() => expect(annotationDraftSnapshot(session.key).value).toBeNull());
   },
 );
+
+it.each(["before open", "while open"])(
+  "clears an annotation conflict when the peer matches %s",
+  async (when) => {
+    const native = await editorFixture();
+    closes.push(native.close);
+    const session = new AnnotationEditSession(native.app.mdbase, native.annotation);
+    sessions.push(session);
+    const update = vi.spyOn(native.app.client(), "update");
+    const body = "Recovered comment";
+    saveAnnotationDraft(session.key, {
+      body,
+      baseBody: native.annotation.body,
+      unresolvedConflict: true,
+    });
+    flushAnnotationDraft(session.key);
+    if (when === "before open") {
+      native.app.replica().editElsewhere(native.annotation.path!, { body });
+    }
+    session.start();
+    await session.save();
+    if (when === "while open") {
+      expect(session.getSnapshot().conflict?.body).toBe(native.annotation.body);
+      native.app.replica().editElsewhere(native.annotation.path!, { body });
+    }
+    await vi.waitFor(() => {
+      expect(session.getSnapshot()).toMatchObject({ conflict: null, status: "saved" });
+      expect(annotationDraftSnapshot(session.key).value).toBeNull();
+    });
+    expect(session.getText()).toBe(body);
+    expect(update).not.toHaveBeenCalled();
+  },
+);
