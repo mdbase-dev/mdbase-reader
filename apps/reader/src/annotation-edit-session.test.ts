@@ -1,6 +1,8 @@
+import "fake-indexeddb/auto";
 import { afterEach, expect, it, vi } from "vitest";
 
 import { AnnotationDeletionLease } from "./annotation-deletion-lease.js";
+import { annotationDraftSnapshot } from "./annotation-drafts.js";
 import { AnnotationEditSession } from "./annotation-edit-session.js";
 import { editorFixture } from "./editor.fixtures.js";
 import { trackAnnotationEdits } from "./unsaved-annotation-edits.js";
@@ -145,7 +147,7 @@ it("does not overwrite a recovered legacy draft whose base is unknown", async ()
   expect(update).not.toHaveBeenCalled();
   session.resolve("remote");
   expect(session.getText()).toBe("Original annotation");
-  expect(legacy.clear).toHaveBeenCalledOnce();
+  await vi.waitFor(() => expect(annotationDraftSnapshot(session.key).value).toBeNull());
 });
 
 it("releases a clean native lease when its last view closes and reopens on return", async () => {

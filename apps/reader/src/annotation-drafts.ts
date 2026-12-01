@@ -7,6 +7,7 @@ import type { ComposerSelection } from "./annotation-composer-request.js";
 export interface AnnotationLocalDraft {
   readonly body: string;
   readonly baseBody?: string;
+  readonly unresolvedConflict?: boolean;
   readonly savedOnDevice?: boolean;
   readonly selection?: ComposerSelection;
 }
@@ -142,6 +143,7 @@ export async function clearAnnotationDraftIfCurrent(
         annotationDraftSnapshot(key).value === expected &&
         stored?.body === expected.body &&
         stored.baseBody === expected.baseBody &&
+        stored.unresolvedConflict === expected.unresolvedConflict &&
         stored.savedOnDevice === expected.savedOnDevice
       ) {
         store.delete(key);

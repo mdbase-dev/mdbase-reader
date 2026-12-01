@@ -6,6 +6,7 @@ export interface StoredSourceDraft {
   readonly baseRevision: string;
   readonly baseBody: string;
   readonly body: string;
+  readonly unresolvedConflict?: boolean;
   readonly savedOnDevice?: boolean;
   readonly recovery?: RecordRecoveryRef;
 }
@@ -41,15 +42,16 @@ export function writeSourceDraft(
   storage: DraftStorage,
   source: Source,
   body: string,
-  recovery?: RecordRecoveryRef,
-  savedOnDevice = false,
+  options: Partial<Omit<StoredSourceDraft, "version" | "body">> = {},
 ): void {
+  const { recovery } = options;
   const value: StoredSourceDraft = {
     version: 1,
-    baseRevision: source.recordRevision,
-    baseBody: source.body,
+    baseRevision: options.baseRevision ?? source.recordRevision,
+    baseBody: options.baseBody ?? source.body,
     body,
-    ...(savedOnDevice ? { savedOnDevice } : {}),
+    ...(options.savedOnDevice ? { savedOnDevice: true } : {}),
+    ...(options.unresolvedConflict ? { unresolvedConflict: true } : {}),
     ...(recovery
       ? {
           recovery: {
