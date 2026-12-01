@@ -4623,10 +4623,6 @@ msgstr "Caricamento…"
 msgid "Local citation field counts"
 msgstr "Conteggi locali dei campi della citazione"
 
-#: apps/reader/src/source-draft-session.ts
-msgid "Local draft storage is unavailable or unreadable. Keep this tab open until the note is saved to the collection."
-msgstr "L’archivio locale delle bozze non è disponibile o è illeggibile. Tieni aperta questa scheda finché la nota non viene salvata nella raccolta."
-
 #: apps/reader/src/annotation-drafts.ts
 msgid "Local draft storage is unavailable. Keep this window open until you save."
 msgstr "L’archivio locale delle bozze non è disponibile. Tieni aperta questa finestra fino al salvataggio."

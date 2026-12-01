@@ -1,5 +1,6 @@
 // @vitest-environment happy-dom
 import "fake-indexeddb/auto";
+import { openReaderRecord } from "@mdbase-reader/connect";
 import {
   annotationId,
   collectionId,
@@ -53,8 +54,15 @@ it("uses the SDK checkpoint during save and warns until the collection commits",
   sessions.push(session);
   session.start();
   await vi.waitFor(() => expect(session.getSnapshot().status).toBe("saved"));
-  const put = vi.spyOn(IDBObjectStore.prototype, "put"),
-    remove = vi.spyOn(IDBObjectStore.prototype, "delete");
+  const lease = await openReaderRecord(
+    native.app.mdbase,
+    native.annotation.collectionId,
+    native.annotation,
+  );
+  let stored = false;
+  const stop = lease.session.subscribe(() => {
+    stored ||= lease.session.getSnapshot().checkpoint?.stored === true;
+  });
   const local = vi.spyOn(Storage.prototype, "setItem");
   for (let i = 0; i < 40; i += 1) {
     session.edit(`Latest ${String(i)}`);
@@ -68,8 +76,10 @@ it("uses the SDK checkpoint during save and warns until the collection commits",
   const saved = new Event("beforeunload", { cancelable: true });
   window.dispatchEvent(saved);
   expect(saved.defaultPrevented).toBe(false);
-  expect(put).toHaveBeenCalled();
-  await vi.waitFor(() => expect(remove).toHaveBeenCalled());
+  expect(stored).toBe(true);
+  await vi.waitFor(() => expect(lease.session.getSnapshot().checkpoint?.stored).toBe(false));
+  stop();
+  lease.release();
   expect(local).not.toHaveBeenCalled();
 });
 it("warns before losing an unfinished new annotation, without checkpointing its comment", async () => {

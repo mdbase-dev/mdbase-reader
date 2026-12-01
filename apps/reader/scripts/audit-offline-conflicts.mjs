@@ -152,7 +152,9 @@ try {
       annotationDraft: null,
     });
 
-    // Leave before idle autosave. Pagehide flushes only the device checkpoint.
+    // Leave immediately after another edit to an already checkpointed note.
+    await page.evaluate(() => globalThis.fixture.editSource("First local edit"));
+    await expect.poll(drafts).toMatchObject({ sourceDraft: "First local edit" });
     await page.evaluate(() => globalThis.fixture.editSource("Local draft"));
     await page.goto("about:blank");
     replica.editElsewhere(article.id, { body: "Second peer note" });

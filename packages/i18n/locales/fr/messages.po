@@ -4624,10 +4624,6 @@ msgstr "Chargement…"
 msgid "Local citation field counts"
 msgstr "Comptes locaux des champs de citation"
 
-#: apps/reader/src/source-draft-session.ts
-msgid "Local draft storage is unavailable or unreadable. Keep this tab open until the note is saved to the collection."
-msgstr "Le stockage local des brouillons est indisponible ou illisible. Gardez cet onglet ouvert jusqu’à ce que la note soit enregistrée dans la collection."
-
 #: apps/reader/src/annotation-drafts.ts
 msgid "Local draft storage is unavailable. Keep this window open until you save."
 msgstr "Le stockage local des brouillons est indisponible. Gardez cette fenêtre ouverte jusqu’à l’enregistrement."

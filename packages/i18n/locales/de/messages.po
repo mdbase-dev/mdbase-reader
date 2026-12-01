@@ -4624,10 +4624,6 @@ msgstr "Wird geladen…"
 msgid "Local citation field counts"
 msgstr "Lokale Zahlen zu Quellenangabefeldern"
 
-#: apps/reader/src/source-draft-session.ts
-msgid "Local draft storage is unavailable or unreadable. Keep this tab open until the note is saved to the collection."
-msgstr "Lokaler Entwurfsspeicher ist nicht verfügbar oder nicht lesbar. Lassen Sie diesen Tab geöffnet, bis die Notiz in der Sammlung gespeichert wurde."
-
 #: apps/reader/src/annotation-drafts.ts
 msgid "Local draft storage is unavailable. Keep this window open until you save."
 msgstr "Lokaler Entwurfsspeicher ist nicht verfügbar. Lassen Sie dieses Fenster geöffnet, bis Sie speichern."

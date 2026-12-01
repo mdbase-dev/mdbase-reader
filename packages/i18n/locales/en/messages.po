@@ -4624,10 +4624,6 @@ msgstr "Loading…"
 msgid "Local citation field counts"
 msgstr "Local citation field counts"
 
-#: apps/reader/src/source-draft-session.ts
-msgid "Local draft storage is unavailable or unreadable. Keep this tab open until the note is saved to the collection."
-msgstr "Local draft storage is unavailable or unreadable. Keep this tab open until the note is saved to the collection."
-
 #: apps/reader/src/annotation-drafts.ts
 msgid "Local draft storage is unavailable. Keep this window open until you save."
 msgstr "Local draft storage is unavailable. Keep this window open until you save."

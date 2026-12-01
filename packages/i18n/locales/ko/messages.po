@@ -4624,10 +4624,6 @@ msgstr "불러오는 중…"
 msgid "Local citation field counts"
 msgstr "로컬 인용 필드 수"
 
-#: apps/reader/src/source-draft-session.ts
-msgid "Local draft storage is unavailable or unreadable. Keep this tab open until the note is saved to the collection."
-msgstr "로컬 초안 저장소를 사용할 수 없거나 읽을 수 없습니다. 노트가 컬렉션에 저장될 때까지 이 탭을 열어 두세요."
-
 #: apps/reader/src/annotation-drafts.ts
 msgid "Local draft storage is unavailable. Keep this window open until you save."
 msgstr "로컬 초안 저장소를 사용할 수 없습니다. 저장할 때까지 이 창을 열어 두세요."

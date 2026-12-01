@@ -4624,10 +4624,6 @@ msgstr "Загрузка…"
 msgid "Local citation field counts"
 msgstr "Подсчёт полей ссылок на этом устройстве"
 
-#: apps/reader/src/source-draft-session.ts
-msgid "Local draft storage is unavailable or unreadable. Keep this tab open until the note is saved to the collection."
-msgstr "Локальное хранилище черновиков недоступно или не читается. Не закрывайте эту вкладку, пока заметка не будет сохранена в коллекцию."
-
 #: apps/reader/src/annotation-drafts.ts
 msgid "Local draft storage is unavailable. Keep this window open until you save."
 msgstr "Локальное хранилище черновиков недоступно. Не закрывайте это окно, пока не сохраните данные."
