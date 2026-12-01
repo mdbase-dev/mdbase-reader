@@ -34,11 +34,13 @@ export function sdkApplicationEnvironment(
  * runtime or trust overrides are passed. Construction performs no IO. */
 export function createReaderMdbase(input: {
   readonly environment: SdkApplicationEnvironment;
+  readonly version: string;
   readonly manifest: { readonly id: string; readonly name: string; readonly homepage: string };
 }): Mdbase {
   return createMdbase(
     {
       id: input.manifest.id,
+      version: input.version,
       name: input.manifest.name,
       origin: new URL(input.manifest.homepage).origin,
       environment: sdkApplicationEnvironment(input.environment),

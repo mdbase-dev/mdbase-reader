@@ -1,5 +1,7 @@
 import { createReaderMdbase, type Mdbase } from "@mdbase-reader/connect/native";
 
+import { version } from "../package.json";
+
 import { assertReaderManifestOrigin, readerBuildEnvironment } from "./build-environment.js";
 import bundledManifest from "./generated/mdbase-app.json";
 
@@ -16,7 +18,7 @@ export function readerSdk(): Mdbase {
   if (!entry) {
     const environment = readerBuildEnvironment(import.meta.env.VITE_MDBASE_ENV);
     assertReaderManifestOrigin(environment, bundledManifest.homepage);
-    entry = createReaderMdbase({ environment, manifest: bundledManifest });
+    entry = createReaderMdbase({ environment, manifest: bundledManifest, version });
   }
   return entry;
 }
