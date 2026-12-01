@@ -283,7 +283,7 @@ export class AnnotationEditSession {
       saveAnnotationDraft(this.key, this.deviceDraft);
       flushAnnotationDraft(this.key);
     }
-    if (record.state === "saved" && this.deviceDraft && next.body === this.deviceDraft.body) {
+    if (record.state === "saved" && next.body === this.deviceDraft?.body) {
       this.restoredConflict = null;
       this.clearDeviceDraft();
     } else if (this.restoredConflict) {
