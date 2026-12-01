@@ -28,6 +28,19 @@ test("SDK selectors refuse unknown/conflicting environments and origins", () => 
   }
 });
 
+test("the Reader app installs only the SDKs selected by its builds", async () => {
+  const pkg = JSON.parse(await readFile(join(repo, "apps/reader/package.json"), "utf8"));
+  const sdkDependencies = Object.keys(pkg.dependencies).filter((name) =>
+    /^@mdbase-dev\/sdk(?:-|$)/.test(name),
+  );
+  assert.deepEqual(
+    sdkDependencies.sort(),
+    Object.values(readerSdkPins)
+      .map(([name]) => name)
+      .sort(),
+  );
+});
+
 test("all three original archives match installed bytes and packaged target trust", async () => {
   for (const target of Object.keys(readerDeployments)) {
     const sdk = await verifiedReaderSdk(target);

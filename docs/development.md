@@ -147,8 +147,7 @@ trust before importing SDK build code. It aliases the canonical public SDK
 exports to the selected original, including transitive imports, and uses its
 offline-shell build module. Unknown or conflicting selectors fail. Keep only
 current dependencies and required fixtures in vendor directories; historical
-originals are recoverable from git. The remaining legacy SDK alias is a separate
-consumer and is not an environment fallback.
+originals are recoverable from git.
 
 App CD independently authenticates the current production npm original and
 fetches a matching staging original from that producer for its ephemeral
