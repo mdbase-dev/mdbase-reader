@@ -1,7 +1,24 @@
+import { t } from "@lingui/core/macro";
+import {
+  connectionNotice,
+  connectionNoticeLabels,
+  type ConnectionNotice,
+} from "@mdbase-dev/ui/connection-notice";
 import { useCallback, useSyncExternalStore } from "react";
 
-import type { ReaderConnectionState } from "./ReaderHeader.js";
 import type { Mdbase } from "@mdbase-reader/connect/native";
+
+export type ReaderConnectionState = ConnectionNotice | "connected" | "syncing" | null;
+
+export function connectionLabel(state: NonNullable<ReaderConnectionState>): string {
+  if (state === "connected") {
+    return t`Connected`;
+  }
+  if (state === "syncing") {
+    return t`Syncing…`;
+  }
+  return connectionNoticeLabels[state];
+}
 
 const noop = (): void => undefined;
 
@@ -25,14 +42,11 @@ export function sdkConnectionState(
   snapshot: ReturnType<Mdbase["getSnapshot"]> | null,
   fallback: ReaderConnectionState,
 ): ReaderConnectionState {
+  const notice = connectionNotice(snapshot?.sync ?? null);
+  if (notice) {
+    return notice;
+  }
   switch (snapshot?.sync?.state) {
-    case "attention":
-      return "attention";
-    case "saved_on_device":
-      return "saved_on_device";
-    case "offline":
-    case "reconnecting":
-      return "offline";
     case "saving":
     case "catching_up":
       return "syncing";
@@ -43,17 +57,21 @@ export function sdkConnectionState(
   }
 }
 
+export function useSdkSnapshot(mdbase: Mdbase | null): SdkSnapshot | null {
+  const subscribe = useCallback(
+    (listener: () => void) => mdbase?.subscribe(listener) ?? noop,
+    [mdbase],
+  );
+  return useSyncExternalStore(
+    subscribe,
+    () => mdbase?.getSnapshot() ?? null,
+    () => null,
+  );
+}
+
 export function useSdkConnectionState(
   mdbase: Mdbase | null,
   fallback: ReaderConnectionState,
 ): ReaderConnectionState {
-  const subscribe = useCallback(
-    (listener: () => void) => {
-      return mdbase?.subscribe(listener) ?? noop;
-    },
-    [mdbase],
-  );
-  return useSyncExternalStore(subscribe, () =>
-    sdkConnectionState(mdbase?.getSnapshot() ?? null, fallback),
-  );
+  return sdkConnectionState(useSdkSnapshot(mdbase), fallback);
 }

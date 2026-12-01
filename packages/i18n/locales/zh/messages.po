@@ -1471,7 +1471,6 @@ msgstr "已在其他位置更改"
 msgid "Changes awaiting confirmation"
 msgstr "等待确认的更改"
 
-#: apps/reader/src/ReaderHeader.tsx
 #: apps/reader/src/ReaderSaveStatus.tsx
 msgid "Changes need attention"
 msgstr "有更改需要处理"
@@ -2211,7 +2210,7 @@ msgstr "连接到 mdbase{target}"
 msgid "Connect to the internet and try again to load this reading tool."
 msgstr "请连接互联网，然后重试加载此阅读工具。"
 
-#: apps/reader/src/ReaderHeader.tsx
+#: apps/reader/src/sdk-connection-state.ts
 msgid "Connected"
 msgstr "已连接"
 
@@ -5382,10 +5381,6 @@ msgstr "共"
 msgid "Offered colours, in order"
 msgstr "按顺序排列的可选颜色"
 
-#: apps/reader/src/ReaderHeader.tsx
-msgid "Offline"
-msgstr "离线"
-
 #: apps/extension/src/WelcomeApp.tsx
 msgid "On any page, press the toolbar button or <0>{open}</0>."
 msgstr "在任意页面上，点击工具栏按钮或按 <0>{open}</0>。"
@@ -7203,11 +7198,6 @@ msgstr "已在本地保存"
 msgid "Saved mdbase views are unavailable for this collection."
 msgstr "此集合不支持已保存的 mdbase 视图。"
 
-#: apps/extension/src/NotePanel.tsx
-#: apps/reader/src/ReaderHeader.tsx
-msgid "Saved on this device; waiting for sync"
-msgstr "已保存在此设备上；等待同步"
-
 #: apps/reader/src/annotation-composer-request.ts
 msgid "Saved position"
 msgstr "已保存位置"
@@ -8012,7 +8002,7 @@ msgstr "从集合菜单切换集合、管理访问权限或退出登录。"
 msgid "Switch collections?"
 msgstr "切换集合？"
 
-#: apps/reader/src/ReaderHeader.tsx
+#: apps/reader/src/sdk-connection-state.ts
 msgid "Syncing…"
 msgstr "正在同步…"
 

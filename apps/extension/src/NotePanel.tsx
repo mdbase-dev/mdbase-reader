@@ -1,6 +1,7 @@
 import { t, t as translate } from "@lingui/core/macro";
 import { useLingui as useLocale } from "@lingui/react";
 import { Trans } from "@lingui/react/macro";
+import { connectionNoticeLabels } from "@mdbase-dev/ui/connection-notice";
 import { useEffect, useState, useSyncExternalStore } from "react";
 
 import { readerSourceUrl } from "./capture-model.js";
@@ -382,7 +383,7 @@ function noteStateLabel(state: SourceNoteSnapshot["state"]): string {
     case "saved":
       return t({ message: "Saved", context: "Reader save status" });
     case "saved_on_device":
-      return t`Saved on this device; waiting for sync`;
+      return connectionNoticeLabels.saved_on_device;
     case "unsaved":
       return t`Unsaved changes`;
     case "saving":

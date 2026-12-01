@@ -19,6 +19,7 @@ import {
 } from "./icons.js";
 import { ReaderCollectionSwitcher, useReaderMdbase } from "./reader-collections.js";
 import { ReaderSaveStatus } from "./ReaderSaveStatus.js";
+import { connectionLabel, type ReaderConnectionState } from "./sdk-connection-state.js";
 
 import type { ThemePreference } from "@mdbase-dev/ui/theme";
 import type { ReadingTypography } from "@mdbase-reader/reading-surface";
@@ -273,37 +274,17 @@ function ConnectionState({ state }: { readonly state: ReaderConnectionState }): 
   return state === null ? null : <PlainConnectionState state={state} />;
 }
 
-/** saved_on_device: the SDK keeps changes on this device until it can sync them. */
-export type ReaderConnectionState =
-  "connected" | "offline" | "syncing" | "saved_on_device" | "attention" | null;
-
-export const connectionLabels = {
-  connected: "Connected",
-  offline: "Offline",
-  syncing: "Syncing…",
-  saved_on_device: "Saved on this device; waiting for sync",
-  attention: "Changes need attention",
-} as const;
-
 function PlainConnectionState({
   state,
 }: {
   readonly state: NonNullable<ReaderConnectionState>;
 }): JSX.Element {
-  const { t } = useLingui();
-  const connectionLabels = {
-    connected: t`Connected`,
-    offline: t`Offline`,
-    syncing: t`Syncing…`,
-    saved_on_device: t`Saved on this device; waiting for sync`,
-    attention: t`Changes need attention`,
-  };
+  useLocale();
+  const label = connectionLabel(state);
   // Connected is the normal state: a quiet dot, with the words kept for assistive technology.
   return (
-    <span className={`connection-state is-${state}`} title={connectionLabels[state]}>
-      <span className={state === "connected" ? "sr-only" : undefined}>
-        {connectionLabels[state]}
-      </span>
+    <span className={`connection-state is-${state}`} title={label}>
+      <span className={state === "connected" ? "sr-only" : undefined}>{label}</span>
     </span>
   );
 }

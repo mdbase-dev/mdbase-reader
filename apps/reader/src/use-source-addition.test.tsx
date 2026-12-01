@@ -24,7 +24,9 @@ it("clears offline addition errors on reconnect even while existing writes are s
   let snapshot = {
     phase: { kind: "ready" },
     sync: {
-      state: "offline",
+      state: "saved_on_device",
+      connection: "offline",
+      pendingFor: "long",
       attention: [],
       incidents: [],
       writes: { pending: [{}], rejected: [], saveState: "saving" },
@@ -55,7 +57,7 @@ it("clears offline addition errors on reconnect even while existing writes are s
     );
     await act(async () => addition.addFile(new File(["bad"], "[test] unsupported.exe")));
     expect(host.textContent).toContain("isn’t a PDF");
-    snapshot = { ...snapshot, sync: { ...snapshot.sync, state: "saving" } };
+    snapshot = { ...snapshot, sync: { ...snapshot.sync, state: "saving", connection: "online" } };
     act(() => {
       changed();
     });

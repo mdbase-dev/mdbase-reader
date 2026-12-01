@@ -236,7 +236,7 @@ export class AnnotationEditSession {
     const text = record.body;
     const changed = text !== previousText;
     this.text = text;
-    const status = recordEditStatus(record.state);
+    const status = recordEditStatus(record);
     const saveProblem =
       describeError(record.problem)?.message ??
       (status === "error" ? t`Could not save. Keep Reader open and retry.` : null);

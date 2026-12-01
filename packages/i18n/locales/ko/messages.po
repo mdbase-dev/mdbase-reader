@@ -1471,7 +1471,6 @@ msgstr "다른 곳에서 변경됨"
 msgid "Changes awaiting confirmation"
 msgstr "확인을 기다리는 변경 사항"
 
-#: apps/reader/src/ReaderHeader.tsx
 #: apps/reader/src/ReaderSaveStatus.tsx
 msgid "Changes need attention"
 msgstr "확인이 필요한 변경 사항"
@@ -2211,7 +2210,7 @@ msgstr "mdbase{target}에 연결"
 msgid "Connect to the internet and try again to load this reading tool."
 msgstr "인터넷에 연결한 후 이 읽기 도구를 다시 불러오세요."
 
-#: apps/reader/src/ReaderHeader.tsx
+#: apps/reader/src/sdk-connection-state.ts
 msgid "Connected"
 msgstr "연결됨"
 
@@ -5382,10 +5381,6 @@ msgstr "/ "
 msgid "Offered colours, in order"
 msgstr "제공되는 색상 순서"
 
-#: apps/reader/src/ReaderHeader.tsx
-msgid "Offline"
-msgstr "오프라인"
-
 #: apps/extension/src/WelcomeApp.tsx
 msgid "On any page, press the toolbar button or <0>{open}</0>."
 msgstr "아무 페이지에서나 도구 모음 버튼을 누르거나 <0>{open}</0>을(를) 누르세요."
@@ -7203,11 +7198,6 @@ msgstr "로컬에 저장됨"
 msgid "Saved mdbase views are unavailable for this collection."
 msgstr "이 컬렉션에서는 저장된 mdbase 보기를 사용할 수 없습니다."
 
-#: apps/extension/src/NotePanel.tsx
-#: apps/reader/src/ReaderHeader.tsx
-msgid "Saved on this device; waiting for sync"
-msgstr "이 기기에 저장됨 · 동기화 대기 중"
-
 #: apps/reader/src/annotation-composer-request.ts
 msgid "Saved position"
 msgstr "저장된 위치"
@@ -8012,7 +8002,7 @@ msgstr "컬렉션 메뉴에서 컬렉션을 전환하거나 접근 권한을 관
 msgid "Switch collections?"
 msgstr "컬렉션을 전환할까요?"
 
-#: apps/reader/src/ReaderHeader.tsx
+#: apps/reader/src/sdk-connection-state.ts
 msgid "Syncing…"
 msgstr "동기화 중…"
 

@@ -54,7 +54,7 @@ export interface ReaderSourceWorkspaceController {
   readonly draft: string;
   readonly draftReady: boolean;
   readonly draftDocument?: SharedTextDocument;
-  readonly saveStatus: "saved" | "unsaved" | "saving" | "error";
+  readonly saveStatus: SourceDraftSnapshot["status"];
   readonly saveError: string | null;
   readonly draftRecovery?: SourceDraftSnapshot;
   readonly resolveDraftConflict?: (choice: "local" | "remote") => void;

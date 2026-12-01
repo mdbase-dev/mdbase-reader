@@ -1471,7 +1471,6 @@ msgstr "Modificado en otro lugar"
 msgid "Changes awaiting confirmation"
 msgstr "Cambios pendientes de confirmación"
 
-#: apps/reader/src/ReaderHeader.tsx
 #: apps/reader/src/ReaderSaveStatus.tsx
 msgid "Changes need attention"
 msgstr "Hay cambios que requieren atención"
@@ -2211,7 +2210,7 @@ msgstr "Conectar con mdbase{target}"
 msgid "Connect to the internet and try again to load this reading tool."
 msgstr "Conéctate a Internet e intenta cargar de nuevo esta herramienta de lectura."
 
-#: apps/reader/src/ReaderHeader.tsx
+#: apps/reader/src/sdk-connection-state.ts
 msgid "Connected"
 msgstr "Conectado"
 
@@ -5382,10 +5381,6 @@ msgstr "de "
 msgid "Offered colours, in order"
 msgstr "Colores ofrecidos, en orden"
 
-#: apps/reader/src/ReaderHeader.tsx
-msgid "Offline"
-msgstr "Sin conexión"
-
 #: apps/extension/src/WelcomeApp.tsx
 msgid "On any page, press the toolbar button or <0>{open}</0>."
 msgstr "En cualquier página, pulsa el botón de la barra de herramientas o <0>{open}</0>."
@@ -7203,11 +7198,6 @@ msgstr "Guardado localmente"
 msgid "Saved mdbase views are unavailable for this collection."
 msgstr "Las vistas guardadas de mdbase no están disponibles para esta colección."
 
-#: apps/extension/src/NotePanel.tsx
-#: apps/reader/src/ReaderHeader.tsx
-msgid "Saved on this device; waiting for sync"
-msgstr "Guardado en este dispositivo; esperando sincronización"
-
 #: apps/reader/src/annotation-composer-request.ts
 msgid "Saved position"
 msgstr "Posición guardada"
@@ -8012,7 +8002,7 @@ msgstr "Cambia de colección, administra el acceso o cierra sesión desde el men
 msgid "Switch collections?"
 msgstr "¿Cambiar de colección?"
 
-#: apps/reader/src/ReaderHeader.tsx
+#: apps/reader/src/sdk-connection-state.ts
 msgid "Syncing…"
 msgstr "Sincronizando…"
 

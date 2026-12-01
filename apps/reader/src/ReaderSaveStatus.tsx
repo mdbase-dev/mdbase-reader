@@ -1,9 +1,10 @@
 import { Trans, useLingui } from "@lingui/react/macro";
-import { useCallback, useContext, useSyncExternalStore, type JSX } from "react";
+import { connectionNoticeLabels } from "@mdbase-dev/ui/connection-notice";
+import { useContext, type JSX } from "react";
 
 import { Menu } from "./Menu.js";
 import { ReaderSyncConflicts } from "./ReaderSyncConflicts.js";
-import { sdkOffline, sdkSyncIncidents } from "./sdk-connection-state.js";
+import { sdkOffline, sdkSyncIncidents, useSdkSnapshot } from "./sdk-connection-state.js";
 import { SourceLibraryContext } from "./SourceLibraryContext.js";
 
 import type {
@@ -12,7 +13,6 @@ import type {
   MdbaseSnapshot,
 } from "@mdbase-reader/connect/native";
 
-const noop = (): void => undefined;
 type Writes = NonNullable<NonNullable<MdbaseSnapshot["sync"]>["writes"]>;
 
 export function ReaderSaveStatus({
@@ -23,15 +23,7 @@ export function ReaderSaveStatus({
   readonly online: boolean;
 }): JSX.Element | null {
   const { t } = useLingui();
-  const subscribe = useCallback(
-    (listener: () => void) => mdbase?.subscribe(listener) ?? noop,
-    [mdbase],
-  );
-  const snapshot = useSyncExternalStore(
-    subscribe,
-    () => mdbase?.getSnapshot() ?? null,
-    () => null,
-  );
+  const snapshot = useSdkSnapshot(mdbase);
   const { pending, rejected } = snapshot?.sync?.writes ?? { pending: [], rejected: [] };
   const incidents = sdkSyncIncidents(snapshot);
   const conflicts = snapshot?.sync?.conflicts ?? 0;
@@ -76,14 +68,15 @@ function SaveStatusDetails({
   const online = !sdkOffline(snapshot);
   const connection = openConnection(snapshot);
   const entries = [...pending, ...rejected];
+  const refused = rejected.filter((entry) => entry.problem?.code !== "outcome_unknown").length;
   const stalled = snapshot?.sync?.pendingFor === "long";
   return (
     <div className="reader-save-details">
-      {entries.length + incidents.length > 0 ? (
+      {pending.length + refused + incidents.length > 0 ? (
         <SaveStatusMessage
           incidents={incidents.length}
           pending={pending.length}
-          refused={rejected.length}
+          refused={refused}
           storageWarning={online && Boolean(snapshot?.saveWarning)}
         />
       ) : null}
@@ -147,7 +140,13 @@ function SaveStatusEntries({
                   ? t`Change needs attention`
                   : t`Changes awaiting confirmation`}
             </strong>
-            <span>{entry.problem ? t`Change needs attention` : t`Waiting for confirmation`}</span>
+            <span>
+              {entry.problem?.code === "outcome_unknown"
+                ? connectionNoticeLabels.outcome_unknown
+                : entry.problem
+                  ? t`Change needs attention`
+                  : t`Waiting for confirmation`}
+            </span>
             <time dateTime={new Date(entry.createdAt).toISOString()}>
               {new Date(entry.createdAt).toLocaleTimeString()}
             </time>

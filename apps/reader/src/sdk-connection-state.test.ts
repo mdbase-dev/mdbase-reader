@@ -7,15 +7,20 @@ import type { Mdbase } from "@mdbase-reader/connect/native";
 type Snapshot = ReturnType<Mdbase["getSnapshot"]>;
 describe("SDK connection state", () => {
   it.each([
-    ["attention", "attention"],
-    ["saved_on_device", "saved_on_device"],
-    ["offline", "offline"],
-    ["reconnecting", "offline"],
-    ["saving", "syncing"],
-    ["catching_up", "syncing"],
-    ["saved", "connected"],
-  ] as const)("presents the SDK's %s state as %s", (state, expected) => {
-    const snapshot = { sync: { state } } as unknown as Snapshot;
+    [{ state: "attention" }, "attention"],
+    [{ state: "saved_on_device", connection: "local" }, "saved_on_device"],
+    [{ state: "saved_on_device", connection: "offline" }, "offline"],
+    [{ state: "reconnecting", connection: "reconnecting" }, "reconnecting"],
+    [{ state: "saving", pendingFor: "long", connection: "offline" }, "sync_delayed"],
+    [
+      { state: "saved", writes: { rejected: [{ problem: { code: "outcome_unknown" } }] } },
+      "outcome_unknown",
+    ],
+    [{ state: "saving" }, "syncing"],
+    [{ state: "catching_up" }, "syncing"],
+    [{ state: "saved" }, "connected"],
+  ] as const)("presents SDK sync %j as %s", (sync, expected) => {
+    const snapshot = { sync: { attention: [], ...sync } } as unknown as Snapshot;
     expect(sdkConnectionState(snapshot, "connected")).toBe(expected);
   });
   it("uses the workspace state until the SDK has a snapshot", () => {

@@ -8,7 +8,7 @@ import {
 import { describeError } from "@mdbase-reader/connect/native";
 import { checkpointProblemMessage } from "@mdbase-reader/i18n/checkpoint-problem";
 
-import { recordEditStatus } from "./record-edit-status.js";
+import { isEditStored, recordEditStatus, type RecordEditStatus } from "./record-edit-status.js";
 import { clearSourceDraft, readSourceDraft, type DraftStorage } from "./source-draft-storage.js";
 import { trackUnstoredSourceChanges } from "./unsaved-source-drafts.js";
 
@@ -17,7 +17,7 @@ import type { Source } from "@mdbase-reader/core";
 export interface SourceDraftSnapshot {
   readonly readOnly?: boolean;
   readonly body: string;
-  readonly status: "saved" | "unsaved" | "saving" | "error";
+  readonly status: RecordEditStatus;
   readonly error: string | null;
   readonly localProblem: string | null;
   readonly locallySaved: boolean;
@@ -126,7 +126,7 @@ export class SourceDraftSession {
   };
   async flush(): Promise<Source> {
     await this.save();
-    if (!this.lease || this.snapshot.conflict || this.snapshot.status !== "saved") {
+    if (!this.lease || this.snapshot.conflict || !isEditStored(this.snapshot.status)) {
       throw new Error(
         this.snapshot.error ?? t`Resolve the source note conflict before continuing.`,
       );
@@ -165,7 +165,7 @@ export class SourceDraftSession {
     this.current = source;
     this.update({
       body: record.body,
-      status: recordEditStatus(record.state),
+      status: recordEditStatus(record),
       readOnly: !!record.checkpoint?.needsReview,
       recovered: !!record.checkpoint?.needsReview,
       locallySaved: !!record.checkpoint?.stored,
@@ -204,7 +204,7 @@ export class SourceDraftSession {
     this.snapshot = { ...this.snapshot, ...value };
     trackUnstoredSourceChanges(
       this,
-      this.snapshot.status !== "saved" && !this.snapshot.locallySaved,
+      !isEditStored(this.snapshot.status) && !this.snapshot.locallySaved,
     );
     this.listeners.forEach((listener) => listener());
   }

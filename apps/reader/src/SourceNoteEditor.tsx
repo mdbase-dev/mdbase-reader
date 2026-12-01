@@ -2,6 +2,7 @@ import { t as translate } from "@lingui/core/macro";
 import { useLingui as useLocale } from "@lingui/react";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { shortcutLabel } from "@mdbase-dev/ui/command-palette";
+import { connectionNoticeLabels } from "@mdbase-dev/ui/connection-notice";
 import { SaveNotice, type SaveTone } from "@mdbase-dev/ui/save-notice";
 import { lazy, Suspense, useContext, useMemo, useState, type JSX, type ReactNode } from "react";
 
@@ -173,7 +174,7 @@ function SourceNoteToolbar({
   return (
     <div className="source-note-toolbar mdbase-settle-host">
       <MarkdownFormatToolbar onFormat={onFormat} />
-      <SaveStatus
+      <SourceNoteSaveStatus
         status={workspace.saveStatus}
         locallySaved={workspace.draftRecovery?.locallySaved ?? false}
         conflict={Boolean(workspace.draftRecovery?.conflict)}
@@ -215,7 +216,7 @@ function activateAnnotation(
   }
 }
 
-function SaveStatus({
+export function SourceNoteSaveStatus({
   status,
   locallySaved,
   conflict,
@@ -248,17 +249,26 @@ function SaveStatus({
             translate({ message: "Saved", context: "SourceNoteEditor status or action" }),
             translate({ message: "Saved to your collection" }),
           ]
-        : locallySaved
+        : status === "saved_on_device" || status === "outcome_unknown"
           ? [
-              "pending",
-              translate({ message: "Saved locally", context: "SourceNoteEditor status or action" }),
-              translate({ message: "Kept on this device until the collection can be reached" }),
-            ]
-          : [
-              "attention",
-              translate({ message: "Not saved", context: "SourceNoteEditor status or action" }),
+              status === "saved_on_device" ? "pending" : "attention",
+              connectionNoticeLabels[status],
               undefined,
-            ];
+            ]
+          : locallySaved
+            ? [
+                "pending",
+                translate({
+                  message: "Saved locally",
+                  context: "SourceNoteEditor status or action",
+                }),
+                translate({ message: "Kept on this device until the collection can be reached" }),
+              ]
+            : [
+                "attention",
+                translate({ message: "Not saved", context: "SourceNoteEditor status or action" }),
+                undefined,
+              ];
   return (
     <span className="source-note-save-state" title={detail}>
       <SaveNotice tone={tone} label={label} />
