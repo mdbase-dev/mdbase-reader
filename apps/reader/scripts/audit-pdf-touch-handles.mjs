@@ -5,8 +5,6 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { chromium, expect } from "@playwright/test";
 
-import { installLocalPdfium } from "./audit-local-pdfium.mjs";
-
 const origin = process.env.READER_AUDIT_ORIGIN ?? "http://127.0.0.1:5197";
 if (!/^http:\/\/(127\.0\.0\.1|localhost):\d+$/.test(origin))
   throw new Error("Loopback fixture only");
@@ -20,11 +18,23 @@ try {
     hasTouch: true,
     deviceScaleFactor: 1,
   });
-  await installLocalPdfium(context);
   const page = await context.newPage();
   page.on("pageerror", (error) => errors.push(error.message));
   await page.goto(`${origin}/test-fixtures/pdf-touch-handles.html`);
   await expect(page.getByTestId("status")).toHaveText("Ready", { timeout: 30000 });
+  const workerAssets = await Promise.all(
+    page.workers().map((worker) =>
+      worker.evaluate(() =>
+        performance
+          .getEntriesByType("resource")
+          .map((entry) => entry.name)
+          .filter((url) => new URL(url).pathname.endsWith(".wasm")),
+      ),
+    ),
+  );
+  const wasm = workerAssets.flat();
+  assert.equal(wasm.length, 1, "The viewer worker should load PDFium exactly once");
+  assert.equal(new URL(wasm[0]).origin, origin, "PDFium must load from Reader's own origin");
   await page.evaluate(async () => {
     window.testRegistry = await document.querySelector("embedpdf-container").registry;
   });
@@ -260,7 +270,6 @@ try {
 
   // Coarse-pointer enhancement must not change desktop selection or add desktop handles.
   const desktopContext = await browser.newContext({ viewport: { width: 1000, height: 900 } });
-  await installLocalPdfium(desktopContext);
   const desktop = await desktopContext.newPage();
   desktop.on("pageerror", (error) => errors.push(error.message));
   await desktop.goto(`${origin}/test-fixtures/pdf-touch-handles.html`);

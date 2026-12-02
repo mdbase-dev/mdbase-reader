@@ -1,6 +1,5 @@
 import assert from "node:assert/strict";
 import { expect } from "@playwright/test";
-import { installLocalPdfium } from "./audit-local-pdfium.mjs";
 
 export async function staticBoot(browser, origin) {
   const context = await browser.newContext({ javaScriptEnabled: false });
@@ -143,7 +142,6 @@ export async function assertPdfTabContrast(tab) {
 
 export async function offlinePdf(context, origin, command) {
   const isolated = await context.browser().newContext();
-  await installLocalPdfium(isolated);
   const page = await isolated.newPage();
   try {
     await page.goto(`${origin}/?preview=1`);

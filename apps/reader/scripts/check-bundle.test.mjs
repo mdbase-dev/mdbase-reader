@@ -5,7 +5,12 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 
-import { checkLazyBoundaries, checkOfflineBundle, staticClosure } from "./check-bundle.mjs";
+import {
+  checkBundledPdfium,
+  checkLazyBoundaries,
+  checkOfflineBundle,
+  staticClosure,
+} from "./check-bundle.mjs";
 
 const chunk = (file, modules = [], imports = [], dynamicImports = []) => ({
   file,
@@ -85,6 +90,21 @@ test("precache contains unvisited lazy chunks, workers and WASM with their exact
     await writeWorker(assets);
     await writeFile(join(directory, "assets/lazy-renderer.js"), "changed");
     await assert.rejects(checkOfflineBundle(directory), /Offline precache missing\/stale/);
+  } finally {
+    await rm(directory, { force: true, recursive: true });
+  }
+});
+
+test("production refuses a missing, substituted or duplicate PDFium asset", async () => {
+  const directory = await mkdtemp(join(tmpdir(), "reader-pdfium-"));
+  try {
+    const assets = join(directory, "assets");
+    await mkdir(assets);
+    await assert.rejects(checkBundledPdfium(directory), /exactly one PDFium/);
+    await writeFile(join(assets, "pdfium-substituted.wasm"), "different bytes");
+    await assert.rejects(checkBundledPdfium(directory), /Bundled PDFium differs/);
+    await writeFile(join(assets, "pdfium-duplicate.wasm"), "more bytes");
+    await assert.rejects(checkBundledPdfium(directory), /exactly one PDFium/);
   } finally {
     await rm(directory, { force: true, recursive: true });
   }

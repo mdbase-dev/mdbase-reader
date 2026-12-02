@@ -13,7 +13,6 @@ import { auditAnnotations } from "./audit-annotations.mjs";
 import { auditAnnotationFormats } from "./audit-annotation-formats.mjs";
 import { auditAnnotationSelection } from "./audit-annotation-selection.mjs";
 import { auditPdfTouchWorkspace } from "./audit-pdf-touch-workspace.mjs";
-import { installLocalPdfium } from "./audit-local-pdfium.mjs";
 import { auditSharedEditing } from "./audit-shared-editing.mjs";
 import { auditReadingWorkspace } from "./audit-reading-workspace.mjs";
 
@@ -38,7 +37,6 @@ const context = await browser.newContext(
     ? { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true }
     : { viewport: { width: 1440, height: 1000 } },
 );
-await installLocalPdfium(context);
 const page = await context.newPage();
 page.on("dialog", (dialog) => void dialog.accept());
 const errors = [];
