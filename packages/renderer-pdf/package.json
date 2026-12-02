@@ -5,6 +5,7 @@
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
+    "./pdfium": "./src/pdfium.ts",
     "./details": "./src/pdf-details.ts"
   },
   "scripts": {
