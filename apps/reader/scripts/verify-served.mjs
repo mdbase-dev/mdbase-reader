@@ -102,7 +102,11 @@ export async function probeRoute(
   left,
   // A fresh Pages deployment can take tens of seconds to serve its Function
   // routes. Ten attempts 3 s apart stay well inside the publication budget.
-  { attempts = 10, delayMs = 3000, wait = (ms) => new Promise((done) => setTimeout(done, ms)) } = {},
+  {
+    attempts = 10,
+    delayMs = 3000,
+    wait = (ms) => new Promise((done) => setTimeout(done, ms)),
+  } = {},
 ) {
   for (let attempt = 1; ; attempt++) {
     try {
@@ -204,7 +208,11 @@ export async function verifyServedAssets({ origin, inventory, publication, ...op
     } catch (error) {
       // Name the refused probe with only the verifier's own fixed reasons.
       const detail = ROUTE_REFUSALS.has(error?.message) ? error.message : "transport";
-      policyFailures.push({ reason: "bounded-source-route-behavior-refused", route: probing, detail });
+      policyFailures.push({
+        reason: "bounded-source-route-behavior-refused",
+        route: probing,
+        detail,
+      });
     }
   }
   // .nojekyll is in result.verified via actual byte GET, never covered/omitted.
