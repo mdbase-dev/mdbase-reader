@@ -99,3 +99,26 @@ it.each(['[data-post-id="1"]', '[data-post-id="1"] > p:nth-of-type(1)'])(
     }
   },
 );
+
+it("keeps duplicate, near-match and missing-post ranges unresolved on a revised file", () => {
+  document.body.innerHTML =
+    '<p id="first">The chosen passage</p><section data-post-id="kept"><p>The chosen passage</p></section>';
+  const locator = new HtmlTargetLocator(document);
+  const target = { quote: { exact: "The chosen passage" }, html: { css: "#first" } };
+  try {
+    expect(locator.locate(target)?.startContainer).toBe(
+      document.querySelector("#first")?.firstChild,
+    );
+    expect(locator.locate(target, true)).toBeNull();
+    const post = { ...target, html: { css: '[data-post-id="kept"]' } };
+    expect(locator.locate(post, true)?.startContainer).toBe(
+      document.querySelector("section p")?.firstChild,
+    );
+    document.querySelector("section")!.remove();
+    expect(locator.locate(post, true)).toBeNull();
+    document.querySelector("p")!.textContent = "The  chosen passage";
+    expect(locator.locate(target, true)).toBeNull();
+  } finally {
+    locator.destroy();
+  }
+});

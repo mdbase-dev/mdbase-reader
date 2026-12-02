@@ -189,3 +189,25 @@ it("reports missing passages and rejects failed navigation instead of silently s
   goTo.mockResolvedValue(true);
   await expect(navigateToAnnotation(pdf("pdf", 1, 0), surface)).resolves.toBeUndefined();
 });
+
+it("checks a revised HTML quotation before following its stored reading position", async () => {
+  const file = "[[essay.html]]";
+  const document = { file, revision: fileRevision("sha256:aaaaaa") };
+  const position = { kind: "html" as const, href: file, progression: 0.5 };
+  const annotation = {
+    ...base,
+    document,
+    target: { html: { css: "p" }, quote: { exact: "Passage" }, position },
+  };
+  const goTo = vi.fn().mockResolvedValue(true);
+  const goToAnnotation = vi.fn().mockResolvedValue(false);
+  const surface = {
+    kind: "html",
+    document: { document: { file, revision: fileRevision("sha256:bbbbbb") } },
+    goTo,
+    capabilities: { annotationNavigation: { goToAnnotation } },
+  } as unknown as ReadingSurface;
+  await expect(navigateToAnnotation(annotation, surface)).rejects.toThrow("Could not locate");
+  expect(goToAnnotation).toHaveBeenCalledWith(annotation);
+  expect(goTo).not.toHaveBeenCalled();
+});

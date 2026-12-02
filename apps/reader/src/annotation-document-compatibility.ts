@@ -3,6 +3,16 @@ import { sameDocument } from "@mdbase-reader/core";
 import type { Annotation } from "@mdbase-reader/core";
 import type { ReadingSurface } from "@mdbase-reader/reading-surface";
 
+/** A stale HTML position can only be recovered by checking its quotation on the opened file. */
+export function needsHtmlQuotation(annotation: Annotation, surface: ReadingSurface): boolean {
+  return (
+    surface.kind === "html" &&
+    Boolean(annotation.target?.html && annotation.target.quote?.exact) &&
+    annotation.document !== undefined &&
+    annotation.document.revision !== surface.document.document.revision
+  );
+}
+
 /**
  * PDF geometry remains attached to a stable file across incremental saves, native annotations,
  * metadata edits, and other byte-only revisions. HTML quotations can be relocated in the
@@ -21,7 +31,7 @@ export function annotationMatchesSurface(annotation: Annotation, surface: Readin
   return (
     Boolean(annotation.target?.pdf) ||
     annotation.target?.position?.kind === "pdf" ||
-    Boolean(annotation.target?.html && annotation.target.quote?.exact) ||
+    needsHtmlQuotation(annotation, surface) ||
     target.revision === surface.document.document.revision
   );
 }

@@ -1,7 +1,10 @@
 import { t as translate } from "@lingui/core/macro";
 
 import { hasPassageAnchor } from "./annotation-anchor.js";
-import { annotationMatchesSurface } from "./annotation-document-compatibility.js";
+import {
+  annotationMatchesSurface,
+  needsHtmlQuotation,
+} from "./annotation-document-compatibility.js";
 
 import type { Annotation } from "@mdbase-reader/core";
 import type { ReadingSurface } from "@mdbase-reader/reading-surface";
@@ -28,7 +31,9 @@ export async function navigateToAnnotation(
     );
   }
   let found = false;
-  if (target.position) {
+  if (needsHtmlQuotation(annotation, surface)) {
+    found = (await surface.capabilities.annotationNavigation?.goToAnnotation(annotation)) ?? false;
+  } else if (target.position) {
     found = target.position.kind === surface.kind && (await surface.goTo(target.position));
   } else if (target.pdf) {
     found = await surface.goTo({ kind: "pdf", pageIndex: target.pdf.pageIndex });

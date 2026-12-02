@@ -63,6 +63,8 @@ jobs:
         run: pnpm --filter @mdbase-reader/app test:library-article
       - name: Verify mobile library filters and article accessibility
         run: pnpm --filter @mdbase-reader/app test:mobile-library
+      - name: Verify saved HTML highlights after file replacement
+        run: pnpm --filter @mdbase-reader/app exec playwright test scripts/html-highlight-reopen.spec.mjs --workers=1
       - name: Verify article scroll destinations stay inside the frame
         run: pnpm --filter @mdbase-reader/app test:html-scroll
       - name: Verify imported SVG rendering in the HTML sandbox

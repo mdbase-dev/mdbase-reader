@@ -30,6 +30,7 @@ import type {
   AnnotationId,
   AnnotationTarget,
   DocumentRange,
+  DocumentTarget,
 } from "@mdbase-reader/core";
 import type {
   ContentsEntry,
@@ -47,7 +48,7 @@ export class HtmlDocumentRuntime {
   readonly #frame: HTMLIFrameElement;
   readonly #document: Document;
   readonly #view: Window;
-  readonly #href: string;
+  readonly #source: DocumentTarget;
   readonly #locationListeners = new Set<(locator: ReaderLocator) => void>();
   readonly #selectionListeners = new Set<(selection: TextSelectionDraft) => void>();
   readonly #activationListeners = new Set<(annotationId: AnnotationId) => void>();
@@ -94,7 +95,7 @@ export class HtmlDocumentRuntime {
   /** Ranges whose page text outside the article is shown. */
   #revealed: readonly Range[] = [];
 
-  public constructor(frame: HTMLIFrameElement, href: string) {
+  public constructor(frame: HTMLIFrameElement, source: DocumentTarget) {
     const document = frame.contentDocument;
     const view = frame.contentWindow;
     if (!document || !view) {
@@ -103,7 +104,7 @@ export class HtmlDocumentRuntime {
     this.#frame = frame;
     this.#document = document;
     this.#view = view;
-    this.#href = href;
+    this.#source = source;
     this.#targets = new HtmlTargetLocator(document);
     document.addEventListener("pointerup", this.#onPointerUp);
     document.addEventListener("keyup", this.#onSelection);
@@ -179,21 +180,21 @@ export class HtmlDocumentRuntime {
   }
 
   public currentLocation(): ReaderLocator {
-    return htmlLocator(this.#href, scrollProgression(this.#document));
+    return htmlLocator(this.#source.file, scrollProgression(this.#document));
   }
 
   public containsAnnotationRange(range: DocumentRange, target: AnnotationTarget): boolean | null {
     return this.#destroyed
       ? null
-      : containsHtmlAnnotationRange(this.#document, this.#href, range, target);
+      : containsHtmlAnnotationRange(this.#document, this.#source.file, range, target);
   }
 
   public resolveReadingRange(range: DocumentRange): ReadingRangeResolution {
-    return resolveHtmlReadingRange(this.#document, this.#href, range);
+    return resolveHtmlReadingRange(this.#document, this.#source.file, range);
   }
 
   public goTo(locator: ReaderLocator): boolean {
-    const target = htmlLocationTarget(this.#document, this.#href, locator);
+    const target = htmlLocationTarget(this.#document, this.#source.file, locator);
     if (!target) {
       return false;
     }
@@ -209,8 +210,17 @@ export class HtmlDocumentRuntime {
     return true;
   }
 
+  #annotationRange(annotation: Annotation): Range | null {
+    if (!annotation.target) {
+      return null;
+    }
+    const revised =
+      annotation.document !== undefined && annotation.document.revision !== this.#source.revision;
+    return this.#targets.locate(annotation.target, revised);
+  }
+
   public goToAnnotation(annotation: Annotation): boolean {
-    const range = annotation.target ? this.#targets.locate(annotation.target) : null;
+    const range = this.#annotationRange(annotation);
     const element = range ? parentElement(range.startContainer) : null;
     if (!range || !element) {
       return false;
@@ -223,7 +233,7 @@ export class HtmlDocumentRuntime {
 
   public setAnnotations(annotations: readonly Annotation[]): void {
     this.#annotationRanges = annotations.flatMap((annotation) => {
-      const range = annotation.target ? this.#targets.locate(annotation.target) : null;
+      const range = this.#annotationRange(annotation);
       return range ? [{ annotation, range }] : [];
     });
     this.#revealed = this.#annotationRanges.map(({ range }) => range);
@@ -248,7 +258,7 @@ export class HtmlDocumentRuntime {
   }
 
   public setActiveAnnotation(annotation: Annotation | null): void {
-    const range = annotation?.target ? this.#targets.locate(annotation.target) : null;
+    const range = annotation ? this.#annotationRange(annotation) : null;
     setCssHighlight(this.#view, activeAnnotationHighlight, range ? [range] : []);
     this.#markers.setActive(range && annotation ? annotation.id : null);
   }
@@ -377,7 +387,7 @@ export class HtmlDocumentRuntime {
     const draft = htmlSelectionDraft({
       document: this.#document,
       range,
-      href: this.#href,
+      href: this.#source.file,
       progression: scrollProgression(this.#document),
     });
     if (draft) {

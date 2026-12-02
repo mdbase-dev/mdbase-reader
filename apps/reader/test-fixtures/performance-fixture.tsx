@@ -120,7 +120,7 @@ export async function runProgressFixture(): Promise<Readonly<Record<string, numb
   frame.srcdoc = prepareHtmlDocument(article);
   document.body.append(frame);
   await loaded;
-  const articleRuntime = new HtmlDocumentRuntime(frame, href);
+  const articleRuntime = new HtmlDocumentRuntime(frame, documentTarget);
   const surface = new HtmlReadingSurface(
     { document: documentTarget, mediaType: "text/html", url: href },
     articleRuntime,
