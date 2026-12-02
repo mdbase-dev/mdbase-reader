@@ -1,3 +1,4 @@
+import { PdfErrorCode } from "@embedpdf/models";
 import { SelectionPlugin } from "@embedpdf/plugin-selection";
 import {
   DocumentManagerPlugin,
@@ -30,6 +31,7 @@ export interface PdfViewerSurfaceProps {
   readonly className?: string;
   readonly onSurfaceReady: (surface: EmbedPdfSurface) => void;
   readonly onDocumentReady?: () => void;
+  readonly onPasswordRequired?: () => void;
   readonly onDocumentError?: (message: string) => void;
 }
 
@@ -39,6 +41,7 @@ export function PdfViewerSurface({
   onSurfaceReady,
   onDocumentReady,
   onDocumentError,
+  onPasswordRequired,
 }: PdfViewerSurfaceProps): React.JSX.Element {
   // Decided once per viewer: the config and the runtime must agree on the starting mode.
   const [pansByDefault] = useState(pdfPansByDefault);
@@ -95,6 +98,14 @@ export function PdfViewerSurface({
             );
           }
         };
+        const documentError = (code: number | undefined, message: string): void => {
+          if (code === PdfErrorCode.Password) {
+            // EmbedPDF owns the prompt and retries opening the existing document.
+            onPasswordRequired?.();
+          } else {
+            onDocumentError?.(message);
+          }
+        };
         const translations = registry.getPlugin<I18nPlugin>(I18nPlugin.id)?.provides();
         subscriptionsRef.current = [
           i18n.on("change", () => {
@@ -104,7 +115,7 @@ export function PdfViewerSurface({
           }),
           documents.onDocumentOpened(documentOpened),
           () => disposeAccessibleText?.(),
-          documents.onDocumentError(({ message }) => onDocumentError?.(message)),
+          documents.onDocumentError(({ code, message }) => documentError(code, message)),
           ...(pansByDefault && containerRef.current
             ? [
                 // Handle capture listeners must run before the long-press recognizer.
@@ -121,13 +132,21 @@ export function PdfViewerSurface({
         if (current?.status === "loaded") {
           documentOpened();
         } else if (current?.status === "error") {
-          onDocumentError?.(current.error ?? t`EmbedPDF could not open this PDF.`);
+          documentError(current.errorCode, current.error ?? t`EmbedPDF could not open this PDF.`);
         }
       } catch (reason) {
         onDocumentError?.(reason instanceof Error ? reason.message : String(reason));
       }
     },
-    [clearRuntime, document, onDocumentError, onDocumentReady, onSurfaceReady, pansByDefault],
+    [
+      clearRuntime,
+      document,
+      onDocumentError,
+      onDocumentReady,
+      onPasswordRequired,
+      onSurfaceReady,
+      pansByDefault,
+    ],
   );
 
   useEffect(() => () => clearViewer(), [clearViewer]);

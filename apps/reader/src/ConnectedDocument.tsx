@@ -215,6 +215,7 @@ function PdfStage({
           className="pdf-viewer"
           document={document}
           onDocumentError={failed}
+          onPasswordRequired={ready}
           onDocumentReady={ready}
           onSurfaceReady={onSurfaceChange}
         />
