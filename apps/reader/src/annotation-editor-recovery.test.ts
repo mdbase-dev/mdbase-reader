@@ -82,6 +82,29 @@ it("uses the SDK checkpoint during save and warns until the collection commits",
   lease.release();
   expect(local).not.toHaveBeenCalled();
 });
+it("finishes the comment save after a confirmed replica receipt without inline records", async () => {
+  const native = await editorFixture();
+  closes.push(native.close);
+  const client = native.app.client();
+  const awaitReceipt = vi.mocked(client.awaitReceipt).getMockImplementation()!;
+  const lookup = vi.mocked(client.awaitReceipt).mockImplementation(async (id, options) => {
+    const result = await awaitReceipt(id, options);
+    expect(result.state).toBe("confirmed");
+    const receipt = { ...result };
+    delete receipt.records;
+    return receipt;
+  });
+  const session = new AnnotationEditSession(native.app.mdbase, native.annotation);
+  sessions.push(session);
+  session.start();
+  await vi.waitFor(() => expect(session.getSnapshot().status).toBe("saved"));
+  session.edit("Revised comment");
+  await session.save();
+  expect(lookup).toHaveBeenCalled();
+  const saved = await client.get({ path: native.annotation.path! }, { include: { body: true } });
+  expect(saved.body).toBe("Revised comment");
+  expect(session.getSnapshot()).toMatchObject({ status: "saved", conflict: null });
+});
 it("warns before losing an unfinished new annotation, without checkpointing its comment", async () => {
   const buffer = new AnnotationCreationBuffer("new-creation-unload", annotation);
   buffer.start();
