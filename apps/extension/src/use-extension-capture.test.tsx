@@ -276,6 +276,14 @@ it("offers sign-in again from a refused sign-in, even while the first is still a
     await first;
   });
 });
+it("restores the last edit when the capture panel closes immediately after typing", async () => {
+  await mount();
+  await act(async () => controller.setDraft((draft) => ({ ...draft, note: "Last edit" })));
+  await act(async () => root.unmount());
+  await mount();
+  expect(controller.draft.note).toBe("Last edit");
+});
+
 it("retains a failed draft and releases the action lock for an explicit retry", async () => {
   await mount();
   mocks.save.mockRejectedValueOnce(new Error("offline"));

@@ -83,16 +83,11 @@ export function useStoredDraft(
     if (!page || loadedFor !== page) {
       return;
     }
-    const timer = setTimeout(
-      () =>
-        void saveDraft(tabId, page, {
-          draft,
-          selection,
-          ...(selectionPostId ? { selectionPostId } : {}),
-        }),
-      250,
-    );
-    return () => clearTimeout(timer);
+    void saveDraft(tabId, page, {
+      draft,
+      selection,
+      ...(selectionPostId ? { selectionPostId } : {}),
+    });
   }, [draft, loadedFor, page, selection, selectionPostId, tabId]);
 
   return { draft, setDraft, restored, loadedFor };
