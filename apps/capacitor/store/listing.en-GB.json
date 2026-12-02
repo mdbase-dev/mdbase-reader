@@ -1,0 +1,32 @@
+{
+  "play": {
+    "language": "en-GB",
+    "title": "mdbase Reader",
+    "shortDescription": "Read and annotate PDFs, EPUBs and web pages, kept as portable Markdown."
+  },
+  "description": [
+    "mdbase Reader turns an mdbase collection into a reading library for PDFs, EPUB books and saved web pages.",
+    "",
+    "Read, highlight and comment on your sources. Every source, note and highlight stays an ordinary Markdown record in your own collection, so other mdbase apps, a text editor or Obsidian can read it too.",
+    "",
+    "READ",
+    "• PDFs, EPUB books and saved web pages in one library",
+    "• Continue reading where you left off",
+    "• Find a source by title, author or tag",
+    "",
+    "ANNOTATE",
+    "• Highlight passages and add comments",
+    "• Each highlight is its own Markdown record, linked to its source",
+    "• Write a literature note beside each source and embed highlights in it",
+    "",
+    "ORGANISE AND CITE",
+    "• Library table and cards with filters and saved views",
+    "• Citation details for every source",
+    "• Share a collection with people you invite",
+    "",
+    "PORTABLE BY DESIGN",
+    "Reader keeps your library in an mdbase collection, either hosted for you or kept on your own computer and synced with mdbase Connect. Nothing is locked inside the app.",
+    "",
+    "Reader is prerelease software. Keep backups of important collections."
+  ]
+}

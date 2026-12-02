@@ -85,7 +85,7 @@ Not yet verified: a completed sign-in and an opened collection, a Private
 collection grant on Android, EPUB reading on a device, and anything on iOS
 beyond the CI simulator build.
 
-## Store release (not set up)
+## Store release (partly set up)
 
 The release pipeline should follow TaskNotes (`docs/ios-release.md`,
 `docs/android-release.md` and `docs/mobile-store-automation.md` there). It needs,
@@ -94,10 +94,17 @@ from the account holder:
 - **Apple:** an explicit App ID `dev.mdbase.reader`, an App Store Connect record,
   an App Store distribution provisioning profile for it, and the team's
   distribution certificate and App Store Connect API key as repository secrets.
-- **Google Play:** a Play Console app `dev.mdbase.reader` with Play App Signing,
-  a new upload keystore kept in a private backup, and the store listing, data
-  safety and app-access forms (reviewers need a sign-in with a sample
-  collection). `android/app/build.gradle` already signs release builds when
+- **Google Play:** the Play Console app "mdbase Reader" (`dev.mdbase.reader`,
+  default language en-GB) exists on the personal developer account, with its
+  store listing, category (Productivity), contact details, content rating and
+  the privacy, ads, government, financial, health and advertising-ID
+  declarations. Still open: sign-in details for reviewers (a sign-in with a
+  sample collection), then target audience and data safety (a draft mirroring
+  TaskNotes without device IDs is saved), the app-level trader status, Play App
+  Signing with a new upload keystore kept in a private backup, and a closed test
+  with at least 12 opted-in testers for 14 days before production access. The
+  listing text, graphics and screenshots are in `apps/capacitor/store/`;
+  `pnpm icons` renders the graphics. `android/app/build.gradle` already signs release builds when
   `ANDROID_KEYSTORE_PATH`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS` and
   `ANDROID_KEY_PASSWORD` are set, and takes `READER_ANDROID_VERSION_CODE` and
   `READER_ANDROID_VERSION_NAME`.
