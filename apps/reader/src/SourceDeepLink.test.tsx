@@ -4,14 +4,14 @@ import { sourceId, type Annotation, type SourceSummary } from "@mdbase-reader/co
 import { act } from "react";
 import { expect, it, vi } from "vitest";
 
-import { requestedAnnotation, requestedSourceId, SourceDeepLink } from "./SourceDeepLink.js";
+import { requestedAnnotation, requestedSource, SourceDeepLink } from "./SourceDeepLink.js";
 import { createRoot } from "./testing/i18n.js";
 
 it("only resolves the source parameter for the requested collection", () => {
   const url = "https://reader.example/?collection=c1&source=s1";
-  expect(requestedSourceId(url, "c1")).toBe("s1");
-  expect(requestedSourceId(url, "c2")).toBeNull();
-  expect(requestedSourceId("https://reader.example/?source=s1", "c1")).toBeNull();
+  expect(requestedSource(url, "c1")).toBe("s1");
+  expect(requestedSource(url, "c2")).toBeNull();
+  expect(requestedSource("https://reader.example/?source=s1", "c1")).toBeNull();
 });
 it("only resolves the annotation parameter alongside a source, for the requested collection", () => {
   const url = "https://reader.example/?collection=c1&source=s1&annotation=notes%2Fa.md";
@@ -21,56 +21,74 @@ it("only resolves the annotation parameter alongside a source, for the requested
     requestedAnnotation("https://reader.example/?collection=c1&annotation=a", "c1"),
   ).toBeNull();
 });
-it("waits for streamed sources, opens exactly once, and does not reopen after rerenders", async () => {
-  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
-  const host = document.createElement("div");
-  const root = createRoot(host);
-  const open = vi.fn();
-  const library = {
-    collectionName: "[test] Library",
-    connectionState: "connected" as const,
-    sources: [] as SourceSummary[],
-    sourceIndex: { complete: false, loaded: 0 },
-  };
-  try {
-    await act(async () => {
-      root.render(<SourceDeepLink id="s1" library={library} open={open} />);
-    });
-    expect(open).not.toHaveBeenCalled();
-    expect(host.textContent).toBe("");
-    library.sources.push({ id: sourceId("s1") } as SourceSummary);
-    await act(async () => {
-      root.render(<SourceDeepLink id="s1" library={{ ...library }} open={open} />);
-    });
-    await act(async () => {
-      root.render(<SourceDeepLink id="s1" library={{ ...library }} open={open} />);
-    });
-    expect(open).toHaveBeenCalledExactlyOnceWith("s1");
-    await act(async () => {
-      root.render(
-        <SourceDeepLink
-          id="missing"
-          library={{ ...library, sourceIndex: { complete: true, loaded: 1 } }}
-          open={open}
-        />,
-      );
-    });
-    expect(host.querySelector('[role="alert"]')?.textContent).toContain("not available");
-  } finally {
-    await act(async () => root.unmount());
-    vi.unstubAllGlobals();
-  }
-});
+it.each(["s1", "sources/Original title.md"])(
+  "opens the streamed source linked by %s exactly once",
+  async (source) => {
+    vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+    const host = document.createElement("div");
+    const root = createRoot(host);
+    const open = vi.fn();
+    const url = new URL("https://reader.example/?collection=c1");
+    url.searchParams.set("source", source);
+    const sourceRef = requestedSource(url.href, "c1");
+    const library = {
+      collectionName: "[test] Library",
+      connectionState: "connected" as const,
+      sources: [] as SourceSummary[],
+      sourceIndex: { complete: false, loaded: 0 },
+    };
+    try {
+      await act(async () => {
+        root.render(<SourceDeepLink sourceRef={sourceRef} library={library} open={open} />);
+      });
+      expect(open).not.toHaveBeenCalled();
+      expect(host.textContent).toBe("");
+      library.sources.push({
+        id: sourceId("s1"),
+        path: "sources/Original title.md",
+        title: "Revised title",
+      } as SourceSummary);
+      await act(async () => {
+        root.render(<SourceDeepLink sourceRef={sourceRef} library={{ ...library }} open={open} />);
+      });
+      await act(async () => {
+        root.render(<SourceDeepLink sourceRef={sourceRef} library={{ ...library }} open={open} />);
+      });
+      expect(open).toHaveBeenCalledExactlyOnceWith("s1");
+      await act(async () => {
+        root.render(
+          <SourceDeepLink
+            sourceRef="missing"
+            library={{ ...library, sourceIndex: { complete: true, loaded: 1 } }}
+            open={open}
+          />,
+        );
+      });
+      expect(host.querySelector('[role="alert"]')?.textContent).toContain("not available");
+    } finally {
+      await act(async () => root.unmount());
+      vi.unstubAllGlobals();
+    }
+  },
+);
 it("reveals the linked annotation once its source is active and its annotations have loaded", async () => {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   const host = document.createElement("div");
   const root = createRoot(host);
   const open = vi.fn();
   const openAnnotation = vi.fn();
+  const url =
+    "https://reader.example/?collection=c1&source=sources%2FOriginal+title.md&annotation=notes%2Fa.md";
   const library = {
     collectionName: "[test] Library",
     connectionState: "connected" as const,
-    sources: [{ id: sourceId("s1") } as SourceSummary],
+    sources: [
+      {
+        id: sourceId("s1"),
+        path: "sources/Original title.md",
+        title: "Revised title",
+      } as SourceSummary,
+    ],
     sourceIndex: { complete: true, loaded: 1 },
   };
   const annotation = { id: "a1", path: "notes/a.md", sourceId: "s1" } as unknown as Annotation;
@@ -78,8 +96,8 @@ it("reveals the linked annotation once its source is active and its annotations 
     act(async () => {
       root.render(
         <SourceDeepLink
-          id="s1"
-          annotation="notes/a.md"
+          sourceRef={requestedSource(url, "c1")}
+          annotation={requestedAnnotation(url, "c1")}
           library={library}
           open={open}
           openAnnotation={openAnnotation}

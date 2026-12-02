@@ -6,7 +6,7 @@ import type { ReaderLibrarySnapshot } from "./workspace-model.js";
 import type { Annotation, SourceId } from "@mdbase-reader/core";
 
 /** Never resolve a source link against a different selected collection. */
-export function requestedSourceId(url: string, collection: string): string | null {
+export function requestedSource(url: string, collection: string): string | null {
   const params = new URL(url).searchParams;
   return params.get("collection") === collection ? params.get("source") : null;
 }
@@ -49,7 +49,7 @@ function useAnnotationReveal(
 }
 
 export function SourceDeepLink({
-  id,
+  sourceRef,
   annotation = null,
   library,
   open,
@@ -57,7 +57,7 @@ export function SourceDeepLink({
   annotations = { status: "idle" },
   openAnnotation,
 }: {
-  readonly id: string | null;
+  readonly sourceRef: string | null;
   /** An annotation of the linked source to reveal once it is open (its record path or id). */
   readonly annotation?: string | null;
   readonly library: ReaderLibrarySnapshot;
@@ -68,7 +68,7 @@ export function SourceDeepLink({
   readonly openAnnotation?: (annotation: Annotation) => void;
 }): React.JSX.Element | null {
   const opened = useRef<string | null>(null);
-  const source = library.sources.find((item) => item.id === id);
+  const source = library.sources.find((item) => item.id === sourceRef || item.path === sourceRef);
   useEffect(() => {
     if (source && opened.current !== source.id) {
       opened.current = source.id;
@@ -82,7 +82,7 @@ export function SourceDeepLink({
     annotations,
     openAnnotation,
   );
-  if (id && !source && library.sourceIndex?.complete !== false) {
+  if (sourceRef && !source && library.sourceIndex?.complete !== false) {
     return (
       <p role="alert">
         <Trans>

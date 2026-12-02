@@ -52,7 +52,7 @@ import {
   type MdbaseLibraryView,
 } from "./mdbase-library-views.js";
 import { ReaderApp } from "./ReaderApp.js";
-import { requestedAnnotation, requestedSourceId } from "./SourceDeepLink.js";
+import { requestedAnnotation, requestedSource } from "./SourceDeepLink.js";
 
 import type { ReaderLibrarySnapshot, ReaderWorkspaceGateway } from "./workspace-model.js";
 import type { ReadingSurface, SurfaceDocument } from "@mdbase-reader/reading-surface";
@@ -823,7 +823,7 @@ export function PreviewReader(): JSX.Element {
       </aside>
       <ReaderApp
         gateway={gateway}
-        initialSourceId={requestedSourceId(location.href, collection)}
+        initialSource={requestedSource(location.href, collection)}
         initialAnnotation={requestedAnnotation(location.href, collection)}
         renderDocument={(source, onSurfaceChange) => (
           <PreviewDocument source={source} onSurfaceChange={onSurfaceChange} />

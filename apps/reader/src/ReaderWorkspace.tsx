@@ -5,7 +5,7 @@ import { ConnectWorkspaceGateway } from "./connect-workspace.js";
 import { ConnectedDocument } from "./ConnectedDocument.js";
 import { readerPlatform } from "./reader-platform.js";
 import { ReaderBoot } from "./ReaderBoot.js";
-import { requestedAnnotation, requestedSourceId } from "./SourceDeepLink.js";
+import { requestedAnnotation, requestedSource } from "./SourceDeepLink.js";
 
 import type { ReaderApp as ReaderAppComponent } from "./ReaderApp.js";
 import type { ReaderConnectedCollection } from "@mdbase-reader/connect";
@@ -48,7 +48,7 @@ export function ReaderWorkspace({
       <ReaderApp
         key={opened.collectionId}
         gateway={gateway}
-        initialSourceId={requestedSourceId(location.href, opened.collectionId)}
+        initialSource={requestedSource(location.href, opened.collectionId)}
         initialAnnotation={requestedAnnotation(location.href, opened.collectionId)}
         saveFile={(name, blob) => readerPlatform().saveFile(name, blob)}
         pickSourceFile={() =>
