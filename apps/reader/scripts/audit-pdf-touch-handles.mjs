@@ -18,6 +18,10 @@ try {
     hasTouch: true,
     deviceScaleFactor: 1,
   });
+  const cdnRequests = [];
+  context.on("request", (request) => {
+    if (new URL(request.url()).hostname === "cdn.jsdelivr.net") cdnRequests.push(request.url());
+  });
   const page = await context.newPage();
   page.on("pageerror", (error) => errors.push(error.message));
   await page.goto(`${origin}/test-fixtures/pdf-touch-handles.html`);
@@ -288,6 +292,7 @@ try {
   await expect(desktop.locator("[data-reader-pdf-handle]")).toHaveCount(0);
   await desktopContext.close();
 
+  assert.deepEqual(cdnRequests, [], "Opening a PDF must not request assets from jsDelivr");
   assert.deepEqual(errors, []);
   console.log(JSON.stringify({ result: "passed", directory, errors }));
 } catch (error) {

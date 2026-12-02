@@ -42,6 +42,8 @@ export function createReaderPdfViewerConfig(
     ui: {
       schema: readerPdfUiSchema,
     },
+    // Reader hides the stamp tool. EmbedPDF otherwise downloads its example stamp library on open.
+    stamp: { manifests: [] },
     annotations: {
       autoCommit: false,
       // Reader annotations carry the PDF `locked` flags themselves. Keeping the document-level
