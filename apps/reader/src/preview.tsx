@@ -802,6 +802,7 @@ function PreviewAnthologyDocument({
           className="pdf-viewer"
           document={document}
           onSurfaceReady={onSurfaceChange}
+          onPasswordRequired={ready}
           onDocumentReady={ready}
           onDocumentError={failed}
         />

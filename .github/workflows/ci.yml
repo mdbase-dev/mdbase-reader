@@ -57,6 +57,8 @@ jobs:
         run: pnpm --filter @mdbase-reader/app exec playwright install --with-deps chromium
       - name: Verify extension shared-session writes across separate bundles
         run: pnpm --filter @mdbase-reader/extension test:browser
+      - name: Verify password-protected PDF opening
+        run: pnpm --filter @mdbase-reader/app exec playwright test scripts/pdf-password.spec.mjs --workers=1
       - name: Verify PDF gestures and mobile highlight persistence
         run: pnpm --filter @mdbase-reader/app test:pdf-touch
       - name: Verify library keyboard navigation and restored article highlights
