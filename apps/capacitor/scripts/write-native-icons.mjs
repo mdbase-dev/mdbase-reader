@@ -70,25 +70,52 @@ const images = {
   ],
 };
 
+// Google Play listing graphics: the 512 px store icon and the 1024×500 feature
+// graphic, which shows the mark and the app name on Reader's reading canvas.
+const featureGraphic = [
+  `<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="500" viewBox="0 0 1024 500">`,
+  `<rect width="1024" height="500" fill="${canvas}"/>`,
+  // The mark's 14-unit grid starts at (1, 1): 13 px units put it at (137, 159).
+  `<g transform="translate(124 146) scale(13)">`,
+  ...barRects.map((b) => rect(b, bars)),
+  rect(lineRect, line),
+  "</g>",
+  `<text x="367" y="276" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-size="76" font-weight="600" fill="${line}">mdbase Reader</text>`,
+  "</svg>",
+  "",
+].join("\n");
+const storeImages = {
+  "play-icon.png": [512, 512, images["icon-only.png"][1]],
+  "play-feature-graphic.png": [1024, 500, featureGraphic],
+};
+
 const root = resolve(import.meta.dirname, "..");
 const output = resolve(root, "assets");
+const storeOutput = resolve(root, "store");
 await mkdir(output, { recursive: true });
+await mkdir(storeOutput, { recursive: true });
 const work = await mkdtemp(join(root, ".icons-"));
+const render = async (name, width, height, source, directory) => {
+  const path = join(work, `${name}.svg`);
+  await writeFile(path, source);
+  execFileSync("rsvg-convert", [
+    "--width",
+    `${width}`,
+    "--height",
+    `${height}`,
+    "--output",
+    resolve(directory, name),
+    path,
+  ]);
+};
 try {
   for (const [name, [size, source]] of Object.entries(images)) {
-    const path = join(work, `${name}.svg`);
-    await writeFile(path, source);
-    execFileSync("rsvg-convert", [
-      "--width",
-      `${size}`,
-      "--height",
-      `${size}`,
-      "--output",
-      resolve(output, name),
-      path,
-    ]);
+    await render(name, size, size, source, output);
+  }
+  for (const [name, [width, height, source]] of Object.entries(storeImages)) {
+    await render(name, width, height, source, storeOutput);
   }
 } finally {
   await rm(work, { recursive: true, force: true });
 }
-console.log(`Wrote native icon sources to ${output}`);
+console.log(`Wrote native icon sources to ${output} and Play graphics to ${storeOutput}`);
