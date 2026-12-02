@@ -15,6 +15,17 @@ export const isFetchableAsset = (path) =>
   !["_routes.json", "_headers", "_redirects"].includes(path.split("/").at(-1)) &&
   path !== "_worker.js" &&
   !path.startsWith("_worker.js/");
+const ROUTE_REFUSALS = new Set([
+  "missing route expected bytes",
+  "publication-timeout",
+  "policy route/status/redirect",
+  "source response header policy",
+  "policy missing body",
+  "policy nonbyte body",
+  "policy body limit",
+  "policy route bytes",
+  "policy timeout",
+]);
 async function probe(transport, url, status, expected, remaining) {
   if (remaining <= 0) throw Error("publication-timeout");
   const controller = new AbortController();
@@ -89,7 +100,13 @@ export async function probeRoute(
   status,
   expected,
   left,
-  { attempts = 3, delayMs = 3000, wait = (ms) => new Promise((done) => setTimeout(done, ms)) } = {},
+  // A fresh Pages deployment can take tens of seconds to serve its Function
+  // routes. Ten attempts 3 s apart stay well inside the publication budget.
+  {
+    attempts = 10,
+    delayMs = 3000,
+    wait = (ms) => new Promise((done) => setTimeout(done, ms)),
+  } = {},
 ) {
   for (let attempt = 1; ; attempt++) {
     try {
@@ -159,17 +176,21 @@ export async function verifyServedAssets({ origin, inventory, publication, ...op
     ...unhandled.map((a) => ({ ...a, reason: "unknown-or-unverified-control" })),
   );
   if (policy && metadata && !policyFailures.length) {
+    let probing = null;
     try {
       const root = inventory.find((a) => a.path === "index.html"),
         notFound = inventory.find((a) => a.path === "404.html");
       if (!root || !notFound) throw Error("missing route expected bytes");
       const transport = options.fetch ?? fetch;
       const retry = options.routeRetry ?? {};
-      for (const path of policy.clientRoutes)
+      for (const path of policy.clientRoutes) {
+        probing = path;
         behavior.push(await probeRoute(transport, origin + path, 200, root, left, retry));
+      }
       const denied = Buffer.from(
         JSON.stringify({ code: "method_not_allowed", message: "Use POST to capture a page." }),
       );
+      probing = "/api/capture";
       behavior.push(
         await probeRoute(
           transport,
@@ -180,10 +201,18 @@ export async function verifyServedAssets({ origin, inventory, publication, ...op
           retry,
         ),
       );
-      for (const path of ["/api/native-publisher-not-found", "/native-publisher-not-found"])
+      for (const path of ["/api/native-publisher-not-found", "/native-publisher-not-found"]) {
+        probing = path;
         behavior.push(await probeRoute(transport, origin + path, 404, notFound, left, retry));
-    } catch {
-      policyFailures.push({ reason: "bounded-source-route-behavior-refused" });
+      }
+    } catch (error) {
+      // Name the refused probe with only the verifier's own fixed reasons.
+      const detail = ROUTE_REFUSALS.has(error?.message) ? error.message : "transport";
+      policyFailures.push({
+        reason: "bounded-source-route-behavior-refused",
+        route: probing,
+        detail,
+      });
     }
   }
   // .nojekyll is in result.verified via actual byte GET, never covered/omitted.
