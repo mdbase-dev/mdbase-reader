@@ -45,7 +45,7 @@ export function HtmlViewerSurface({
         }
         surface = new HtmlReadingSurface(
           document,
-          new HtmlDocumentRuntime(frame, document.document.file),
+          new HtmlDocumentRuntime(frame, document.document),
         );
         onSurfaceReady(surface);
         onDocumentReady?.();

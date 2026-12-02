@@ -20,17 +20,18 @@ function fixture(): { surface: HtmlReadingSurface; doc: Document } {
   const doc = frame.contentDocument!;
   doc.body.innerHTML =
     '<p id="before">Preface</p><section id="chapter">AB<p id="middle">CD</p><p id="last">EF</p></section><h2 id="next">Next</h2><p id="after">After</p><p class="repeat">AB</p><p class="repeat">AB</p>';
+  const opened = {
+    fileId: fileId("html"),
+    file: href,
+    revision: fileRevision(`sha256:${"a".repeat(64)}`),
+  };
   const surface = new HtmlReadingSurface(
     {
-      document: {
-        fileId: fileId("html"),
-        file: href,
-        revision: fileRevision(`sha256:${"a".repeat(64)}`),
-      },
+      document: opened,
       mediaType: "text/html",
       url: "https://reader.test/book.html",
     },
-    new HtmlDocumentRuntime(frame, href),
+    new HtmlDocumentRuntime(frame, opened),
   );
   surfaces.push(surface);
   return { surface, doc };

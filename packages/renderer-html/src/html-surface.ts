@@ -2,7 +2,7 @@ import { sameDocument } from "@mdbase-reader/core";
 import { createEventEmitter } from "@mdbase-reader/reading-surface";
 
 import type { HtmlDocumentRuntime } from "./html-runtime.js";
-import type { Annotation, AnnotationId, DocumentRange } from "@mdbase-reader/core";
+import type { AnnotationId, DocumentRange } from "@mdbase-reader/core";
 import type {
   ReaderLocator,
   ReadingMotion,
@@ -54,12 +54,14 @@ export class HtmlReadingSurface implements ReadingSurface {
       decorations: {
         nearestAnnotation: () => runtime.nearestAnnotation(),
         setAnnotations: (annotations) => {
-          runtime.setAnnotations(this.forThisDocument(annotations));
+          runtime.setAnnotations(
+            annotations.filter((item) => sameDocument(item.document, document.document)),
+          );
           return Promise.resolve();
         },
         setActiveAnnotation: (annotation) => {
           runtime.setActiveAnnotation(
-            annotation && this.forThisDocument([annotation])[0] ? annotation : null,
+            annotation && sameDocument(annotation.document, document.document) ? annotation : null,
           );
           return Promise.resolve();
         },
@@ -117,13 +119,5 @@ export class HtmlReadingSurface implements ReadingSurface {
       this.#destroyed = true;
     }
     return Promise.resolve();
-  }
-
-  private forThisDocument(annotations: readonly Annotation[]): readonly Annotation[] {
-    return annotations.filter(
-      ({ document }) =>
-        sameDocument(document, this.document.document) &&
-        document?.revision === this.document.document.revision,
-    );
   }
 }

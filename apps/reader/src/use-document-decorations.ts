@@ -2,6 +2,7 @@ import { t } from "@lingui/core/macro";
 import { sameDocument } from "@mdbase-reader/core";
 import { useEffect, useState } from "react";
 
+import { needsHtmlQuotation } from "./annotation-document-compatibility.js";
 import { readerErrorMessage } from "./errors.js";
 
 import type { AsyncResource } from "./use-reader-workspace.js";
@@ -26,9 +27,10 @@ export function useDocumentDecorations(
     }
     let active = true;
     const compatible = annotations.value.filter(
-      ({ document }) =>
-        sameDocument(document, surface.document.document) &&
-        document?.revision === surface.document.document.revision,
+      (annotation) =>
+        sameDocument(annotation.document, surface.document.document) &&
+        (annotation.document?.revision === surface.document.document.revision ||
+          needsHtmlQuotation(annotation, surface)),
     );
     const activeAnnotation = compatible.find(({ id }) => id === activeAnnotationId) ?? null;
     void capability

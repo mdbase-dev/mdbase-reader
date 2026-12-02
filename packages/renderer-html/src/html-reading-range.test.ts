@@ -236,14 +236,15 @@ it("exposes resolution through the surface and navigates freely to absolute frag
   const scrollTo = vi.fn();
   Object.defineProperty(frame.contentWindow!, "scrollTo", { value: scrollTo, configurable: true });
   layout(doc.getElementById("chapter")!, 224, 624);
-  const runtime = new HtmlDocumentRuntime(frame, href);
+  const opened = {
+    fileId: fileId("html-range"),
+    file: href,
+    revision: fileRevision(`sha256:${"a".repeat(64)}`),
+  };
+  const runtime = new HtmlDocumentRuntime(frame, opened);
   const surface = new HtmlReadingSurface(
     {
-      document: {
-        fileId: fileId("html-range"),
-        file: href,
-        revision: fileRevision(`sha256:${"a".repeat(64)}`),
-      },
+      document: opened,
       mediaType: "text/html",
       url: "https://example.test/essay.html",
     },

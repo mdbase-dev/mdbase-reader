@@ -68,7 +68,7 @@ describe("annotation document compatibility", () => {
     expect(
       annotationMatchesSurface(
         { ...annotation, target: { quote: { exact: "Selected text" }, html: { css: "p" } } },
-        surface,
+        { ...surface, kind: "html" },
       ),
     ).toBe(true);
   });

@@ -65,27 +65,27 @@ export class HtmlTargetLocator {
     });
   }
 
-  locate(target: AnnotationTarget): Range | null {
+  locate(target: AnnotationTarget, revised = false): Range | null {
     // MutationObserver callbacks run later; synchronous edits must invalidate too.
     if (this.#observer.takeRecords().length) {
       this.#invalidate();
     }
-    if (!target.quote) {
+    if (!target.quote || (revised && !target.html)) {
       return null;
     }
-    const root = selectorRoot(this.document, target.html?.css);
-    const key = JSON.stringify([target.html?.css, target.quote]);
+    const css = target.html?.css;
+    const root = revised ? revisedQuoteRoot(this.document, css) : selectorRoot(this.document, css);
+    if (!root) {
+      return null;
+    }
+    const key = JSON.stringify([revised, css, target.quote]);
     const cached = this.#ranges.get(key);
     if (cached?.root === root) {
       return cached.range;
     }
-    let locate = this.#indexes.get(root);
-    if (!locate) {
-      locate = createTextQuoteLocator(root);
-      this.#indexes.set(root, locate);
-    }
-    const range =
-      locate(target.quote) ?? shiftedPassage(root, target.html?.css, target.quote.exact);
+    const range = revised
+      ? uniquePassage(root, target.quote.exact)
+      : (this.#textLocator(root)(target.quote) ?? shiftedPassage(root, css, target.quote.exact));
     this.#ranges.set(key, { root, range });
     if (this.#ranges.size > 2_000) {
       const oldest = this.#ranges.keys().next().value;
@@ -99,6 +99,15 @@ export class HtmlTargetLocator {
   destroy(): void {
     this.#observer.disconnect();
     this.#invalidate();
+  }
+
+  #textLocator(root: Element): ReturnType<typeof createTextQuoteLocator> {
+    let locate = this.#indexes.get(root);
+    if (!locate) {
+      locate = createTextQuoteLocator(root);
+      this.#indexes.set(root, locate);
+    }
+    return locate;
   }
 
   #invalidate(): void {
@@ -185,8 +194,20 @@ function shiftedPassage(root: Element, css: string | undefined, exact: string): 
     return null;
   }
   const scope = root.closest("[data-post-id]") ?? body;
+  return uniquePassage(scope, exact);
+}
+
+function uniquePassage(scope: Element, exact: string): Range | null {
   const range = locateSearchQuote(scope, { exact });
   return range?.toString() === exact ? range : null;
+}
+
+function revisedQuoteRoot(document: Document, css: string | undefined): Element | null {
+  // Only an explicit captured-post boundary survives a revision. A positional
+  // selector may now point at a duplicate, so it cannot narrow the search.
+  return css?.includes("[data-post-id")
+    ? selectorRoot(document, css).closest("[data-post-id]")
+    : document.body;
 }
 
 function selectorRoot(document: Document, css: string | undefined): Element {

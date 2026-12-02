@@ -252,7 +252,10 @@ try {
           target: { quote: { exact: `Passage [${i * 5}]` } },
         }));
         await median(`anchor and lay out ${count}`, () => {
-          const runtime = new HtmlDocumentRuntime(frame, "article.html");
+          const runtime = new HtmlDocumentRuntime(frame, {
+            file: "article.html",
+            revision: "sha256:abcdef",
+          });
           try {
             runtime.setAnnotations(records);
             if (frame.contentWindow.CSS.highlights.get("reader-annotation-yellow")?.size !== count)

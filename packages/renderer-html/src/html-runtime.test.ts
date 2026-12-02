@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import { annotationId } from "@mdbase-reader/core";
+import { annotationId, fileRevision } from "@mdbase-reader/core";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { prepareHtmlDocument } from "./html-document.js";
@@ -20,7 +20,13 @@ function runtime(): { runtime: HtmlDocumentRuntime; document: Document } {
     throw new Error("No frame document.");
   }
   frameDocument.body.innerHTML = new DOMParser().parseFromString(page, "text/html").body.innerHTML;
-  return { runtime: new HtmlDocumentRuntime(frame, "essay.html"), document: frameDocument };
+  return {
+    runtime: new HtmlDocumentRuntime(frame, {
+      file: "essay.html",
+      revision: fileRevision("sha256:abcdef"),
+    }),
+    document: frameDocument,
+  };
 }
 
 const highlight = (exact: string): Annotation =>

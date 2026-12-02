@@ -1,4 +1,5 @@
 // Dev-only entry point. All API traffic is intercepted by scripts/audit-reader.mjs.
+import { fileRevision } from "@mdbase-reader/core";
 import { ReaderI18nProvider } from "@mdbase-reader/i18n/react";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
@@ -181,11 +182,12 @@ const repository: DocumentRepository = {
     if (!response.ok) {
       throw new Error("[test] Document unavailable");
     }
+    const revision = response.headers.get("X-File-Revision");
     const blob = await response.blob();
     const url = URL.createObjectURL(blob);
     return {
       fileId: target.fileId,
-      revision: target.revision,
+      revision: revision ? fileRevision(revision) : target.revision,
       url,
       mediaType: blob.type,
       close: () => {

@@ -43,7 +43,7 @@ it("defaults a book-session HTML selection to its verified part, falling back wi
       mediaType: "text/html",
       url: "https://reader.test/book.html",
     },
-    new HtmlDocumentRuntime(frame, entry.file),
+    new HtmlDocumentRuntime(frame, entry),
   );
   const contains = vi.spyOn(surface.capabilities.annotationRange!, "contains");
   const root = createRoot(host);
