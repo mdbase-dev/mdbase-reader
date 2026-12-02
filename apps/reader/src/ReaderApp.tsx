@@ -45,7 +45,8 @@ import type { ReadingSurface } from "@mdbase-reader/reading-surface";
 
 export interface ReaderAppProps {
   readonly gateway: ReaderWorkspaceGateway;
-  readonly initialSourceId?: string | null;
+  /** The linked source record path (Writer) or frontmatter ID (Reader). */
+  readonly initialSource?: string | null;
   /** An annotation of the initial source to reveal (its record path or id). */
   readonly initialAnnotation?: string | null;
   readonly renderDocument?: SourceDocumentRenderer;
@@ -55,13 +56,17 @@ export interface ReaderAppProps {
 
 export function ReaderApp({
   gateway,
-  initialSourceId = null,
+  initialSource = null,
   initialAnnotation = null,
   renderDocument,
   pickSourceFile,
   saveFile,
 }: ReaderAppProps): JSX.Element {
-  const workspace = useReaderWorkspace(gateway, initialSourceId ? sourceId(initialSourceId) : null);
+  // A record path resolves to its ID as the library streams in. ID links can start loading now.
+  const workspace = useReaderWorkspace(
+    gateway,
+    initialSource && !initialSource.toLowerCase().endsWith(".md") ? sourceId(initialSource) : null,
+  );
   if (workspace.library.status === "error") {
     // The load failure is usually Connect's own wording; it waits behind Details.
     const { message } = workspace.library;
@@ -84,7 +89,7 @@ export function ReaderApp({
   return (
     <OpenedReaderApp
       gateway={gateway}
-      initialSourceId={initialSourceId}
+      initialSource={initialSource}
       initialAnnotation={initialAnnotation}
       workspace={workspace}
       library={workspace.library.value}
@@ -98,7 +103,7 @@ export function ReaderApp({
 // Workspace composition preserves the existing focused sessions and controller ownership.
 function OpenedReaderApp({
   gateway,
-  initialSourceId = null,
+  initialSource = null,
   initialAnnotation = null,
   workspace,
   library,
@@ -131,7 +136,7 @@ function OpenedReaderApp({
   const libraryViews = useMdbaseLibraryViews(
     gateway,
     library.sourceIndex?.complete !== false ||
-      (!initialSourceId && !sourceWorkspace.activeSourceId) ||
+      (!initialSource && !sourceWorkspace.activeSourceId) ||
       workspace.sourceRecord.status === "ready",
   );
   const surface =
@@ -228,7 +233,7 @@ function OpenedReaderApp({
         }}
       >
         <SourceDeepLink
-          id={initialSourceId}
+          sourceRef={initialSource}
           annotation={initialAnnotation}
           library={library}
           open={sourceWorkspace.open}
