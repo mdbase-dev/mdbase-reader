@@ -54,9 +54,7 @@ export default defineConfig(async ({ mode }): Promise<UserConfig> => {
           });
         },
       },
-      ...(mode === "bundle-report" || process.env["READER_BUNDLE_REPORT"] === "1"
-        ? [bundleReport()]
-        : []),
+      bundleReport(mode === "bundle-report" || process.env["READER_BUNDLE_REPORT"] === "1"),
       offlineShellPlugin(),
     ],
     resolve: {
