@@ -3,7 +3,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 
 import { markPwaInstallEligible } from "./pwa-install.js";
 import { useReaderMdbase } from "./reader-collections.js";
-import { useSdkConnectionState } from "./sdk-connection-state.js";
+import { sdkOffline, useSdkSnapshot } from "./sdk-connection-state.js";
 import { useSourceImport, type SourceImportFlow } from "./use-source-import.js";
 import { useWebCapture, type WebCaptureFlow } from "./use-web-capture.js";
 
@@ -63,16 +63,23 @@ export function useSourceAddition(
   const [dropError, setDropError] = useState<string | null>(null);
   const clearFileError = fileImport.clearError;
   const clearWebError = webCapture.clearError;
-  const connection = useSdkConnectionState(
-    useReaderMdbase(),
-    workspace.library.status === "ready" ? workspace.library.value.connectionState : null,
-  );
+  const snapshot = useSdkSnapshot(useReaderMdbase());
+  const library = workspace.library;
+  // A write warning can take precedence over the offline notice. Import retries
+  // follow transport recovery even when that warning is still visible.
+  const connection = snapshot?.sync
+    ? sdkOffline(snapshot) || snapshot.sync.connection === "reconnecting"
+      ? "offline"
+      : "connected"
+    : library.status === "ready"
+      ? library.value.connectionState
+      : null;
   const previousConnection = useRef(connection);
   useEffect(() => {
     if (
       previousConnection.current === "offline" &&
-      connection !== "offline" &&
-      connection !== null
+      connection !== null &&
+      connection !== "offline"
     ) {
       clearFileError();
       clearWebError();

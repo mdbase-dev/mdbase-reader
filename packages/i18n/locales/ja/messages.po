@@ -1471,7 +1471,6 @@ msgstr "別の場所で変更されました"
 msgid "Changes awaiting confirmation"
 msgstr "確認待ちの変更"
 
-#: apps/reader/src/ReaderHeader.tsx
 #: apps/reader/src/ReaderSaveStatus.tsx
 msgid "Changes need attention"
 msgstr "確認が必要な変更があります"
@@ -2211,7 +2210,7 @@ msgstr "mdbase{target}に接続"
 msgid "Connect to the internet and try again to load this reading tool."
 msgstr "インターネットに接続して、この閲覧ツールの読み込みを再試行してください。"
 
-#: apps/reader/src/ReaderHeader.tsx
+#: apps/reader/src/sdk-connection-state.ts
 msgid "Connected"
 msgstr "接続済み"
 
@@ -5382,10 +5381,6 @@ msgstr "／"
 msgid "Offered colours, in order"
 msgstr "選択可能な色（表示順）"
 
-#: apps/reader/src/ReaderHeader.tsx
-msgid "Offline"
-msgstr "オフライン"
-
 #: apps/extension/src/WelcomeApp.tsx
 msgid "On any page, press the toolbar button or <0>{open}</0>."
 msgstr "どのページでもツールバーボタンまたは<0>{open}</0>を押してください。"
@@ -7203,11 +7198,6 @@ msgstr "ローカルに保存済み"
 msgid "Saved mdbase views are unavailable for this collection."
 msgstr "このコレクションでは保存済みのmdbaseビューを利用できません。"
 
-#: apps/extension/src/NotePanel.tsx
-#: apps/reader/src/ReaderHeader.tsx
-msgid "Saved on this device; waiting for sync"
-msgstr "このデバイスに保存済みです。同期を待っています。"
-
 #: apps/reader/src/annotation-composer-request.ts
 msgid "Saved position"
 msgstr "保存済みの位置"
@@ -8012,7 +8002,7 @@ msgstr "コレクションメニューからコレクションの切り替え、
 msgid "Switch collections?"
 msgstr "コレクションを切り替えますか？"
 
-#: apps/reader/src/ReaderHeader.tsx
+#: apps/reader/src/sdk-connection-state.ts
 msgid "Syncing…"
 msgstr "同期中…"
 

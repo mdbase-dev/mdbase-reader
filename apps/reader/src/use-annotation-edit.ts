@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 
 import { confirmAnnotationDiscard } from "./annotation-draft-actions.js";
 import { requestConfirmation } from "./confirmation.js";
+import { isEditStored } from "./record-edit-status.js";
 import { useAnnotationDeletion } from "./use-annotation-deletion.js";
 import { useAnnotationSession } from "./use-annotation-session.js";
 
@@ -70,7 +71,7 @@ export function useAnnotationEdit(props: AnnotationEditProps): AnnotationEditCon
       return;
     }
     if (
-      session.getSnapshot().status !== "saved" &&
+      !isEditStored(session.getSnapshot().status) &&
       !(await requestConfirmation({
         title: translate({ message: "Close with unsaved changes?" }),
         message: translate({
@@ -90,7 +91,7 @@ export function useAnnotationEdit(props: AnnotationEditProps): AnnotationEditCon
       return;
     }
     // Saving an already-saved annotation writes nothing, so the mark stays still.
-    const wrote = session.getSnapshot().status !== "saved";
+    const wrote = !isEditStored(session.getSnapshot().status);
     void session.save().then(() => {
       const after = session.getSnapshot();
       if (wrote && after.status === "saved") {
@@ -98,7 +99,7 @@ export function useAnnotationEdit(props: AnnotationEditProps): AnnotationEditCon
       } else if (wrote && (after.status === "error" || after.conflict)) {
         signalMdbaseMark("error");
       }
-      if (after.status === "saved" && deletion.isMounted()) {
+      if (isEditStored(after.status) && deletion.isMounted()) {
         onCancel();
       }
     });

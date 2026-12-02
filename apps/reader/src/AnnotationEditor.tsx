@@ -1,5 +1,6 @@
 import { t as translate } from "@lingui/core/macro";
 import { Trans, useLingui } from "@lingui/react/macro";
+import { connectionNoticeLabels } from "@mdbase-dev/ui/connection-notice";
 import { ReaderButton } from "@mdbase-reader/ui";
 import { useState } from "react";
 
@@ -133,7 +134,7 @@ function AnnotationEditorActions({
       <ReaderButton disabled={!edit.canSave} onClick={edit.save}>
         {slowSave
           ? t({ message: "Saving…", context: "AnnotationEditor interface" })
-          : failed
+          : failed || status === "outcome_unknown"
             ? t({ message: "Retry save", context: "AnnotationEditor interface" })
             : t({ message: "Done", context: "AnnotationEditor interface" })}
       </ReaderButton>
@@ -222,9 +223,11 @@ function AnnotationFieldsEditor({
   );
 }
 
-function AnnotationSaveState({ status }: { readonly status: string }): JSX.Element {
+export function AnnotationSaveState({ status }: { readonly status: string }): JSX.Element {
   const { t } = useLingui();
   const saveStateLabels: Readonly<Record<string, string>> = {
+    outcome_unknown: connectionNoticeLabels.outcome_unknown,
+    saved_on_device: connectionNoticeLabels.saved_on_device,
     failed: t`Not saved`,
     saved: t({ message: "Saved", context: "Reader save status" }),
     saving: t`Saving…`,

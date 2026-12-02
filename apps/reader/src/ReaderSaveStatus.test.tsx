@@ -188,6 +188,35 @@ it("keeps offline writes calm and follows the SDK's pending age after reconnect"
   );
 });
 
+it("keeps an unknown write distinct from a refused write in the ledger details", () => {
+  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+  const host = document.createElement("div");
+  document.body.append(host);
+  const snapshot = {
+    sync: {
+      writes: {
+        pending: [],
+        rejected: [
+          {
+            mutationId: "unconfirmed",
+            records: [],
+            createdAt: Date.now(),
+            problem: { code: "outcome_unknown" },
+          },
+        ],
+      },
+    },
+  };
+  const mdbase = {
+    subscribe: () => () => undefined,
+    getSnapshot: () => snapshot,
+  } as unknown as Mdbase;
+  root = createRoot(host);
+  act(() => root.render(<ReaderSaveStatus mdbase={mdbase} online={true} />));
+  expect(host.textContent).toContain("Can't confirm this change was saved yet. Keep your copy.");
+  expect(host.textContent).not.toContain("The collection refused");
+});
+
 it.each([
   [0, 1, "The collection refused these changes."],
   [1, 1, "The collection refused some changes. Other changes are still pending on this device."],

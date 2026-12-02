@@ -14,7 +14,7 @@ import {
 } from "./highlight-colors.js";
 import { HighlightColorSettings } from "./HighlightColorSettings.js";
 import { ReaderCollectionSwitcher, useReaderMdbase } from "./reader-collections.js";
-import { connectionLabels, type ReaderConnectionState } from "./ReaderHeader.js";
+import { connectionLabel, type ReaderConnectionState } from "./sdk-connection-state.js";
 
 import type { ReaderWorkspaceGateway } from "./workspace-model.js";
 import type { ReaderSettingsStore } from "@mdbase-reader/connect";
@@ -212,7 +212,7 @@ function Connection({
           {state === null ? (
             <Trans>No collection connected · interface preview</Trans>
           ) : (
-            connectionLabels[state]
+            connectionLabel(state)
           )}
         </dd>
       </dl>
