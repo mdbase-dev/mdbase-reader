@@ -2,6 +2,7 @@
 import { act, useState } from "react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
+import { PdfViewerSurface } from "./document-renderers.js";
 import { StatusPicker } from "./LibraryCells.js";
 import { LibraryWorkspace } from "./LibraryWorkspace.js";
 import { defaultLibraryView, type MdbaseLibraryView } from "./mdbase-library-views.js";
@@ -168,6 +169,32 @@ it("clears the view failure after a successful reread", async () => {
   expect(execute).toHaveBeenCalledTimes(2);
   expect(host.querySelector(".library-view-problem")).toBeNull();
   expect(host.querySelector("[data-table]")?.textContent).toContain("Recovered");
+});
+
+it("warms the PDF code on idle and cancels a pending warmup when leaving Sources", async () => {
+  const callbacks = new Map<number, () => void>();
+  let next = 0;
+  vi.stubGlobal("requestIdleCallback", (callback: () => void) => {
+    callbacks.set(++next, callback);
+    return next;
+  });
+  vi.stubGlobal("cancelIdleCallback", (id: number) => callbacks.delete(id));
+  const preload = vi.spyOn(PdfViewerSurface, "preload").mockReturnValue(undefined);
+  try {
+    const sources = [partSource("PDF")];
+    await renderLibrary(sources, sources, undefined, defaultLibraryView);
+    expect(callbacks.size).toBe(1);
+    expect(preload).not.toHaveBeenCalled();
+    await clickText("Annotations");
+    expect(callbacks.size).toBe(0);
+    await clickText("Sources");
+    for (const idle of callbacks.values()) {
+      idle();
+    }
+    expect(preload).toHaveBeenCalledOnce();
+  } finally {
+    preload.mockRestore();
+  }
 });
 
 it("uses the current index for All sources without executing a saved view", async () => {
