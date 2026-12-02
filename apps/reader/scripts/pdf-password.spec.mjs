@@ -3,12 +3,7 @@ import { resolve } from "node:path";
 import { expect, test } from "@playwright/test";
 import { createServer } from "vite";
 
-import { installLocalPdfium } from "./audit-local-pdfium.mjs";
-
-test("a protected PDF stays open for password entry and renders after retry", async ({
-  page,
-  context,
-}) => {
+test("a protected PDF stays open for password entry and renders after retry", async ({ page }) => {
   test.setTimeout(60_000);
   const server = await createServer({
     root: resolve(import.meta.dirname, ".."),
@@ -37,7 +32,6 @@ test("a protected PDF stays open for password entry and renders after retry", as
         },
       ],
     };
-    await installLocalPdfium(context);
     await page.route(origin + "/__reader-audit/**", (route) => {
       const endpoint = new URL(route.request().url()).pathname;
       if (endpoint.endsWith("/library")) return route.fulfill({ json: [source] });
