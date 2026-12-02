@@ -6930,6 +6930,10 @@ msgstr "저장 다시 시도"
 msgid "Return here and select the whole generated export folder—not its parent folder or Zotero’s data directory."
 msgstr "이 페이지로 돌아와 생성된 내보내기 폴더 전체를 선택하세요. 상위 폴더나 Zotero 데이터 디렉터리는 선택하지 마세요."
 
+#: apps/reader/src/main.tsx
+msgid "Return to the mdbase Reader app"
+msgstr "mdbase Reader 앱으로 돌아가기"
+
 #: apps/reader/src/citation-labels.ts
 msgctxt "CSL bibliographic field or item type"
 msgid "Review"

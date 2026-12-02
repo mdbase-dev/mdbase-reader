@@ -1,5 +1,7 @@
 import { useEffect, useState } from "react";
 
+import { nativeShellPlatform } from "./native-shell.js";
+
 const CURRENT_REVISION = import.meta.env.VITE_MDBASE_READER_BUILD_ID ?? "local";
 const UPDATE_POLL_INTERVAL_MS = 60_000;
 
@@ -10,7 +12,8 @@ interface DeploymentRevisionDocument {
 export function useDeploymentUpdate(): boolean {
   const [available, setAvailable] = useState(false);
   useEffect(() => {
-    if (CURRENT_REVISION === "local" || available) {
+    // The app stores update the native shells; their bundle never changes underneath them.
+    if (CURRENT_REVISION === "local" || available || nativeShellPlatform()) {
       return undefined;
     }
     let disposed = false;

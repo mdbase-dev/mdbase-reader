@@ -6,6 +6,8 @@ import * as ts from "typescript";
 const SOURCE_ROOTS = ["apps", "packages"];
 const SOURCE_EXTENSIONS = new Set([".js", ".mjs", ".mts", ".ts", ".tsx"]);
 const IGNORED_DIRECTORIES = new Set(["dist", "node_modules", "out"]);
+// The native shells' projects and their copies of the Reader build are not source.
+const IGNORED_PATHS = ["apps/capacitor/android/", "apps/capacitor/ios/", "apps/capacitor/www/"];
 const relativePath = (root, value) => path.relative(root, value).split(path.sep).join("/");
 
 function isTestFile(file) {
@@ -33,7 +35,10 @@ async function sourceFiles(root) {
       if (error?.code !== "ENOENT") throw error;
     }
   }
-  return files.filter((file) => SOURCE_EXTENSIONS.has(path.extname(file))).sort();
+  return files
+    .filter((file) => SOURCE_EXTENSIONS.has(path.extname(file)))
+    .filter((file) => !IGNORED_PATHS.some((prefix) => relativePath(root, file).startsWith(prefix)))
+    .sort();
 }
 
 function scriptKind(file) {

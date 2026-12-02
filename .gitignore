@@ -5,8 +5,7 @@ coverage/
 **/.wrangler/
 .DS_Store
 *.tsbuildinfo
-apps/capacitor/android/
-apps/capacitor/ios/
+apps/capacitor/www/
 test-results/
 playwright-report/
 .playwright-mcp/

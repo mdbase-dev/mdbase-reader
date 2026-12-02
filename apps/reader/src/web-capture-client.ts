@@ -8,11 +8,22 @@ import {
 export type { WebCaptureImport } from "@mdbase-reader/web-capture";
 export { webCaptureImport } from "@mdbase-reader/web-capture";
 
+let captureServiceFetch: typeof fetch | null = null;
+
+/**
+ * Send capture requests through this `fetch` instead of the page's. A native
+ * shell's pages are not served by Reader's web deployment, so it routes
+ * requests for the capture service to that deployment over native HTTP.
+ */
+export function routeCaptureService(fetcher: typeof fetch): void {
+  captureServiceFetch = fetcher;
+}
+
 export async function fetchWebCapture(
   url: string,
-  fetcher: typeof fetch = fetch,
+  fetcher?: typeof fetch,
 ): Promise<WebCaptureImport> {
-  const captured = await fetchCapture(url, { fetch: fetcher });
+  const captured = await fetchCapture(url, fetcher ? { fetch: fetcher } : {});
   if (captured.kind !== "html") {
     throw new Error(t({ message: "Reader expected a web page." }));
   }
@@ -39,7 +50,7 @@ export async function fetchCapture(
     readonly fetch?: typeof fetch;
   } = {},
 ): Promise<CaptureResult> {
-  const fetcher = options.fetch ?? fetch;
+  const fetcher = options.fetch ?? captureServiceFetch ?? fetch;
   const response = await fetcher("/api/capture", {
     method: "POST",
     credentials: "same-origin",

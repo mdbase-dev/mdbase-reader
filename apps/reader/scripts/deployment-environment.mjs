@@ -31,6 +31,25 @@ export const readerDeployments = Object.freeze({
   }),
 });
 
+/** The native shells' sign-in return: a private-use scheme derived from the
+ * manifest ID `dev.mdbase.reader` (RFC 8252). */
+export const READER_NATIVE_RETURN_URL = "dev.mdbase.reader://auth/mdbase/callback";
+
+/**
+ * Every redirect the manifest declares for an app URL: the web app itself
+ * (Private collection consent popups), the same page with `via=app`, where a
+ * grant approved in the Android app's system browser is handed back to the app,
+ * and the native shells' sign-in return.
+ */
+export function readerRedirectUris(appUrl) {
+  return [appUrl, `${appUrl}?via=app`, READER_NATIVE_RETURN_URL];
+}
+
+/** The iOS shell's page origin: `capacitor://` on the deployment's host. */
+export function readerIosOrigin(origin) {
+  return `capacitor://${new URL(origin).host}`;
+}
+
 export function readerAppUrls(target, deployments = readerDeployments) {
   const deployment = deployments[target];
   const urls = {

@@ -2,7 +2,11 @@ import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import { readFile, writeFile } from "node:fs/promises";
 import { resolve } from "node:path";
-import { assertReproducibleDeployment, readerDeploymentFor } from "./deployment-environment.mjs";
+import {
+  assertReproducibleDeployment,
+  readerDeploymentFor,
+  readerRedirectUris,
+} from "./deployment-environment.mjs";
 import { readerSdkTarget, verifiedReaderSdk } from "./reader-sdk.mjs";
 
 const projectRoot = resolve(import.meta.dirname, "..");
@@ -73,8 +77,7 @@ async function verifyDeploymentArtifacts() {
   if (
     manifest.homepage !== homepage ||
     manifest.icon !== `${homepage}favicon.svg` ||
-    manifest.redirect_uris?.length !== 1 ||
-    manifest.redirect_uris[0] !== homepage
+    JSON.stringify(manifest.redirect_uris) !== JSON.stringify(readerRedirectUris(homepage))
   ) {
     throw new Error(`Reader deployment manifest does not declare ${deploymentOrigin}.`);
   }

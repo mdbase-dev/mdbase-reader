@@ -6930,6 +6930,10 @@ msgstr "Повторить сохранение"
 msgid "Return here and select the whole generated export folder—not its parent folder or Zotero’s data directory."
 msgstr "Вернитесь сюда и выберите всю созданную папку экспорта, а не родительскую папку или каталог данных Zotero."
 
+#: apps/reader/src/main.tsx
+msgid "Return to the mdbase Reader app"
+msgstr "Вернуться в приложение mdbase Reader"
+
 #: apps/reader/src/citation-labels.ts
 msgctxt "CSL bibliographic field or item type"
 msgid "Review"

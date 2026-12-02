@@ -5,7 +5,8 @@
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
-    "./details": "./src/epub-details.ts"
+    "./details": "./src/epub-details.ts",
+    "./resource-mode": "./src/epub-resource-mode.ts"
   },
   "scripts": {
     "test": "vitest run --passWithNoTests --config ../../vitest.config.mjs",

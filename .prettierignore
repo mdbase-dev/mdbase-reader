@@ -7,6 +7,7 @@ dist/
 coverage/
 apps/capacitor/android/
 apps/capacitor/ios/
+apps/capacitor/www/
 # Exact reviewed shared helper; NEVER rewrite bytes.
 scripts/lib/native-publish-bytes.mjs
 artifacts/

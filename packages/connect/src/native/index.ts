@@ -1,4 +1,9 @@
-import { createMdbase, type Mdbase, type MdbaseApplicationDeclaration } from "@mdbase-dev/sdk";
+import {
+  createMdbase,
+  type Mdbase,
+  type MdbaseApplicationDeclaration,
+  type MdbaseSignInOpener,
+} from "@mdbase-dev/sdk";
 
 export { createMdbase, describeError, isMdbaseError } from "@mdbase-dev/sdk";
 
@@ -35,15 +40,20 @@ export function sdkApplicationEnvironment(
 export function createReaderMdbase(input: {
   readonly environment: SdkApplicationEnvironment;
   readonly manifest: { readonly id: string; readonly name: string; readonly homepage: string };
+  /** A native shell's page origin when it differs from the homepage origin: the
+   * iOS shell runs on `capacitor://<homepage host>`, a declared mobile origin. */
+  readonly origin?: string;
+  /** Native shells sign in through the system browser, not a popup. */
+  readonly signIn?: MdbaseSignInOpener;
 }): Mdbase {
   return createMdbase(
     {
       id: input.manifest.id,
       name: input.manifest.name,
-      origin: new URL(input.manifest.homepage).origin,
+      origin: input.origin ?? new URL(input.manifest.homepage).origin,
       environment: sdkApplicationEnvironment(input.environment),
       manifest: input.manifest,
     },
-    { followVisibility: true },
+    { followVisibility: true, ...(input.signIn ? { signIn: input.signIn } : {}) },
   );
 }

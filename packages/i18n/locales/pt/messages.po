@@ -6930,6 +6930,10 @@ msgstr "Tentar salvar novamente"
 msgid "Return here and select the whole generated export folder—not its parent folder or Zotero’s data directory."
 msgstr "Volte aqui e selecione a pasta de exportação gerada inteira, não a pasta que a contém nem o diretório de dados do Zotero."
 
+#: apps/reader/src/main.tsx
+msgid "Return to the mdbase Reader app"
+msgstr "Voltar ao app mdbase Reader"
+
 #: apps/reader/src/citation-labels.ts
 msgctxt "CSL bibliographic field or item type"
 msgid "Review"

@@ -3,6 +3,7 @@ export * from "./epub-decoration.js";
 export * from "./epub-manifest.js";
 export * from "./epub-locator.js";
 export * from "./epub-path.js";
+export * from "./epub-resource-mode.js";
 export * from "./epub-resource-store.js";
 export * from "./epub-safe-fetch.js";
 export * from "./epub-surface.js";

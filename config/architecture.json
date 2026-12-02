@@ -14,6 +14,7 @@
     ],
     "@mdbase-reader/app": [
       "@mdbase-reader/i18n",
+      "@mdbase-reader/capacitor",
       "@mdbase-reader/connect",
       "@mdbase-reader/core",
       "@mdbase-reader/migration",
