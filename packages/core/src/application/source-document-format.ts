@@ -2,13 +2,23 @@ import { t } from "@lingui/core/macro";
 
 import { DomainError } from "../domain/errors.js";
 
-import type { SourceDocumentFormat } from "./ports.js";
+import type { PlannedSourceRepresentation, SourceDocumentFormat } from "./ports.js";
 
 export function detectDocumentFormat(
   name: string,
   declaredMediaType: string | undefined,
   bytes: Uint8Array,
+  role: PlannedSourceRepresentation["role"] = "primary",
 ): SourceDocumentFormat {
+  if (role === "archive") {
+    if (looksLikeHtml(bytes, true)) {
+      return "html";
+    }
+    throw new DomainError(
+      "invalid-source-import",
+      t({ message: "A web archive must contain HTML bytes." }),
+    );
+  }
   if (startsWith(bytes, [0x25, 0x50, 0x44, 0x46, 0x2d])) {
     return "pdf";
   }
@@ -34,12 +44,19 @@ export function mediaTypeFor(format: SourceDocumentFormat): string {
   }[format];
 }
 
-function looksLikeHtml(bytes: Uint8Array): boolean {
+function looksLikeHtml(bytes: Uint8Array, allowFragment = false): boolean {
   const sample = new TextDecoder("utf-8", { fatal: false })
     .decode(bytes.subarray(0, Math.min(bytes.byteLength, 4096)))
     .replace(/^\uFEFF/u, "")
     .trimStart()
     .toLocaleLowerCase();
+  // Captured HTML can omit html/head/body. Keep the exact response bytes for its digest.
+  if (
+    allowFragment &&
+    /^<(?:pre|article|main|section|div|p|h[1-6])(?=[\t\n\f\r />])/u.test(sample)
+  ) {
+    return true;
+  }
   return /^(?:<!doctype\s+html\b|<html\b|<head\b|<body\b)/u.test(sample);
 }
 

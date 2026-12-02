@@ -3,7 +3,7 @@ import { signalMdbaseMark, useMdbaseMarkBusy } from "@mdbase-dev/ui/mark-activit
 import { useCallback, useRef, useState } from "react";
 
 import { BrowserExtensionHintError } from "./browser-extension.js";
-import { readerErrorMessage } from "./errors.js";
+import { readerErrorMessage, type SourceAdditionProblem } from "./errors.js";
 import { useCaptureTask } from "./use-capture-task.js";
 import { useChapterDoi } from "./use-chapter-doi.js";
 
@@ -18,15 +18,15 @@ import type { ReaderWorkspaceController } from "./use-reader-workspace.js";
 import type { ReaderWorkspaceGateway } from "./workspace-model.js";
 import type { CitationCandidate, SourceId } from "@mdbase-reader/core";
 
-interface CaptureProblem {
-  readonly message: string;
+interface CaptureProblem extends SourceAdditionProblem {
   readonly extensionHint: boolean;
 }
 
-function captureProblem(reason: unknown): CaptureProblem {
+function captureProblem(reason: unknown, writeUnconfirmed: boolean): CaptureProblem {
   return {
     message: readerErrorMessage(reason, t({ message: "Reader could not add that source." })),
     extensionHint: reason instanceof BrowserExtensionHintError,
+    writeUnconfirmed,
   };
 }
 
@@ -39,7 +39,7 @@ export interface WebCaptureFlow {
   readonly status: "idle" | "capturing";
   /** What the current addition is doing, for a live status line. */
   readonly progress: string | null;
-  readonly error: string | null;
+  readonly error: SourceAdditionProblem | null;
   readonly extensionHint: string | null;
   /** A page could not be fetched but its citation was found; it can be saved on its own. */
   readonly offer: { readonly title: string; readonly reason: string } | null;
@@ -135,7 +135,7 @@ export function useWebCapture(
       } catch (reason) {
         if (operation.isCurrent()) {
           signalMdbaseMark("error");
-          setError(captureProblem(reason));
+          setError(captureProblem(reason, operation.writing));
         }
       } finally {
         operation.finish();
@@ -160,7 +160,9 @@ export function useWebCapture(
     saveChapterBook: chapter.saveChapterBook,
     status: chapter.busy ? "capturing" : status,
     progress,
-    error: (error?.extensionHint ? null : error?.message) ?? chapter.error ?? workspace.importError,
+    error:
+      (error?.extensionHint ? null : error) ??
+      (chapter.error ? { message: chapter.error, writeUnconfirmed: true } : workspace.importError),
     extensionHint: error?.extensionHint ? error.message : null,
     offer: citationOffer(offer),
     notice,

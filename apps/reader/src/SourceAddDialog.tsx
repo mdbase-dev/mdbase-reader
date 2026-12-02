@@ -29,7 +29,7 @@ export function SourceAddDialog({
 }: {
   readonly open: boolean;
   readonly busy: boolean;
-  readonly error: string | null;
+  readonly error: SourceAdditionController["error"];
   readonly canChooseFile: boolean;
   readonly onClose: () => void;
   readonly onChooseFile: () => void;
@@ -185,14 +185,17 @@ function SourceAdditionFeedback({
   error,
   extensionHint,
 }: {
-  readonly error: string | null;
+  readonly error: SourceAdditionController["error"];
   readonly extensionHint: string | null;
 }): JSX.Element | null {
   if (extensionHint) {
     return <BrowserExtensionHint message={extensionHint} />;
   }
+  if (error && !error.writeUnconfirmed) {
+    return <SourceAdditionError error={error.message} />;
+  }
   return error ? (
-    <SourceAdditionError error={error}>
+    <SourceAdditionError error={error.message}>
       <Trans>
         Couldn’t confirm this source was added. Open the pending changes menu in the header and
         check your library before trying again.
@@ -386,7 +389,7 @@ export function SourceAdditionError({
   children,
 }: {
   readonly error: string;
-  readonly children: ReactNode;
+  readonly children?: ReactNode;
 }): JSX.Element {
   const problem = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -394,8 +397,8 @@ export function SourceAdditionError({
   }, [error]);
   return (
     <div ref={problem} className="import-error" role="alert" tabIndex={-1}>
-      <p>{children}</p>
-      <ProblemDetails detail={error} />
+      <p>{children ?? error}</p>
+      {children && <ProblemDetails detail={error} />}
     </div>
   );
 }

@@ -130,7 +130,7 @@ describe("importSourceFile web and duplicate safeguards", () => {
         },
         archive: {
           name: "example-com.archive.html",
-          bytes: new TextEncoder().encode("<!doctype html><title>Raw example</title>"),
+          bytes: new TextEncoder().encode("<pre>Raw example</pre>"),
         },
       },
     );
@@ -184,6 +184,18 @@ describe("importSourceFile web and duplicate safeguards", () => {
 });
 
 describe("detectDocumentFormat", () => {
+  it("accepts fragment markup only for captured archives and rejects unrelated bytes", () => {
+    const encode = (text: string): Uint8Array => new TextEncoder().encode(text);
+    expect(() => detectDocumentFormat("page.html", "text/html", encode("<pre>Page</pre>"))).toThrow(
+      "not a recognizable",
+    );
+    for (const text of ["<prelude>", "plain text", "%PDF-1.7"]) {
+      expect(() =>
+        detectDocumentFormat("page.archive.html", "text/html", encode(text), "archive"),
+      ).toThrow("A web archive must contain HTML bytes.");
+    }
+  });
+
   it("uses signatures rather than trusting filename or declared MIME type", () => {
     const html = new TextEncoder().encode("<!doctype html><title>Example</title>");
     const epub = new Uint8Array([0x50, 0x4b, 0x03, 0x04, 0, 0]);

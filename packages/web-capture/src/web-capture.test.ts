@@ -2,7 +2,7 @@
 // @vitest-environment-options {"settings":{"disableIframePageLoading":true}}
 import { readFileSync } from "node:fs";
 
-import { matchTextQuote, outsideArticleAttribute } from "@mdbase-reader/core";
+import { detectDocumentFormat, matchTextQuote, outsideArticleAttribute } from "@mdbase-reader/core";
 import {
   htmlDocumentText,
   htmlSelectionDraft,
@@ -56,6 +56,21 @@ it("parses the snapshot and extracts its ClaimBatch only once", async () => {
 });
 
 describe("web capture extraction", () => {
+  it("recognises the readable page and the original fragment archive of RFC 2606", async () => {
+    const html = readFileSync("src/fixtures/rfc2606.html.raw", "utf8");
+    const result = await webCaptureImport(
+      capture(html, "https://www.rfc-editor.org/rfc/rfc2606.html"),
+    );
+    expect(readingDocument(result.bytes).body.textContent).toContain(
+      "Reserved Top Level DNS Names",
+    );
+    expect(new TextDecoder().decode(result.archive.bytes)).toBe(html);
+    expect(detectDocumentFormat(result.name, "text/html", result.bytes)).toBe("html");
+    expect(
+      detectDocumentFormat(result.archive.name, "text/html", result.archive.bytes, "archive"),
+    ).toBe("html");
+  });
+
   it("extracts the article and metadata while retaining a separate archive", async () => {
     const html = `<!doctype html><html lang="en-AU"><head><title>A useful essay</title>
       <meta name="author" content="Jane Example"><meta property="article:published_time" content="2026-08-01">

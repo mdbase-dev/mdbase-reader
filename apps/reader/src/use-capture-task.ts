@@ -3,6 +3,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 interface CaptureTask {
   readonly signal: AbortSignal;
   readonly onStatus: (message: string) => void;
+  readonly writing: boolean;
   readonly onWriteStart: () => void;
   readonly isCurrent: () => boolean;
   readonly finish: () => void;
@@ -54,6 +55,9 @@ export function useCaptureTask(): {
         if (active.current === operation) {
           setProgress(message);
         }
+      },
+      get writing() {
+        return operation.writing;
       },
       onWriteStart: () => {
         operation.writing = true;
