@@ -1,6 +1,7 @@
-import { collectionId, sourceId, type SourceSummary } from "@mdbase-reader/core";
+import { collectionId, DomainError, sourceId, type SourceSummary } from "@mdbase-reader/core";
 import { describe, expect, it } from "vitest";
 
+import { sourceAdditionProblem } from "./errors.js";
 import { SourceAddDialog } from "./SourceAddDialog.js";
 import { renderToStaticMarkup } from "./testing/i18n.js";
 
@@ -55,13 +56,17 @@ const book: SourceSummary = {
 
 describe("source addition follow-ups", () => {
   it("distinguishes an invalid capture archive from a write awaiting confirmation", () => {
-    const invalid = render(
-      {},
-      { message: "A web archive must contain HTML bytes.", writeUnconfirmed: false },
+    const rejected = new DomainError(
+      "invalid-source-import",
+      "A web archive must contain HTML bytes.",
     );
+    const invalid = render({}, sourceAdditionProblem(rejected, "Could not add source", true));
     expect(invalid).toContain("<p>A web archive must contain HTML bytes.</p>");
     expect(invalid).not.toContain("pending changes");
-    const pending = render({}, { message: "Missing upload receipt", writeUnconfirmed: true });
+    const pending = render(
+      {},
+      sourceAdditionProblem(new Error("Missing upload receipt"), "Could not add source", true),
+    );
     expect(pending).toContain("pending changes menu in the header");
     expect(pending).toContain("<p>Missing upload receipt</p></details>");
   });

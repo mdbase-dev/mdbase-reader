@@ -3,7 +3,7 @@ import { signalMdbaseMark, useMdbaseMarkBusy } from "@mdbase-dev/ui/mark-activit
 import { useCallback, useRef, useState } from "react";
 
 import { BrowserExtensionHintError } from "./browser-extension.js";
-import { readerErrorMessage, type SourceAdditionProblem } from "./errors.js";
+import { sourceAdditionProblem, type SourceAdditionProblem } from "./errors.js";
 import { useCaptureTask } from "./use-capture-task.js";
 import { useChapterDoi } from "./use-chapter-doi.js";
 
@@ -22,11 +22,14 @@ interface CaptureProblem extends SourceAdditionProblem {
   readonly extensionHint: boolean;
 }
 
-function captureProblem(reason: unknown, writeUnconfirmed: boolean): CaptureProblem {
+function captureProblem(reason: unknown, writeStarted: boolean): CaptureProblem {
   return {
-    message: readerErrorMessage(reason, t({ message: "Reader could not add that source." })),
+    ...sourceAdditionProblem(
+      reason,
+      t({ message: "Reader could not add that source." }),
+      writeStarted,
+    ),
     extensionHint: reason instanceof BrowserExtensionHintError,
-    writeUnconfirmed,
   };
 }
 

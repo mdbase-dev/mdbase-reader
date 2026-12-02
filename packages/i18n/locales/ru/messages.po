@@ -566,7 +566,7 @@ msgstr "Для текстового выделения требуется quote.
 msgid "A thought about this source as a whole"
 msgstr "Мысль об источнике в целом"
 
-#: packages/core/src/application/import-source-file.ts
+#: packages/core/src/application/source-document-format.ts
 msgid "A web archive must contain HTML bytes."
 msgstr "Веб-архив должен содержать данные HTML."
 

@@ -566,7 +566,7 @@ msgstr "A text highlight requires quote.exact."
 msgid "A thought about this source as a whole"
 msgstr "A thought about this source as a whole"
 
-#: packages/core/src/application/import-source-file.ts
+#: packages/core/src/application/source-document-format.ts
 msgid "A web archive must contain HTML bytes."
 msgstr "A web archive must contain HTML bytes."
 

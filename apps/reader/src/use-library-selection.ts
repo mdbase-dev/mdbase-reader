@@ -1,5 +1,4 @@
 import { t as translate } from "@lingui/core/macro";
-import { DomainError } from "@mdbase-reader/core";
 import {
   useCallback,
   useEffect,
@@ -11,7 +10,7 @@ import {
   type SetStateAction,
 } from "react";
 
-import { readerErrorMessage, type SourceAdditionProblem } from "./errors.js";
+import { readerErrorMessage, sourceAdditionProblem, type SourceAdditionProblem } from "./errors.js";
 
 import type { AsyncResource } from "./use-reader-workspace.js";
 import type { ReaderLibrarySnapshot, ReaderWorkspaceGateway } from "./workspace-model.js";
@@ -307,15 +306,7 @@ function useSourceWrite(
         return written;
       } catch (reason) {
         if (!isAbortError(reason)) {
-          setImportError({
-            message: readerErrorMessage(reason, failure),
-            writeUnconfirmed: !(
-              reason instanceof DomainError &&
-              (reason.code === "invalid-source-import" ||
-                reason.code === "unsupported-source-file" ||
-                reason.code === "duplicate-source-import")
-            ),
-          });
+          setImportError(sourceAdditionProblem(reason, failure, true));
         }
         return null;
       } finally {
