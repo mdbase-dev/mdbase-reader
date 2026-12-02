@@ -15,7 +15,7 @@ import type { PickedFile } from "@mdbase-reader/platform";
 export interface SourceAdditionController {
   readonly dialogOpen: boolean;
   readonly adding: boolean;
-  readonly error: string | null;
+  readonly error: WebCaptureFlow["error"];
   readonly fileImport: SourceImportFlow;
   readonly open: () => void;
   readonly close: () => void;
@@ -107,7 +107,7 @@ export function useSourceAddition(
   return {
     dialogOpen,
     adding: fileImport.importing || webCapture.status === "capturing",
-    error: dropError ?? webCapture.error,
+    error: dropError ? { message: dropError, writeUnconfirmed: false } : webCapture.error,
     fileImport,
     open: () => {
       fileImport.clearError();

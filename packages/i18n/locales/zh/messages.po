@@ -566,7 +566,7 @@ msgstr "文本高亮需要 quote.exact。"
 msgid "A thought about this source as a whole"
 msgstr "对此来源整体的想法"
 
-#: packages/core/src/application/import-source-file.ts
+#: packages/core/src/application/source-document-format.ts
 msgid "A web archive must contain HTML bytes."
 msgstr "网页存档必须包含 HTML 字节。"
 

@@ -1,6 +1,7 @@
-import { collectionId, sourceId, type SourceSummary } from "@mdbase-reader/core";
+import { collectionId, DomainError, sourceId, type SourceSummary } from "@mdbase-reader/core";
 import { describe, expect, it } from "vitest";
 
+import { sourceAdditionProblem } from "./errors.js";
 import { SourceAddDialog } from "./SourceAddDialog.js";
 import { renderToStaticMarkup } from "./testing/i18n.js";
 
@@ -24,12 +25,12 @@ const idle: Lookup = {
   saveChapterBook: () => Promise.resolve(),
 };
 
-function render(lookup: Partial<Lookup>): string {
+function render(lookup: Partial<Lookup>, error: SourceAdditionController["error"] = null): string {
   return renderToStaticMarkup(
     <SourceAddDialog
       open
       busy={false}
-      error={null}
+      error={error}
       canChooseFile
       onClose={() => undefined}
       onChooseFile={() => undefined}
@@ -54,6 +55,22 @@ const book: SourceSummary = {
 };
 
 describe("source addition follow-ups", () => {
+  it("distinguishes an invalid capture archive from a write awaiting confirmation", () => {
+    const rejected = new DomainError(
+      "invalid-source-import",
+      "A web archive must contain HTML bytes.",
+    );
+    const invalid = render({}, sourceAdditionProblem(rejected, "Could not add source", true));
+    expect(invalid).toContain("<p>A web archive must contain HTML bytes.</p>");
+    expect(invalid).not.toContain("pending changes");
+    const pending = render(
+      {},
+      sourceAdditionProblem(new Error("Missing upload receipt"), "Could not add source", true),
+    );
+    expect(pending).toContain("pending changes menu in the header");
+    expect(pending).toContain("<p>Missing upload receipt</p></details>");
+  });
+
   it("offers browser capture alongside the existing link and file choices", () => {
     const html = render({});
     expect(html).toContain("Save from your browser");

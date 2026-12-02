@@ -565,7 +565,7 @@ msgstr "Un’evidenziazione testuale richiede quote.exact."
 msgid "A thought about this source as a whole"
 msgstr "Un pensiero su questa fonte nel suo complesso"
 
-#: packages/core/src/application/import-source-file.ts
+#: packages/core/src/application/source-document-format.ts
 msgid "A web archive must contain HTML bytes."
 msgstr "Un archivio web deve contenere dati HTML."
 

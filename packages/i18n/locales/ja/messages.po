@@ -566,7 +566,7 @@ msgstr "テキストのハイライトにはquote.exactが必要です。"
 msgid "A thought about this source as a whole"
 msgstr "この資料全体についての考え"
 
-#: packages/core/src/application/import-source-file.ts
+#: packages/core/src/application/source-document-format.ts
 msgid "A web archive must contain HTML bytes."
 msgstr "WebアーカイブにはHTMLデータが必要です。"
 

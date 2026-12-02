@@ -10,7 +10,7 @@ import {
   type SetStateAction,
 } from "react";
 
-import { readerErrorMessage } from "./errors.js";
+import { readerErrorMessage, sourceAdditionProblem, type SourceAdditionProblem } from "./errors.js";
 
 import type { AsyncResource } from "./use-reader-workspace.js";
 import type { ReaderLibrarySnapshot, ReaderWorkspaceGateway } from "./workspace-model.js";
@@ -32,7 +32,7 @@ export interface LibrarySelection {
   readonly selectSource: (id: SourceId | null) => void;
   readonly retryLibrary: () => void;
   readonly importStatus: "idle" | "importing";
-  readonly importError: string | null;
+  readonly importError: SourceAdditionProblem | null;
   readonly clearImportError: () => void;
   readonly importSourceFile: (
     request: Omit<SourceFileImportRequest, "collectionId">,
@@ -88,7 +88,7 @@ export function useLibrarySelection(
   const libraryShown = useRef(false);
   const [selectedSourceId, setSelectedSourceId] = useState<SourceId | null>(initialSourceId);
   const [importStatus, setImportStatus] = useState<"idle" | "importing">("idle");
-  const [importError, setImportError] = useState<string | null>(null);
+  const [importError, setImportError] = useState<SourceAdditionProblem | null>(null);
   const selectedSourceIdRef = useRef<SourceId | null>(initialSourceId);
 
   useEffect(
@@ -292,7 +292,7 @@ function useSourceWrite(
   setSelectedSourceId: Dispatch<SetStateAction<SourceId | null>>,
   selectedSourceIdRef: RefObject<SourceId | null>,
   setImportStatus: Dispatch<SetStateAction<"idle" | "importing">>,
-  setImportError: Dispatch<SetStateAction<string | null>>,
+  setImportError: Dispatch<SetStateAction<SourceAdditionProblem | null>>,
 ): SourceWrite {
   return useCallback(
     async (operation, failure) => {
@@ -306,7 +306,7 @@ function useSourceWrite(
         return written;
       } catch (reason) {
         if (!isAbortError(reason)) {
-          setImportError(readerErrorMessage(reason, failure));
+          setImportError(sourceAdditionProblem(reason, failure, true));
         }
         return null;
       } finally {

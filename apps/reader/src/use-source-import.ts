@@ -136,7 +136,7 @@ export function useSourceImport(
     file,
     importing: workspace.importStatus === "importing",
     progress,
-    error: workspace.importError ?? pickError,
+    error: workspace.importError?.message ?? pickError,
     stopped,
     clearError,
     choose,

@@ -43,7 +43,7 @@ it("clears offline addition errors on reconnect even while existing writes are s
   let addition: ReturnType<typeof useSourceAddition>;
   function Harness(): JSX.Element {
     addition = useSourceAddition(workspace, undefined, vi.fn());
-    return <output>{addition.error}</output>;
+    return <output>{addition.error?.message}</output>;
   }
   const host = document.createElement("div");
   const root = createRoot(host);

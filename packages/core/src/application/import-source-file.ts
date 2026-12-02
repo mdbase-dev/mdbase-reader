@@ -99,12 +99,6 @@ async function planSourceFileImport(
         role: "archive",
       })
     : null;
-  if (archive && archive.format !== "html") {
-    throw new DomainError(
-      "invalid-source-import",
-      t({ message: "A web archive must contain HTML bytes." }),
-    );
-  }
   if (archive?.filePath === primary.filePath) {
     throw new DomainError(
       "invalid-source-import",
@@ -173,7 +167,12 @@ export async function planRepresentation(
     throw new DomainError("invalid-source-import", t({ message: "The selected file is empty." }));
   }
   const originalName = safeFileName(input.name);
-  const format = detectDocumentFormat(originalName, input.declaredMediaType, input.bytes);
+  const format = detectDocumentFormat(
+    originalName,
+    input.declaredMediaType,
+    input.bytes,
+    input.role,
+  );
   const mediaType = mediaTypeFor(format);
   const storedName = `${safeFileStem(originalName)}.${format}`;
   return {

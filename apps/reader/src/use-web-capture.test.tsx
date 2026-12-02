@@ -156,18 +156,14 @@ describe("browser extension capture guidance", () => {
     },
   );
 
-  it("preserves the pending-changes warning for ordinary capture failures", async () => {
+  it("shows the capture failure before any write starts", async () => {
     mocks.capture.mockRejectedValueOnce(new Error("Capture unavailable"));
     mocks.lookUp.mockRejectedValueOnce(new Error("Lookup unavailable"));
     await start("https://example.com/article");
     await act(async () => pending);
     expect(flow.extensionHint).toBeNull();
-    expect(host.querySelector("[role=alert]")?.textContent).toContain(
-      "Couldn’t confirm this source was added",
-    );
-    expect(host.querySelector("[role=alert] details")?.textContent).toContain(
-      "Capture unavailable",
-    );
+    expect(host.querySelector("[role=alert] > p")?.textContent).toBe("Capture unavailable");
+    expect(host.querySelector("[role=alert]")?.textContent).not.toContain("pending changes");
   });
 
   it("turns a marker-confirmed feed rejection into visible extension guidance", async () => {

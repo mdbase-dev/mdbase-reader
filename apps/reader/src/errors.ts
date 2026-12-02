@@ -1,6 +1,29 @@
 import { t } from "@lingui/core/macro";
 import { ConnectRepositoryError } from "@mdbase-reader/connect";
 import { describeError, isMdbaseError } from "@mdbase-reader/connect/native";
+import { DomainError } from "@mdbase-reader/core";
+
+/** Whether a failed addition may already have reached the collection. */
+export interface SourceAdditionProblem {
+  readonly message: string;
+  readonly writeUnconfirmed: boolean;
+}
+
+export function sourceAdditionProblem(
+  reason: unknown,
+  fallback: string,
+  writeStarted: boolean,
+): SourceAdditionProblem {
+  const rejectedBeforeWrite =
+    reason instanceof DomainError &&
+    (reason.code === "invalid-source-import" ||
+      reason.code === "unsupported-source-file" ||
+      reason.code === "duplicate-source-import");
+  return {
+    message: readerErrorMessage(reason, fallback),
+    writeUnconfirmed: writeStarted && !rejectedBeforeWrite,
+  };
+}
 
 export function readerErrorMessage(reason: unknown, fallback: string): string {
   const code = isMdbaseError(reason)

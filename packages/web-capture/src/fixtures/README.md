@@ -15,6 +15,10 @@ comparison; they do not copy the articles' text. The full fetched corpus stays i
   [CRISPR gene editing](https://en.wikipedia.org/wiki/CRISPR_gene_editing):
   Wikipedia-style sections, a data table, and original-format citation anchors.
 
+The byte-for-byte fixture `rfc2606.html.raw` comes from
+[RFC 2606](https://www.rfc-editor.org/rfc/rfc2606.html). The response opens with
+`<pre>` and omits the document wrapper. Its original copyright statement is included.
+
 Tests exercise the final sanitized reading copy, not just raw extractor output.
 
 ## Citation replay corpus

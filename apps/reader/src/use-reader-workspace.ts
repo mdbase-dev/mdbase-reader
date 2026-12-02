@@ -89,6 +89,7 @@ export interface ReaderWorkspaceController
     ReaderSourceWorkspaceController,
     Pick<
       LibrarySelection,
+      | "importError"
       | "createSource"
       | "attachSourceFile"
       | "saveNewSourceCitation"
@@ -104,7 +105,6 @@ export interface ReaderWorkspaceController
     options?: SourceImportOptions,
   ) => Promise<Source | null>;
   readonly importStatus: "idle" | "importing";
-  readonly importError: string | null;
   readonly clearImportError: () => void;
   readonly retryLibrary: () => void;
 }

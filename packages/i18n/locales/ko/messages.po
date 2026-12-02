@@ -566,7 +566,7 @@ msgstr "텍스트 하이라이트에는 quote.exact가 필요합니다."
 msgid "A thought about this source as a whole"
 msgstr "이 자료 전체에 대한 생각"
 
-#: packages/core/src/application/import-source-file.ts
+#: packages/core/src/application/source-document-format.ts
 msgid "A web archive must contain HTML bytes."
 msgstr "웹 아카이브에는 HTML 바이트가 포함되어야 합니다."
 
