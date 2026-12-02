@@ -1,3 +1,5 @@
+import { createRequire } from "node:module";
+
 import { LockModeType, type UISchema } from "@embedpdf/react-pdf-viewer";
 import { describe, expect, it } from "vitest";
 
@@ -6,6 +8,7 @@ import {
   readerPdfDisabledCategories,
   readerPdfUiSchema,
 } from "./pdf-viewer-policy.js";
+import { PDFIUM_WASM_URL } from "./pdfium.js";
 
 const unsupportedCommandPrefixes = [
   "annotation:",
@@ -37,6 +40,15 @@ function commandIds(value: unknown): string[] {
 }
 
 describe("Reader EmbedPDF policy", () => {
+  it("uses the packaged Wasm at the exact version required by the installed viewer", () => {
+    const require = createRequire(import.meta.url);
+    const viewer = createRequire(require.resolve("@embedpdf/react-pdf-viewer"));
+    const snippet = createRequire(viewer.resolve("@embedpdf/snippet"));
+    expect(require.resolve("@embedpdf/pdfium/pdfium.wasm")).toBe(
+      snippet.resolve("@embedpdf/pdfium/pdfium.wasm"),
+    );
+    expect(createReaderPdfViewerConfig("blob:reader-pdf").wasmUrl).toBe(PDFIUM_WASM_URL);
+  });
   it("exposes only reading commands", () => {
     const commands = commandIds(readerPdfUiSchema);
 

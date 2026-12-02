@@ -3,6 +3,7 @@ import { LockModeType, type PDFViewerConfig } from "@embedpdf/react-pdf-viewer";
 import { readerPdfLocale } from "./pdf-translations.js";
 import { readerPdfTheme } from "./pdf-viewer-theme.js";
 import { readerPdfDisabledCategories, readerPdfUiSchema } from "./pdf-viewer-ui-schema.js";
+import { PDFIUM_WASM_URL } from "./pdfium.js";
 
 export { readerPdfTheme } from "./pdf-viewer-theme.js";
 export { readerPdfDisabledCategories, readerPdfUiSchema } from "./pdf-viewer-ui-schema.js";
@@ -27,6 +28,7 @@ export function createReaderPdfViewerConfig(
   const locale = readerPdfLocale();
   return {
     src,
+    wasmUrl: PDFIUM_WASM_URL,
     tabBar: "never",
     i18n: { defaultLocale: locale.code, locales: [locale] },
     disabledCategories: [...readerPdfDisabledCategories],

@@ -5,8 +5,6 @@ import { join } from "node:path";
 
 import { chromium, expect } from "@playwright/test";
 
-import { installLocalPdfium } from "./audit-local-pdfium.mjs";
-
 const origin = process.env.READER_AUDIT_ORIGIN ?? "http://127.0.0.1:5197";
 if (!/^http:\/\/(127\.0\.0\.1|localhost):\d+$/u.test(origin)) {
   throw new Error("Source-part audits require an explicitly owned loopback Vite origin.");
@@ -15,7 +13,6 @@ const directory = await mkdtemp(join(tmpdir(), "reader-source-parts-"));
 const browser = await chromium.launch({ headless: true });
 try {
   const context = await browser.newContext({ viewport: { width: 1440, height: 1000 } });
-  await installLocalPdfium(context);
   const page = await context.newPage();
   const errors = [];
   page.on("pageerror", (error) => errors.push(error.message));

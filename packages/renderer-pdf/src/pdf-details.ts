@@ -1,8 +1,8 @@
 import { PdfActionType, type PdfBookmarkObject, type PdfEngine } from "@embedpdf/models";
 
-/** The viewer loads PDFium from here too, so the browser's cached copy is shared. */
-export const PDFIUM_WASM_URL =
-  "https://cdn.jsdelivr.net/npm/@embedpdf/pdfium@2.15.0/dist/pdfium.wasm";
+import { PDFIUM_WASM_URL } from "./pdfium.js";
+
+export { PDFIUM_WASM_URL } from "./pdfium.js";
 
 export interface PdfDetails {
   readonly title?: string;

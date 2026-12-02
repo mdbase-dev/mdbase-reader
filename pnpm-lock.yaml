@@ -528,6 +528,9 @@ importers:
       '@embedpdf/models':
         specifier: ^2.15.1
         version: 2.15.1
+      '@embedpdf/pdfium':
+        specifier: 2.15.1
+        version: 2.15.1
       '@embedpdf/plugin-annotation':
         specifier: ^2.15.1
         version: 2.15.1(63babeabd8892ce5cd70e0eafbc40411)

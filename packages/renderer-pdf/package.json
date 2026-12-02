@@ -14,6 +14,7 @@
   "dependencies": {
     "@embedpdf/engines": "^2.15.1",
     "@embedpdf/models": "^2.15.1",
+    "@embedpdf/pdfium": "2.15.1",
     "@embedpdf/plugin-annotation": "^2.15.1",
     "@embedpdf/plugin-capture": "^2.15.1",
     "@embedpdf/plugin-search": "^2.15.1",

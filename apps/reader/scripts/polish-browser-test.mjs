@@ -5,7 +5,6 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 
 import { chromium, expect } from "@playwright/test";
-import { installLocalPdfium } from "./audit-local-pdfium.mjs";
 import {
   bootFailure,
   round5Library,
@@ -244,7 +243,6 @@ try {
       for (const reducedMotion of ["no-preference", "reduce"]) {
         const name = `${String(viewport.width)}-${colorScheme}-${reducedMotion}`;
         const context = await browser.newContext({ viewport, colorScheme, reducedMotion });
-        await installLocalPdfium(context);
         const page = await context.newPage();
         page.setDefaultTimeout(10000);
         const errors = [];

@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { readdir, readFile } from "node:fs/promises";
+import { createRequire } from "node:module";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { brotliCompressSync, gzipSync } from "node:zlib";
@@ -30,6 +31,29 @@ export async function checkOfflineBundle(directory) {
   }
   await walk();
   return assets.size;
+}
+
+/** Every release serves exactly one copy of the PDFium binary from the pinned npm package. */
+export async function checkBundledPdfium(directory) {
+  const require = createRequire(
+    new URL("../../../packages/renderer-pdf/package.json", import.meta.url),
+  );
+  const wasm = require.resolve("@embedpdf/pdfium/pdfium.wasm");
+  const digest = async (file) =>
+    createHash("sha256")
+      .update(await readFile(file))
+      .digest("hex");
+  const pinned = "5e4cd023c3dad4a895b3571ca573d3fc51bac6de48360d95283134385b954eaa"; // @embedpdf/pdfium 2.15.1
+  assert.equal(await digest(wasm), pinned, "Installed PDFium differs from the reviewed npm binary");
+  const copies = (await readdir(join(directory, "assets"))).filter((file) =>
+    /^pdfium-.*\.wasm$/.test(file),
+  );
+  assert.equal(copies.length, 1, "Expected exactly one PDFium Wasm in the Reader bundle");
+  assert.equal(
+    await digest(join(directory, "assets", copies[0])),
+    pinned,
+    "Bundled PDFium differs from the reviewed npm binary",
+  );
 }
 
 export function staticClosure(chunks, roots) {
@@ -117,6 +141,7 @@ async function main() {
   const directory = resolve(
     process.argv[2] ?? join(dirname(fileURLToPath(import.meta.url)), "../dist"),
   );
+  await checkBundledPdfium(directory);
   const assets = await checkOfflineBundle(directory);
   console.log(
     `Offline shell verified: ${assets} precached assets (including lazy chunks, workers and WASM).`,
