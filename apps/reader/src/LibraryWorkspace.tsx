@@ -17,6 +17,7 @@ import { BrowserExtensionDiscovery } from "./BrowserExtensionHelp.js";
 import { CitationQualitySummary } from "./CitationQualitySummary.js";
 import { CollectionAnnotations } from "./CollectionAnnotations.js";
 import { ContinueReading } from "./ContinueReading.js";
+import { warmLibraryPdfRenderer } from "./document-renderers.js";
 import { readerErrorMessage } from "./errors.js";
 import { FilterIcon, MoreIcon, LibraryIcon, PlusIcon, SearchIcon } from "./icons.js";
 import { importHref } from "./import-navigation.js";
@@ -240,6 +241,10 @@ export function LibraryWorkspace({
     [matches, allSources, collapsed, flatParts, filter.query, indexLoading],
   );
   const sources = parts.sources;
+  useEffect(
+    () => (focused && mode === "sources" ? warmLibraryPdfRenderer(sources) : undefined),
+    [focused, mode, sources],
+  );
   const togglePart = (id: SourceId): void =>
     setCollapsed((previous) => {
       const next = new Set(previous);
