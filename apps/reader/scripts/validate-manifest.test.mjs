@@ -67,9 +67,11 @@ test("an explicit LAB development manifest binds only its exact app-loopback ori
   assert.deepEqual(manifest.installation_origins.lab, { "app-runtime": ["http://127.0.0.1:5173"] });
   assert.deepEqual(manifest.installation_origins.staging, {
     "app-runtime": ["https://staging.mdbase-reader.pages.dev"],
+    mobile: ["capacitor://staging.mdbase-reader.pages.dev"],
   });
   assert.deepEqual(manifest.installation_origins.production, {
     "app-runtime": ["https://reader.mdbase.dev"],
+    mobile: ["capacitor://reader.mdbase.dev"],
   });
   assert.throws(() => assertValidReaderManifest(manifest));
   assert.doesNotThrow(() => assertValidReaderManifest(manifest, { allowLocal: true }));
@@ -80,6 +82,7 @@ test("staging construction uses its configured HTTPS homepage without local mode
   assert.equal(manifest.homepage, "https://staging.mdbase-reader.pages.dev/");
   assert.deepEqual(manifest.installation_origins.staging, {
     "app-runtime": ["https://staging.mdbase-reader.pages.dev"],
+    mobile: ["capacitor://staging.mdbase-reader.pages.dev"],
   });
   assert.doesNotThrow(() => assertValidReaderManifest(manifest));
   // Canonical origin-format parsing is NOT target authorization. LAB-only app

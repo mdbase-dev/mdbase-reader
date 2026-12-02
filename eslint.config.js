@@ -19,6 +19,7 @@ export default tseslint.config(
       "**/.scratch/**",
       "apps/capacitor/android/**",
       "apps/capacitor/ios/**",
+      "apps/capacitor/www/**", // a copy of the Reader build for the native shells
     ],
   },
   eslint.configs.recommended,

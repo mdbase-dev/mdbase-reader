@@ -1,0 +1,102 @@
+name: Mobile apps
+
+# Builds the Android and iOS shells (apps/capacitor) around the production
+# Reader build. Debug and simulator builds only: no signing identity, store
+# credential or upload is involved.
+
+on:
+  pull_request:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mobile-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  android:
+    name: Android debug build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+          cache: pnpm
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: "21"
+      - run: pnpm install --frozen-lockfile
+      - name: Build the production Reader bundle
+        run: pnpm --filter @mdbase-reader/app build:production
+      - name: Copy it into the Android project
+        working-directory: apps/capacitor
+        run: pnpm web && pnpm exec cap sync android
+      - name: Keep the committed native project in step with its plugins
+        run: test -z "$(git status --porcelain -- apps/capacitor/android)"
+      - name: Build the debug APK
+        working-directory: apps/capacitor/android
+        run: ./gradlew assembleDebug --console=plain
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: mdbase-reader-android-debug
+          path: apps/capacitor/android/app/build/outputs/apk/debug/app-debug.apk
+          retention-days: 14
+
+  ios:
+    name: iOS simulator build
+    runs-on: macos-15
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Build the production Reader bundle
+        run: pnpm --filter @mdbase-reader/app build:production
+      - name: Copy it into the iOS project
+        working-directory: apps/capacitor
+        run: pnpm web && pnpm exec cap sync ios
+      - name: Keep the committed native project in step with its plugins
+        run: test -z "$(git status --porcelain -- apps/capacitor/ios)"
+      - name: Build the simulator app
+        working-directory: apps/capacitor
+        run: >-
+          xcodebuild
+          -project ios/App/App.xcodeproj
+          -scheme App
+          -configuration Debug
+          -destination 'generic/platform=iOS Simulator'
+          -derivedDataPath "$RUNNER_TEMP/reader-ios"
+          CODE_SIGNING_ALLOWED=NO
+          build
+      - name: Check the built app's identity and return scheme
+        run: |
+          plist="$RUNNER_TEMP/reader-ios/Build/Products/Debug-iphonesimulator/App.app/Info.plist"
+          test "$(plutil -extract CFBundleIdentifier raw -o - "$plist")" = dev.mdbase.reader
+          test "$(plutil -extract CFBundleDisplayName raw -o - "$plist")" = "mdbase Reader"
+          test "$(plutil -extract CFBundleURLTypes.0.CFBundleURLSchemes.0 raw -o - "$plist")" = dev.mdbase.reader
+      - name: Package the simulator app
+        run: |
+          cd "$RUNNER_TEMP/reader-ios/Build/Products/Debug-iphonesimulator"
+          zip -qry "$RUNNER_TEMP/mdbase-reader-ios-simulator.zip" App.app
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: mdbase-reader-ios-simulator
+          path: ${{ runner.temp }}/mdbase-reader-ios-simulator.zip
+          retention-days: 14

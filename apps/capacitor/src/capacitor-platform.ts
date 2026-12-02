@@ -1,17 +1,10 @@
 import { Browser } from "@capacitor/browser";
 import { Directory, Filesystem } from "@capacitor/filesystem";
-import { Preferences } from "@capacitor/preferences";
+import { Share } from "@capacitor/share";
 import { t } from "@lingui/core/macro";
-import { pickBrowserFile } from "@mdbase-reader/platform";
+import { BrowserStorage, pickBrowserFile } from "@mdbase-reader/platform";
 
-import type { ListableStorage, ReaderPlatform } from "@mdbase-reader/platform";
-
-const storage: ListableStorage = {
-  get: async (key) => (await Preferences.get({ key })).value,
-  keys: async (prefix) => (await Preferences.keys()).keys.filter((key) => key.startsWith(prefix)),
-  set: async (key, value) => Preferences.set({ key, value }),
-  remove: async (key) => Preferences.remove({ key }),
-};
+import type { ReaderPlatform } from "@mdbase-reader/platform";
 
 function blobToBase64(blob: Blob): Promise<string> {
   return new Promise((resolve, reject) => {
@@ -28,17 +21,41 @@ function blobToBase64(blob: Blob): Promise<string> {
   });
 }
 
+/** A file name that stays one path segment in the app's cache directory. */
+function cacheFileName(name: string): string {
+  const safe = name.replaceAll(/[\p{Cc}\\/:*?"<>|]/gu, "-").trim();
+  return safe && safe !== "." && safe !== ".." ? safe : "export";
+}
+
+/**
+ * The native shells keep the web app's storage (the WebView's own
+ * `localStorage` and IndexedDB stay on the device with the app) and file
+ * picking (the WebView offers the system document picker), and replace the
+ * two things a WebView cannot do: downloads and opening another app's page.
+ */
 export function createCapacitorPlatform(): ReaderPlatform {
   return {
     kind: "capacitor",
-    storage,
+    storage: new BrowserStorage(),
     pickFile: pickBrowserFile,
     async saveFile(name, blob) {
-      await Filesystem.writeFile({
-        path: name,
+      // A WebView has no downloads folder. Write the export to the app's cache
+      // and offer the system share sheet, where people can save it to Files,
+      // Drive or another app.
+      const written = await Filesystem.writeFile({
+        path: `exports/${cacheFileName(name)}`,
         data: await blobToBase64(blob),
-        directory: Directory.Documents,
+        directory: Directory.Cache,
+        recursive: true,
       });
+      try {
+        await Share.share({ title: name, files: [written.uri] });
+      } catch (reason) {
+        // Closing the share sheet is not a failure.
+        if (!/cancel/iu.test(reason instanceof Error ? reason.message : String(reason))) {
+          throw reason;
+        }
+      }
     },
     async openExternal(url) {
       await Browser.open({ url: url.toString() });

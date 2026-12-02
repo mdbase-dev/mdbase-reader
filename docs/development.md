@@ -232,7 +232,7 @@ pnpm --filter @mdbase-reader/zotero-exporter test
 
 See its [README](../apps/zotero-exporter/README.md) for installation and export
 scope. `apps/electron` contains the sandboxed main process and isolated preload;
-`apps/capacitor` contains the native configuration and platform adapter.
+`apps/capacitor` contains the Android and iOS apps; see [mobile apps](mobile-apps.md).
 
 ## Architecture
 

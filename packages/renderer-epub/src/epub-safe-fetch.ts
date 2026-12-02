@@ -1,5 +1,6 @@
 import { t } from "@lingui/core/macro";
 
+import { publicationFetch, requestUrl } from "./epub-memory-resources.js";
 import { inlinePublicationResources } from "./epub-resource-inlining.js";
 
 import type { FetchImplementation } from "@readium/shared";
@@ -23,7 +24,7 @@ const ACTIVE_URL_PREFIXES = [
 const MAX_ACTIVE_URL_PREFIX_LENGTH = Math.max(...ACTIVE_URL_PREFIXES.map(({ length }) => length));
 
 export const safePublicationFetch: FetchImplementation = async (input, init) => {
-  const response = await fetch(input, init);
+  const response = await publicationFetch(input, init);
   if (!response.ok || (init?.method ?? "GET").toUpperCase() === "HEAD") {
     return response;
   }
@@ -32,7 +33,8 @@ export const safePublicationFetch: FetchImplementation = async (input, init) => 
     return response;
   }
   const publication = sanitizePublicationDocument(await response.text(), mediaType);
-  await inlinePublicationResources(publication, response.url);
+  // A response held in page memory has no URL of its own.
+  await inlinePublicationResources(publication, response.url || requestUrl(input));
   const sanitized = new XMLSerializer().serializeToString(publication);
   const headers = new Headers(response.headers);
   headers.delete("content-length");

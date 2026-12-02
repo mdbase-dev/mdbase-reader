@@ -4,11 +4,24 @@
   "name": "mdbase Reader",
   "homepage": "https://reader.mdbase.dev/",
   "icon": "https://reader.mdbase.dev/favicon.svg",
-  "redirect_uris": ["https://reader.mdbase.dev/"],
+  "redirect_uris": [
+    "https://reader.mdbase.dev/",
+    "https://reader.mdbase.dev/?via=app",
+    "dev.mdbase.reader://auth/mdbase/callback"
+  ],
   "installation_origins": {
-    "lab": { "app-runtime": ["https://lab.mdbase-reader.pages.dev"] },
-    "staging": { "app-runtime": ["https://staging.mdbase-reader.pages.dev"] },
-    "production": { "app-runtime": ["https://reader.mdbase.dev"] }
+    "lab": {
+      "app-runtime": ["https://lab.mdbase-reader.pages.dev"],
+      "mobile": ["capacitor://lab.mdbase-reader.pages.dev"]
+    },
+    "staging": {
+      "app-runtime": ["https://staging.mdbase-reader.pages.dev"],
+      "mobile": ["capacitor://staging.mdbase-reader.pages.dev"]
+    },
+    "production": {
+      "app-runtime": ["https://reader.mdbase.dev"],
+      "mobile": ["capacitor://reader.mdbase.dev"]
+    }
   },
   "requirements": {
     "access": "full_collection",

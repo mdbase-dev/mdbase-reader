@@ -1,3 +1,5 @@
+import { publicationFetch } from "./epub-memory-resources.js";
+
 const PUBLICATION_PATH = /^\/__mdbase-reader\/epub\/[^/]+\//u;
 const EMBEDDED_RESOURCE_LIMIT = 32 * 1024 * 1024;
 const CSS_URL = /url\(\s*(?:(["'])(.*?)\1|([^)]*?))\s*\)/giu;
@@ -14,7 +16,7 @@ type FetchResource = (input: RequestInfo | URL, init?: RequestInit) => Promise<R
 export async function inlinePublicationResources(
   document: Document,
   documentUrl: string,
-  fetchResource: FetchResource = (input, init) => fetch(input, init),
+  fetchResource: FetchResource = publicationFetch,
 ): Promise<void> {
   const inliner = new PublicationResourceInliner(documentUrl, fetchResource);
   await Promise.all([

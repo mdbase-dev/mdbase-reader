@@ -5,7 +5,11 @@ import { resolve } from "node:path";
 import { contractDigest } from "@mdbase-dev/mdbase";
 import { parse as parseYaml } from "yaml";
 
-import { readerDeployments } from "./deployment-environment.mjs";
+import {
+  readerDeployments,
+  readerIosOrigin,
+  readerRedirectUris,
+} from "./deployment-environment.mjs";
 
 // Pack releases are immutable independently of the data contracts they provide.
 // beta.2 was used historically; do not reuse it even though the contracts remain beta.1.
@@ -201,7 +205,7 @@ export async function buildReaderManifest({
     name: "mdbase Reader",
     homepage: appUrl,
     icon: new URL("favicon.svg", appUrl).href,
-    redirect_uris: [appUrl],
+    redirect_uris: readerRedirectUris(appUrl),
     // The one app identity installs from its exact origin in each environment;
     // the SDK refuses an origin not declared for the build's environment.
     installation_origins: readerInstallationOrigins({ labOrigin: normalizedOrigin }),
@@ -245,7 +249,9 @@ export function readerInstallationOrigins({ labOrigin } = {}) {
   const origins = Object.fromEntries(
     Object.entries(readerDeployments).map(([environment, deployment]) => [
       environment,
-      { "app-runtime": [deployment.origin] },
+      // The Android shell serves its pages from the deployment origin itself;
+      // the iOS shell from capacitor:// on the same host, a mobile origin.
+      { "app-runtime": [deployment.origin], mobile: [readerIosOrigin(deployment.origin)] },
     ]),
   );
   // Only an explicitly requested LAB development manifest carries this exact

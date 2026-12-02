@@ -1,4 +1,5 @@
 import { Trans } from "@lingui/react/macro";
+import { nativeGrantHandoff } from "@mdbase-reader/capacitor/grant-return";
 import { lazy, StrictMode, Suspense } from "react";
 import { createRoot } from "react-dom/client";
 
@@ -20,6 +21,7 @@ import { completeAppGrantCallback } from "./grant-callback.js";
 import { ReaderI18nProvider } from "./i18n.js";
 import { importService } from "./import-navigation.js";
 import { keepFocusedFieldInView } from "./keep-focused-field-in-view.js";
+import { nativeShellPlatform, startNativeShell } from "./native-shell.js";
 import "./environment-badge.css";
 import { setupPwaInstall } from "./pwa-install.js";
 import { ReaderBoot } from "./ReaderBoot.js";
@@ -35,11 +37,22 @@ const NativeImportPage = lazy(async () => ({
 // Every build environment (lab, staging, production) opens collections through
 // the public SDK entry; the build names its exact environment or refuses.
 const SdkReader = lazy(async () => {
-  const [{ SdkReaderRoot }, { readerSdk }] = await Promise.all([
+  const nativePlatform = nativeShellPlatform();
+  const [{ SdkReaderRoot }, { readerSdk, readerManifest }] = await Promise.all([
     import("./SdkReaderRoot.js"),
     import("./sdk-application.js"),
   ]);
-  const sdk = readerSdk();
+  // A native shell installs its platform services before the workspace opens,
+  // and its sign-in returns from the system browser rather than a popup.
+  const native = nativePlatform
+    ? await startNativeShell(
+        readerBuildEnvironment(import.meta.env.VITE_MDBASE_ENV),
+        nativePlatform,
+        readerManifest,
+      )
+    : null;
+  const sdk = readerSdk(native ?? undefined);
+  native?.follow(sdk);
   return {
     default: ({ service }: { service?: ImportService }) =>
       service ? (
@@ -52,9 +65,12 @@ const SdkReader = lazy(async () => {
   };
 });
 
-const stopPwaInstall = setupPwaInstall("mdbase reader");
-if (import.meta.hot) {
-  import.meta.hot.dispose(stopPwaInstall);
+// The app stores install the native shells; they offer no web-app installation.
+if (!nativeShellPlatform()) {
+  const stopPwaInstall = setupPwaInstall("mdbase reader");
+  if (import.meta.hot) {
+    import.meta.hot.dispose(stopPwaInstall);
+  }
 }
 
 const root = document.querySelector<HTMLElement>("#root");
@@ -70,9 +86,21 @@ const migrationService = importService(location.pathname);
 const preview = new URL(location.href).searchParams.has("preview");
 const buildEnvironment =
   preview && !migrationService ? null : readerBuildEnvironment(import.meta.env.VITE_MDBASE_ENV);
+// A grant the Android app asked for returns here in the system browser: hand
+// it back to the app, which is waiting for it.
+const appHandoff =
+  buildEnvironment !== null && !nativeShellPlatform()
+    ? nativeGrantHandoff(new URL(location.href))
+    : null;
+if (appHandoff) {
+  location.replace(appHandoff);
+}
 // The Private collection consent popup returns here. It hands the result to
 // the waiting reader tab and closes, without starting a second mdbase entry.
-const grantCallback = buildEnvironment !== null && completeAppGrantCallback(new URL(location.href));
+const grantCallback =
+  buildEnvironment !== null &&
+  appHandoff === null &&
+  completeAppGrantCallback(new URL(location.href));
 createRoot(root).render(
   <StrictMode>
     <ReaderI18nProvider>
@@ -80,7 +108,13 @@ createRoot(root).render(
         <FeedbackRoot>
           <EnvironmentBadge />
           <ReaderErrorBoundary>
-            {grantCallback ? (
+            {appHandoff ? (
+              <p className="reader-grant-callback">
+                <a href={appHandoff}>
+                  <Trans>Return to the mdbase Reader app</Trans>
+                </a>
+              </p>
+            ) : grantCallback ? (
               <p className="reader-grant-callback">
                 <Trans>You can close this window.</Trans>
               </p>

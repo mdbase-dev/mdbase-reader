@@ -1,5 +1,8 @@
 import { inventoryDirectory } from "../lib/native-publish-bytes.mjs";
-import { readerDeployments } from "../../apps/reader/scripts/deployment-environment.mjs";
+import {
+  readerDeployments,
+  readerRedirectUris,
+} from "../../apps/reader/scripts/deployment-environment.mjs";
 export function classifyAsset(path) {
   if (path === ".well-known/mdbase-app.json") return "manifest";
   if (path.startsWith(".well-known/") || /trust/iu.test(path)) return "trust";
@@ -56,8 +59,7 @@ export function assertBuiltTarget({ target, manifest, routes }) {
   const origin = readerDeployments[target].origin;
   if (
     manifest.homepage !== `${origin}/` ||
-    manifest.redirect_uris?.length !== 1 ||
-    manifest.redirect_uris[0] !== `${origin}/` ||
+    JSON.stringify(manifest.redirect_uris) !== JSON.stringify(readerRedirectUris(`${origin}/`)) ||
     !manifest.installation_origins?.[target]?.["app-runtime"]?.includes(origin)
   )
     throw new Error("Refusing: built manifest is not bound to the exact target");

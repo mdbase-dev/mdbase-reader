@@ -1,8 +1,9 @@
-import { createReaderRuntimeServices, createWebPlatform } from "@mdbase-reader/platform";
+import { createReaderRuntimeServices } from "@mdbase-reader/platform";
 import { lazy, Suspense, useMemo, type JSX } from "react";
 
 import { ConnectWorkspaceGateway } from "./connect-workspace.js";
 import { ConnectedDocument } from "./ConnectedDocument.js";
+import { readerPlatform } from "./reader-platform.js";
 import { ReaderBoot } from "./ReaderBoot.js";
 import { requestedAnnotation, requestedSourceId } from "./SourceDeepLink.js";
 
@@ -13,8 +14,8 @@ export const loadReaderApp = (): Promise<{ readonly ReaderApp: typeof ReaderAppC
   import("./ReaderApp.js");
 const ReaderApp = lazy(async () => ({ default: (await loadReaderApp()).ReaderApp }));
 
-const readerPlatform = createWebPlatform();
-const runtimeServices = createReaderRuntimeServices(readerPlatform.storage);
+// Every platform keeps Reader's preferences in this page's own storage.
+const runtimeServices = createReaderRuntimeServices(readerPlatform().storage);
 
 /** The reading workspace over one opened collection, from Connect or the native SDK. */
 export function ReaderWorkspace({
@@ -49,9 +50,9 @@ export function ReaderWorkspace({
         gateway={gateway}
         initialSourceId={requestedSourceId(location.href, opened.collectionId)}
         initialAnnotation={requestedAnnotation(location.href, opened.collectionId)}
-        saveFile={(name, blob) => readerPlatform.saveFile(name, blob)}
+        saveFile={(name, blob) => readerPlatform().saveFile(name, blob)}
         pickSourceFile={() =>
-          readerPlatform.pickFile([
+          readerPlatform().pickFile([
             ".pdf",
             ".epub",
             ".html",

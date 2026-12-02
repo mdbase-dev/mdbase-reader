@@ -3,20 +3,31 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./grant-return": "./src/grant-return.ts"
+  },
   "scripts": {
     "build": "tsc -p tsconfig.build.json && node ../../scripts/compile-native-macros.mjs dist",
     "test": "vitest run --passWithNoTests --config ../../vitest.config.mjs",
-    "typecheck": "tsc -p tsconfig.json"
+    "typecheck": "tsc -p tsconfig.json",
+    "web": "node scripts/prepare-web.mjs",
+    "sync": "pnpm web && cap sync",
+    "android:debug": "pnpm sync android && cd android && ./gradlew assembleDebug",
+    "icons": "node scripts/write-native-icons.mjs && npx --yes @capacitor/assets@3.0.5 generate --android --ios --iconBackgroundColor '#fcfcfd' --iconBackgroundColorDark '#fcfcfd' --splashBackgroundColor '#f7f4f0' --splashBackgroundColorDark '#100e0c'"
   },
   "dependencies": {
-    "@capacitor/browser": "latest",
-    "@capacitor/core": "latest",
-    "@capacitor/filesystem": "latest",
-    "@capacitor/preferences": "latest",
+    "@capacitor/app": "8.1.1",
+    "@capacitor/browser": "8.0.2",
+    "@capacitor/core": "8.4.2",
+    "@capacitor/filesystem": "8.1.5",
+    "@capacitor/share": "8.0.3",
     "@lingui/core": "6.10.1",
     "@mdbase-reader/platform": "workspace:*"
   },
   "devDependencies": {
-    "@capacitor/cli": "latest"
+    "@capacitor/android": "8.4.2",
+    "@capacitor/cli": "8.4.2",
+    "@capacitor/ios": "8.4.2"
   }
 }
