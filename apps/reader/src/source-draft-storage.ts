@@ -38,36 +38,13 @@ export function readSourceDraft(storage: DraftStorage, source: Source): StoredSo
   return draft as StoredSourceDraft;
 }
 
-export function writeSourceDraft(
+// A completed older request must never erase a newer draft (including another window's).
+export function clearSourceDraft(
   storage: DraftStorage,
   source: Source,
-  body: string,
-  options: Partial<Omit<StoredSourceDraft, "version" | "body">> = {},
+  expected: StoredSourceDraft,
 ): void {
-  const { recovery } = options;
-  const value: StoredSourceDraft = {
-    version: 1,
-    baseRevision: options.baseRevision ?? source.recordRevision,
-    baseBody: options.baseBody ?? source.body,
-    body,
-    ...(options.savedOnDevice ? { savedOnDevice: true } : {}),
-    ...(options.unresolvedConflict ? { unresolvedConflict: true } : {}),
-    ...(recovery
-      ? {
-          recovery: {
-            mutationId: recovery.mutationId,
-            recordId: recovery.recordId,
-            baseRevision: recovery.baseRevision,
-          },
-        }
-      : {}),
-  };
-  storage.setItem(sourceDraftKey(source), JSON.stringify(value));
-}
-
-// A completed older request must never erase a newer draft (including another window's).
-export function clearSourceDraft(storage: DraftStorage, source: Source, savedBody: string): void {
-  if (readSourceDraft(storage, source)?.body === savedBody) {
+  if (JSON.stringify(readSourceDraft(storage, source)) === JSON.stringify(expected)) {
     storage.removeItem(sourceDraftKey(source));
   }
 }

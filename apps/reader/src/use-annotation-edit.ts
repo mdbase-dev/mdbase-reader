@@ -26,6 +26,7 @@ interface AnnotationEditController {
   readonly session: AnnotationEditSession;
   readonly conflict: Annotation | null;
   readonly status: AnnotationEditSnapshot["status"];
+  readonly needsReview: boolean;
   readonly locked: boolean;
   readonly problem: string | null;
   readonly canSave: boolean;
@@ -117,7 +118,21 @@ export function useAnnotationEdit(props: AnnotationEditProps): AnnotationEditCon
       session.getSnapshot().status !== "saving" &&
       !session.getSnapshot().locked
     ) {
-      session.discard();
+      if (await session.discard()) {
+        onCancel();
+      }
+    }
+  };
+  const resolve = async (choice: "local" | "remote"): Promise<void> => {
+    if (locked || !session.ownsEditor(editorOwner)) {
+      return;
+    }
+    if (!(await session.resolve(choice))) {
+      return;
+    }
+    if (choice === "local") {
+      save();
+    } else {
       onCancel();
     }
   };
@@ -127,6 +142,7 @@ export function useAnnotationEdit(props: AnnotationEditProps): AnnotationEditCon
     session,
     conflict: snapshot.conflict,
     status: snapshot.status,
+    needsReview: !!snapshot.needsReview,
     locked,
     problem: deletion.problem ?? snapshot.problem,
     canSave:
@@ -145,16 +161,6 @@ export function useAnnotationEdit(props: AnnotationEditProps): AnnotationEditCon
       session.claimEditor(editorOwner, true);
     },
     discard: () => void discard(),
-    resolve: (choice) => {
-      if (locked || !session.ownsEditor(editorOwner)) {
-        return;
-      }
-      session.resolve(choice);
-      if (choice === "local") {
-        save();
-      } else {
-        onCancel();
-      }
-    },
+    resolve: (choice) => void resolve(choice),
   };
 }

@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { chromeStorageMirror } from "./chrome-storage.js";
-import { emptyDraft, loadDraft, saveDraft } from "./drafts.js";
+import { emptyDraft, loadDraft, saveDraft, sessionCheckpoints } from "./drafts.js";
 import { pageStatusEnabled } from "./page-status.js";
 import { fakeChrome } from "./testing/fake-chrome.js";
 
@@ -42,6 +42,34 @@ describe("session drafts", () => {
       selection,
     });
     await expect(loadDraft(5, "https://example.com/story")).resolves.toBeNull();
+  });
+
+  it("keeps only the winning panel's record draft for this browser session", async () => {
+    const fake = fakeChrome();
+    vi.stubGlobal("chrome", fake.chrome);
+    let last = Promise.resolve();
+    const request = vi.fn((_name: string, work: () => Promise<void>) => {
+      const next = last.then(work);
+      last = next.catch(() => undefined);
+      return next;
+    });
+    vi.stubGlobal("navigator", { locks: { request } });
+    const first = { revision: "first", value: "old text" };
+    const second = { revision: "second", value: "new text" };
+    await sessionCheckpoints.replace("note", null, first);
+    const [edit, staleClear] = await Promise.allSettled([
+      sessionCheckpoints.replace("note", first.revision, second),
+      sessionCheckpoints.replace("note", first.revision, null),
+    ]);
+    expect(edit.status).toBe("fulfilled");
+    expect(staleClear.status).toBe("rejected");
+    expect(await sessionCheckpoints.read("note")).toEqual(second);
+    expect(request.mock.calls.map(([name]) => name)).toEqual(
+      Array(3).fill("record-checkpoint:note"),
+    );
+    expect(fake.local.size).toBe(0);
+    fake.session.clear();
+    expect(await sessionCheckpoints.read("note")).toBeNull();
   });
 
   it("does not keep empty drafts", async () => {

@@ -1,5 +1,6 @@
 // @vitest-environment happy-dom
 import "fake-indexeddb/auto";
+import { openReaderRecord } from "@mdbase-reader/connect";
 import {
   annotationId,
   collectionId,
@@ -45,7 +46,7 @@ afterEach(async () => {
   vi.useRealTimers();
   vi.restoreAllMocks();
 });
-it("does not write device storage while typing/saving and warns until the collection commits", async () => {
+it("uses the SDK checkpoint during save and warns until the collection commits", async () => {
   const native = await editorFixture();
   closes.push(native.close);
   const persist = vi.spyOn(native.app.client(), "update");
@@ -53,8 +54,15 @@ it("does not write device storage while typing/saving and warns until the collec
   sessions.push(session);
   session.start();
   await vi.waitFor(() => expect(session.getSnapshot().status).toBe("saved"));
-  const put = vi.spyOn(IDBObjectStore.prototype, "put"),
-    remove = vi.spyOn(IDBObjectStore.prototype, "delete");
+  const lease = await openReaderRecord(
+    native.app.mdbase,
+    native.annotation.collectionId,
+    native.annotation,
+  );
+  let stored = false;
+  const stop = lease.session.subscribe(() => {
+    stored ||= lease.session.getSnapshot().checkpoint?.stored === true;
+  });
   const local = vi.spyOn(Storage.prototype, "setItem");
   for (let i = 0; i < 40; i += 1) {
     session.edit(`Latest ${String(i)}`);
@@ -68,8 +76,10 @@ it("does not write device storage while typing/saving and warns until the collec
   const saved = new Event("beforeunload", { cancelable: true });
   window.dispatchEvent(saved);
   expect(saved.defaultPrevented).toBe(false);
-  expect(put).not.toHaveBeenCalled();
-  expect(remove).not.toHaveBeenCalled();
+  expect(stored).toBe(true);
+  await vi.waitFor(() => expect(lease.session.getSnapshot().checkpoint?.stored).toBe(false));
+  stop();
+  lease.release();
   expect(local).not.toHaveBeenCalled();
 });
 it("warns before losing an unfinished new annotation, without checkpointing its comment", async () => {
@@ -122,12 +132,7 @@ it("retains an acknowledged offline comment when the replica later refuses it", 
   await vi.waitFor(() => expect(session.getSnapshot().status).toBe("saved"));
   session.edit("Local pending comment");
   await session.save();
-  await vi.waitFor(() =>
-    expect(annotationDraftSnapshot(session.key)).toMatchObject({
-      saved: true,
-      value: { body: "Local pending comment", savedOnDevice: true },
-    }),
-  );
+  expect(session.getText()).toBe("Local pending comment");
   const [pending] = await client.pendingWrites();
   replica.reject(pending!.receipt.mutation);
   replica.editElsewhere(native.annotation.path!, { body: "Other device's comment" });
@@ -135,13 +140,13 @@ it("retains an acknowledged offline comment when the replica later refuses it", 
     expect(session.getSnapshot().conflict?.body).toBe("Other device's comment"),
   );
   expect(session.getText()).toBe("Local pending comment");
-  session.resolve("remote");
+  await session.resolve("remote");
   await vi.waitFor(() => expect(annotationDraftSnapshot(session.key).value).toBeNull());
   expect(session.getText()).toBe("Other device's comment");
 });
 
 it.each(["local", "remote"] as const)(
-  "retains edits to a recovered conflict until choosing %s",
+  "keeps a recovered conflict paused until choosing %s",
   async (choice) => {
     const native = await editorFixture();
     closes.push(native.close);
@@ -156,18 +161,10 @@ it.each(["local", "remote"] as const)(
     await session.save();
     const peer = session.getSnapshot().conflict!;
     expect(peer.body).toBe("Peer comment");
-    session.edit("Combined comment");
+    session.edit("Attempted edit during review");
+    expect(session.getText()).toBe("Recovered comment");
     detach();
-    await vi.waitFor(() =>
-      expect(annotationDraftSnapshot(session.key)).toMatchObject({
-        saved: true,
-        value: {
-          body: "Combined comment",
-          baseBody: native.annotation.body,
-          unresolvedConflict: true,
-        },
-      }),
-    );
+    expect(annotationDraftSnapshot(session.key).value).toBeNull();
     const reopened = new AnnotationEditSession(native.app.mdbase, peer);
     sessions.push(reopened);
     reopened.start();
@@ -175,17 +172,17 @@ it.each(["local", "remote"] as const)(
     const readBody = async (): Promise<string | undefined> =>
       (await native.app.client().get({ path: peer.path! }, { include: { body: true } })).body;
     expect(await readBody()).toBe("Peer comment");
-    expect(reopened.getText()).toBe("Combined comment");
+    expect(reopened.getText()).toBe("Recovered comment");
     expect(reopened.getSnapshot().conflict?.body).toBe("Peer comment");
-    reopened.resolve(choice);
+    await reopened.resolve(choice);
     await reopened.save();
-    expect(await readBody()).toBe(choice === "local" ? "Combined comment" : "Peer comment");
+    expect(await readBody()).toBe(choice === "local" ? "Recovered comment" : "Peer comment");
     await vi.waitFor(() => expect(annotationDraftSnapshot(session.key).value).toBeNull());
   },
 );
 
 it.each(["before open", "while open"])(
-  "clears an annotation conflict when the peer matches %s",
+  "waits for a choice when the peer matches %s",
   async (when) => {
     const native = await editorFixture();
     closes.push(native.close);
@@ -209,9 +206,10 @@ it.each(["before open", "while open"])(
       native.app.replica().editElsewhere(native.annotation.path!, { body });
     }
     await vi.waitFor(() => {
-      expect(session.getSnapshot()).toMatchObject({ conflict: null, status: "saved" });
+      expect(session.getSnapshot()).toMatchObject({ conflict: { body }, needsReview: true });
       expect(annotationDraftSnapshot(session.key).value).toBeNull();
     });
+    await session.resolve("remote");
     expect(session.getText()).toBe(body);
     expect(update).not.toHaveBeenCalled();
   },

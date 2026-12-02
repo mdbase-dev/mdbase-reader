@@ -1,9 +1,10 @@
+import { openReaderRecord } from "@mdbase-reader/connect";
 import { mdbaseError } from "@mdbase-reader/connect/testing";
 import { afterEach, expect, it, vi } from "vitest";
 
-import { draftStorage, editorFixture } from "./editor.fixtures.js";
+import { draftStorage, editorFixture, writeSourceDraft } from "./editor.fixtures.js";
 import { SourceDraftSession } from "./source-draft-session.js";
-import { readSourceDraft, sourceDraftKey, writeSourceDraft } from "./source-draft-storage.js";
+import { readSourceDraft } from "./source-draft-storage.js";
 import { seededIndex } from "./state-machine.test-fixtures.js";
 import { trackUnstoredSourceChanges } from "./unsaved-source-drafts.js";
 
@@ -59,7 +60,7 @@ it("notifies every editing view synchronously", async () => {
   expect(session.getSnapshot().status).toBe("saved");
 });
 it("keeps a newer edit typed during a held write", async () => {
-  const { session, app, storage, source } = await fixture();
+  const { session, app, source } = await fixture();
   const update = app.client().update.bind(app.client());
   let release!: () => void;
   const held = new Promise<void>((resolve) => {
@@ -77,7 +78,7 @@ it("keeps a newer edit typed during a held write", async () => {
   release();
   await saving;
   if (session.getSnapshot().status !== "saved") {
-    expect(readSourceDraft(storage, source)?.body).toBe("Newer edit");
+    expect(session.getText()).toBe("Newer edit");
   }
   await session.save();
   expect(session.getText()).toBe("Newer edit");
@@ -86,15 +87,15 @@ it("keeps a newer edit typed during a held write", async () => {
   );
 });
 it("retains pending device writes until the SDK confirms them", async () => {
-  const { session, app, storage, source } = await fixture();
+  const { session, app } = await fixture();
   app.replica().setOnline(false);
   session.edit("Offline text");
   await session.save();
   expect(app.client().ledger.getSnapshot().pending).toHaveLength(1);
-  expect(readSourceDraft(storage, source)?.body).toBe("Offline text");
+  expect(session.getSnapshot()).toMatchObject({ body: "Offline text", locallySaved: true });
   app.replica().setOnline(true);
   await vi.waitFor(() => expect(app.client().ledger.getSnapshot().pending).toHaveLength(0));
-  await vi.waitFor(() => expect(storage.getItem(sourceDraftKey(source))).toBeNull());
+  await vi.waitFor(() => expect(session.getSnapshot().locallySaved).toBe(false));
 });
 it("offers a recovered body conflict before sending any new write", async () => {
   const native = await editorFixture();
@@ -112,7 +113,7 @@ it("offers a recovered body conflict before sending any new write", async () => 
     conflict: { body: "Other device text" },
   });
   expect(update).not.toHaveBeenCalled();
-  session.resolve("remote");
+  await session.resolve("remote");
   expect(session.getText()).toBe("Other device text");
   expect(update).not.toHaveBeenCalled();
 });
@@ -143,15 +144,10 @@ it.each([false, true])(
       (await native.app.client().get({ path: peer.path }, { include: { body: true } })).body,
     ).toBe(collectionBody);
     expect(reopened.getSnapshot()).toMatchObject({
-      body: "Merged draft in progress",
+      body: "Recovered local text",
       conflict: { body: collectionBody },
     });
-    expect(readSourceDraft(storage, peer)).toMatchObject({
-      body: "Merged draft in progress",
-      baseBody: native.source.body,
-      baseRevision: native.source.recordRevision,
-      unresolvedConflict: true,
-    });
+    expect(readSourceDraft(storage, peer)).toBeNull();
   },
 );
 it("rebases recovered text after an explicit local choice", async () => {
@@ -163,7 +159,7 @@ it("rebases recovered text after an explicit local choice", async () => {
   const session = new SourceDraftSession(native.app.mdbase, native.source, storage, vi.fn());
   cleanup.push(() => trackUnstoredSourceChanges(session, false));
   await session.save();
-  session.resolve("local");
+  await session.resolve("local");
   await session.save();
   expect(session.getSnapshot()).toMatchObject({
     status: "saved",
@@ -180,6 +176,8 @@ it("does not turn a metadata-only revision change into a body conflict", async (
   const session = new SourceDraftSession(native.app.mdbase, native.source, storage, vi.fn());
   cleanup.push(() => trackUnstoredSourceChanges(session, false));
   await session.save();
+  expect(session.getSnapshot().recovered).toBe(true);
+  await session.resolve("local");
   expect(session.getSnapshot()).toMatchObject({
     status: "saved",
     body: "Recovered text",
@@ -190,7 +188,8 @@ it("does not turn a metadata-only revision change into a body conflict", async (
   );
 });
 it("keeps the exact SDK recovery reference when confirmation succeeds but readback fails", async () => {
-  const { session, app, storage, source } = await fixture();
+  const { session, app, source } = await fixture();
+  const native = await openReaderRecord(app.mdbase, source.collectionId, source);
   const update = app.client().update.bind(app.client());
   let readbackUnavailable = false;
   const get = app.client().get.bind(app.client());
@@ -206,36 +205,31 @@ it("keeps the exact SDK recovery reference when confirmation succeeds but readba
   });
   session.edit("Ambiguous readback");
   await session.save();
-  const draft = readSourceDraft(storage, source);
-  expect(draft?.recovery).toMatchObject({
+  expect(native.session.getSnapshot().recovery).toMatchObject({
     mutationId: expect.any(String),
     recordId: expect.any(String),
     baseRevision: source.recordRevision,
   });
   readbackUnavailable = false;
+  native.release();
   await session.save();
   expect(writes).toHaveBeenCalledOnce();
   expect(session.getSnapshot()).toMatchObject({ status: "saved", body: "Ambiguous readback" });
 });
-it("reports unavailable checkpoint storage instead of claiming a local save", async () => {
-  const native = await editorFixture();
-  cleanup.push(native.close);
-  const storage = {
-    getItem: () => null,
-    removeItem: vi.fn(),
-    setItem: () => {
-      throw new Error("Storage unavailable");
-    },
-  };
-  const session = new SourceDraftSession(native.app.mdbase, native.source, storage, vi.fn());
-  cleanup.push(() => trackUnstoredSourceChanges(session, false));
-  await session.save();
-  session.edit("Keep this tab");
-  session.subscribe(() => undefined)();
-  expect(session.getSnapshot()).toMatchObject({
-    locallySaved: false,
-    localProblem: expect.any(String),
+it("shows the checkpoint failure, keeps the local text, and refuses to submit", async () => {
+  const { session, app } = await fixture();
+  const submit = vi.spyOn(app.client(), "update");
+  vi.spyOn(IDBObjectStore.prototype, "add").mockImplementation(() => {
+    throw new Error("Storage unavailable");
   });
+  session.edit("Keep this tab");
+  await session.save();
+  expect(session.getSnapshot()).toMatchObject({
+    body: "Keep this tab",
+    locallySaved: false,
+    localProblem: expect.stringMatching(/Saving is paused.*Storage unavailable/u),
+  });
+  expect(submit).not.toHaveBeenCalled();
 });
 
 it("reopens a native source lease after its last saved view closes", async () => {
@@ -243,6 +237,7 @@ it("reopens a native source lease after its last saved view closes", async () =>
   const detach = session.subscribe(vi.fn());
   detach();
   const stop = session.subscribe(vi.fn());
+  await session.save();
   session.edit("After returning");
   await session.save();
   expect(session.getSnapshot()).toMatchObject({ status: "saved", body: "After returning" });
@@ -268,7 +263,7 @@ it.each([398, 719])(
     await session.save();
     expect(session.getSnapshot()).toMatchObject({ body: local, conflict: { body: remote } });
     const keepLocal = seed % 2 === 0;
-    session.resolve(keepLocal ? "local" : "remote");
+    await session.resolve(keepLocal ? "local" : "remote");
     await session.save();
     const chosen = keepLocal ? local : remote;
     expect(session.getText()).toBe(chosen);
@@ -276,7 +271,7 @@ it.each([398, 719])(
     const next = chosen + " offline " + String(draw(100));
     session.edit(next);
     await session.save();
-    expect(readSourceDraft(storage, native.source)?.body).toBe(next);
+    expect(session.getSnapshot()).toMatchObject({ body: next, locallySaved: true });
     native.app.replica().setOnline(true);
     await vi.waitFor(() =>
       expect(native.app.client().ledger.getSnapshot().pending).toHaveLength(0),
@@ -289,13 +284,13 @@ it.each([398, 719])(
 );
 
 it.each(["before open", "while open"])(
-  "clears a source conflict when the peer matches %s",
+  "requires an explicit choice when the peer matches %s",
   async (when) => {
     const native = await editorFixture();
     cleanup.push(native.close);
     const storage = draftStorage();
     const update = vi.spyOn(native.app.client(), "update");
-    let body = "Recovered source";
+    const body = "Recovered source";
     writeSourceDraft(storage, native.source, body, { unresolvedConflict: true });
     if (when === "before open") {
       native.app.replica().editElsewhere(native.source.path, { body });
@@ -305,14 +300,14 @@ it.each(["before open", "while open"])(
     await session.save();
     if (when === "while open") {
       expect(session.getSnapshot().conflict?.body).toBe(native.source.body);
-      // The peer can match the latest edit before the device checkpoint catches up.
-      body = "Edited recovered source";
-      session.edit(body);
+      // A matching peer update still requires review.
+      session.edit("Editing is paused");
       native.app.replica().editElsewhere(native.source.path, { body });
     }
     await vi.waitFor(() =>
-      expect(session.getSnapshot()).toMatchObject({ body, conflict: null, status: "saved" }),
+      expect(session.getSnapshot()).toMatchObject({ body, recovered: true, conflict: { body } }),
     );
+    await session.resolve("remote");
     expect(readSourceDraft(storage, native.source)).toBeNull();
     expect(update).not.toHaveBeenCalled();
   },

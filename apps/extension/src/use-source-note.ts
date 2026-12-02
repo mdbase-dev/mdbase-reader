@@ -16,9 +16,9 @@ export interface SourceNoteController {
 }
 
 type Loaded =
-  | { readonly sourceId: string; readonly status: "loading" }
-  | { readonly sourceId: string; readonly status: "ready"; readonly session: SourceNoteSession }
-  | { readonly sourceId: string; readonly status: "failed"; readonly problem: string };
+  | { readonly key: string; readonly status: "loading" }
+  | { readonly key: string; readonly status: "ready"; readonly session: SourceNoteSession }
+  | { readonly key: string; readonly status: "failed"; readonly problem: string };
 
 /**
  * The saved source's title, tags and literature note, editable in the panel. One note
@@ -31,45 +31,59 @@ export function useSourceNote(
   onSaved: (source: Source) => void,
 ): SourceNoteController {
   const [loaded, setLoaded] = useState<Loaded | null>(null);
-  const sessions = useRef(new Map<string, SourceNoteSession>());
+  const sessions = useRef(new Map<string, Promise<SourceNoteSession>>());
   const sourceId = source?.id ?? null;
-  const current = loaded?.sourceId === sourceId ? loaded : null;
+  const key = source
+    ? JSON.stringify([
+        mdbase?.getSnapshot().signIn?.accountId,
+        source.collectionId,
+        source.replicaId ?? source.id,
+      ])
+    : null;
+  const current = loaded?.key === key ? loaded : null;
   const session = current?.status === "ready" ? current.session : null;
   // A session kept for an earlier page goes on saving; only the shown source is published.
-  const shown = useRef({ sourceId, onSaved });
+  const shown = useRef({ key, onSaved });
   useEffect(() => {
-    shown.current = { sourceId, onSaved };
-  }, [sourceId, onSaved]);
+    shown.current = { key, onSaved };
+  }, [key, onSaved]);
 
   const load = useCallback(() => {
     const connected = collection();
-    if (!sourceId || !connected || !mdbase) {
+    if (!sourceId || !key || !connected || !mdbase) {
       return;
     }
-    const kept = sessions.current.get(sourceId);
-    if (kept) {
-      setLoaded({ sourceId, status: "ready", session: kept });
-      return;
-    }
-    setLoaded({ sourceId, status: "loading" });
-    void connected.sources.get(connected.collectionId, sourceId).then(
-      (full) => {
+    let opening = sessions.current.get(key);
+    if (!opening) {
+      opening = connected.sources.get(connected.collectionId, sourceId).then(async (full) => {
         if (!full) {
           throw new Error(t`This source is no longer in the collection.`);
         }
         const created = new SourceNoteSession(mdbase, full, undefined, (saved) => {
-          if (shown.current.sourceId === saved.id) {
+          if (shown.current.key === key) {
             shown.current.onSaved(saved);
           }
         });
-        sessions.current.set(sourceId, created);
-        void created.start();
-        setLoaded({ sourceId, status: "ready", session: created });
+        await created.start();
+        return created;
+      });
+      sessions.current.set(key, opening);
+    }
+    setLoaded({ key, status: "loading" });
+    void opening.then(
+      (opened) => {
+        if (shown.current.key === key) {
+          setLoaded({ key, status: "ready", session: opened });
+        }
       },
-      (reason: unknown) =>
-        setLoaded({ sourceId, status: "failed", problem: problemMessage(reason) }),
+      (reason: unknown) => {
+        sessions.current.delete(key);
+        if (shown.current.key === key) {
+          setLoaded({ key, status: "failed", problem: problemMessage(reason) });
+        }
+      },
     );
-  }, [mdbase, collection, sourceId]);
+  }, [mdbase, collection, sourceId, key]);
 
   useEffect(() => {
     if (!session) {
@@ -79,19 +93,14 @@ export function useSourceNote(
     const onVisible = (): void => {
       if (document.visibilityState === "visible") {
         session.refresh();
-      } else {
-        session.keepCopy();
       }
     };
     const onFocus = (): void => session.refresh();
-    const onHide = (): void => session.keepCopy();
     document.addEventListener("visibilitychange", onVisible);
     window.addEventListener("focus", onFocus);
-    window.addEventListener("pagehide", onHide);
     return () => {
       document.removeEventListener("visibilitychange", onVisible);
       window.removeEventListener("focus", onFocus);
-      window.removeEventListener("pagehide", onHide);
     };
   }, [session]);
 

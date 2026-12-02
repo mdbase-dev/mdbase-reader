@@ -4623,10 +4623,6 @@ msgstr "Caricamento…"
 msgid "Local citation field counts"
 msgstr "Conteggi locali dei campi della citazione"
 
-#: apps/reader/src/source-draft-session.ts
-msgid "Local draft storage is unavailable or unreadable. Keep this tab open until the note is saved to the collection."
-msgstr "L’archivio locale delle bozze non è disponibile o è illeggibile. Tieni aperta questa scheda finché la nota non viene salvata nella raccolta."
-
 #: apps/reader/src/annotation-drafts.ts
 msgid "Local draft storage is unavailable. Keep this window open until you save."
 msgstr "L’archivio locale delle bozze non è disponibile. Tieni aperta questa finestra fino al salvataggio."
@@ -7253,6 +7249,10 @@ msgstr "Salvato. I nuovi elementi di questa raccolta useranno questi nomi."
 msgid "Saved. The highlights on this page couldn’t be updated; there is no need to save again."
 msgstr "Salvato. Non è stato possibile aggiornare le evidenziazioni su questa pagina; non serve salvare di nuovo."
 
+#: packages/i18n/src/checkpoint-problem.ts
+msgid "Saving is paused because Reader could not keep a local copy. Keep this editor open and retry. {detail}"
+msgstr "Il salvataggio è in pausa perché Reader non ha potuto conservare una copia locale. Lascia aperto questo editor e riprova. {detail}"
+
 #: apps/reader/src/use-annotation-edit.ts
 msgid "Saving may continue in this window, but reloading Reader before it finishes will lose these changes."
 msgstr "Il salvataggio potrebbe proseguire in questa finestra, ma ricaricare Reader prima che finisca farà perdere queste modifiche."
@@ -8588,10 +8588,6 @@ msgctxt "PDF viewer passwordPrompt"
 msgid "This document is password protected. Please enter the password to open it."
 msgstr "Questo documento è protetto da password. Inserisci la password per aprirlo."
 
-#: apps/reader/src/source-draft-session.ts
-msgid "This draft could not be saved locally. Keep this tab open and retry saving to the collection."
-msgstr "Impossibile salvare localmente questa bozza. Tieni aperta questa scheda e riprova a salvare nella raccolta."
-
 #: packages/migration/src/zotero-bundle.ts
 msgid "This export is incomplete. Export again in Zotero."
 msgstr "Questa esportazione è incompleta. Esporta di nuovo da Zotero."
@@ -9390,10 +9386,6 @@ msgstr "Hai lasciato questo capitolo"
 #: apps/reader/src/annotation-owner-copy.ts
 msgid "Your annotation setting keeps new annotations on the book."
 msgstr "L'impostazione delle annotazioni conserva le nuove annotazioni nel libro."
-
-#: apps/extension/src/source-note-session.ts
-msgid "Your browser could not keep a copy of this note. Keep the panel open until it is saved."
-msgstr "Il browser non è riuscito a conservare una copia della nota. Tieni aperto il pannello finché non viene salvata."
 
 #: apps/reader/src/SettingsPage.tsx
 msgid "Your changes to {joined} have not been saved."

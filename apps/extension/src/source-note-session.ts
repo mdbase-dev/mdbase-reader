@@ -1,18 +1,24 @@
-import { i18n } from "@lingui/core";
-import { t as translate, msg } from "@lingui/core/macro";
+import { t as translate } from "@lingui/core/macro";
 import {
   openReaderRecord,
   sourceFromDocument,
   type Mdbase,
   type JsonObject,
-  type RecordLease,
+  type RecordCheckpointStore,
+  type RecordCheckpointOptions,
   type RecordSession,
   type RecordSessionState,
   type RecordSessionSnapshot,
 } from "@mdbase-reader/connect";
 import { describeError } from "@mdbase-reader/connect/native";
+import { checkpointProblemMessage } from "@mdbase-reader/i18n/checkpoint-problem";
 
-import { loadNoteDraft, saveNoteDraft, type NoteDraft } from "./drafts.js";
+import {
+  sessionCheckpoints,
+  loadNoteDraft,
+  clearNoteDraftIfCurrent,
+  type NoteDraft,
+} from "./drafts.js";
 
 import type { Source } from "@mdbase-reader/core";
 
@@ -32,51 +38,34 @@ export interface SourceNoteSnapshot {
   /** The collection's newer note, while `state` is `conflict`. */
   readonly remote: Source | null;
   readonly problem: string | null;
-  /** Unsaved text from an earlier panel was brought back. Cleared by the next edit. */
+  /** Unsaved text from an earlier panel waits for explicit review. */
   readonly restored: boolean;
   /** The browser could not keep a copy of unsaved text. */
   readonly localProblem: string | null;
 }
 
 export interface NoteDraftStore {
+  checkpoint: RecordCheckpointStore;
   load(collectionId: string, sourceId: string): Promise<NoteDraft | null>;
-  save(collectionId: string, sourceId: string, draft: NoteDraft | null): Promise<void>;
+  clear(collectionId: string, sourceId: string, expected: NoteDraft): Promise<void>;
 }
 
-const browserSession: NoteDraftStore = { load: loadNoteDraft, save: saveNoteDraft };
-const localProblem = msg`Your browser could not keep a copy of this note. Keep the panel open until it is saved.`;
-/** Typing is copied to browser storage after this pause, so closing the panel loses little. */
-const storeDelayMs = 250;
-
-/**
- * A saved source's literature note, edited in the panel. The SDK record session owns
- * autosave, revision checks, conflicts and exact recovery; this adds the copy in
- * `chrome.storage.session` that survives closing the panel.
- */
+const browserSession: NoteDraftStore = {
+  checkpoint: sessionCheckpoints,
+  load: loadNoteDraft,
+  clear: clearNoteDraftIfCurrent,
+};
 export class SourceNoteSession {
   private record: RecordSession | null = null;
-  private lease: RecordLease | null = null;
-  private base: Source;
-  private restoredRemote: Source | null = null;
   readonly #listeners = new Set<() => void>();
-  readonly #collectionId: string;
-  readonly #sourceId: string;
-  #restored = false;
-  #localProblem: string | null = null;
-  #storeTimer: ReturnType<typeof setTimeout> | undefined;
-  /** Whether browser storage may still hold a copy that needs removing. */
-  #stored = false;
   #snapshot: SourceNoteSnapshot;
 
   constructor(
     private readonly mdbase: Mdbase,
-    base: Source,
+    private readonly base: Source,
     private readonly store: NoteDraftStore = browserSession,
     private readonly publish: (source: Source) => void = () => undefined,
   ) {
-    this.base = base;
-    this.#collectionId = base.collectionId;
-    this.#sourceId = base.id;
     this.#snapshot = {
       state: "saved",
       body: base.body,
@@ -90,82 +79,33 @@ export class SourceNoteSession {
   }
 
   async start(): Promise<void> {
-    if (this.lease) {
+    if (this.record) {
       return;
     }
+    const { collectionId, id } = this.base;
+    const draft = await this.store.load(collectionId, id);
+    const missingRef = draft?.requestId && !draft.recovery;
+    const lease = await openReaderRecord(this.mdbase, collectionId, this.base, {
+      store: this.store.checkpoint,
+      ...(draft && !missingRef ? { importDraft: previousDraft(draft) } : {}),
+    });
     try {
-      const draft = await this.store.load(this.#collectionId, this.#sourceId);
-      const lease = await openReaderRecord(this.mdbase, this.base.collectionId, this.base.path, {
-        autosave: { idleMs: 1000 },
-        ...(draft?.recovery ? { recovery: draft.recovery } : {}),
-      });
-      if (
-        draft?.requestId &&
-        !draft.recovery &&
-        lease.session.getSnapshot().recovery?.mutationId !== draft.requestId
-      ) {
-        lease.release();
+      const copied = draft && matchesPreviousNote(lease.session.getSnapshot(), draft);
+      if (missingRef && !copied) {
         throw new Error(
           "This earlier edit needs its original recovery information. Your local text has been retained.",
         );
       }
-      this.lease = lease;
-      this.record = lease.session;
-      this.base = sourceFromDocument(this.base.collectionId, this.record.getSnapshot().record);
-      if (draft) {
-        this.restoreDraft(draft, lease.session);
-      }
-      this.record.subscribe(() => this.#sync());
-      if (this.restoredRemote) {
-        this.#emit();
-      } else {
-        this.#sync();
+      if (copied) {
+        await this.store.clear(collectionId, id, draft);
       }
     } catch (error) {
-      this.#snapshot = {
-        ...this.#snapshot,
-        state: "error",
-        problem: describeError(error)?.message ?? translate`Reader could not open the source note.`,
-      };
-      this.#emit();
+      lease.release();
+      throw error;
     }
-  }
-
-  private restoreDraft(draft: NoteDraft, record: RecordSession): void {
-    this.#stored = true;
-    if (draft.body !== this.base.body || draft.patch) {
-      this.#restored = true;
-      if (
-        !draft.recovery &&
-        (draft.baseBody !== this.base.body ||
-          (draft.baseFrontmatter &&
-            Object.entries(draft.baseFrontmatter).some(
-              ([key, value]) =>
-                JSON.stringify(record.getSnapshot().frontmatter[key]) !== JSON.stringify(value),
-            )))
-      ) {
-        this.restoredRemote = this.base;
-        this.#snapshot = {
-          ...this.#snapshot,
-          state: "conflict",
-          body: draft.body,
-          remote: this.base,
-          restored: true,
-          details: sourceDetails({
-            title: this.base.title,
-            tags: [...this.base.tags],
-            ...draft.patch,
-          }),
-        };
-      } else {
-        record.setBody(draft.body);
-        if (draft.patch) {
-          record.patchFrontmatter(draft.patch);
-        }
-      }
-    } else {
-      this.#clearStored();
-    }
+    this.record = lease.session;
+    this.record.subscribe(() => this.#sync());
+    this.#sync();
   }
 
   getSnapshot = (): SourceNoteSnapshot => this.#snapshot;
@@ -175,14 +115,7 @@ export class SourceNoteSession {
   };
 
   edit(body: string): void {
-    if (body === this.#snapshot.body) {
-      return;
-    }
-    this.#restored = false;
-    if (this.restoredRemote) {
-      this.#snapshot = { ...this.#snapshot, body };
-      this.#emit();
-    } else {
+    if (!this.#snapshot.restored && body !== this.#snapshot.body) {
       this.record?.setBody(body);
     }
   }
@@ -194,83 +127,49 @@ export class SourceNoteSession {
       title: details.title?.trim() ? details.title : current.title,
       tags: details.tags ?? current.tags,
     });
-    if (patch) {
-      this.#restored = false;
-      if (this.restoredRemote) {
-        this.#snapshot = {
-          ...this.#snapshot,
-          details: sourceDetails({
-            ...this.#snapshot.details,
-            tags: [...this.#snapshot.details.tags],
-            ...patch,
-          }),
-        };
-        this.#emit();
-      } else {
-        this.record?.patchFrontmatter(patch);
-      }
+    if (patch && !this.#snapshot.restored) {
+      this.record?.patchFrontmatter(patch);
     }
   }
 
-  /** Saves now instead of after the autosave pause. */
   save(): void {
-    void this.record?.flush();
-  }
-
-  /** Reads the collection's copy, as when the panel is shown again after a while. */
-  refresh(): void {
-    if (this.record && !this.restoredRemote) {
-      this.#sync();
+    if (!this.#snapshot.restored) {
+      void this.record?.flush();
     }
   }
 
-  resolve(keep: "mine" | "theirs"): void {
+  refresh(): void {
+    this.#sync();
+  }
+
+  async resolve(keep: "mine" | "theirs"): Promise<void> {
     if (!this.record) {
       return;
     }
-    this.#restored = false;
-    if (this.restoredRemote) {
-      this.restoredRemote = null;
-      if (keep === "mine") {
-        this.record.setBody(this.#snapshot.body);
-        this.record.patchFrontmatter({
-          title: this.#snapshot.details.title,
-          tags: [...this.#snapshot.details.tags],
-        });
+    try {
+      if (this.record.getSnapshot().checkpoint?.needsReview) {
+        await this.record.reviewDraft(keep);
+      } else {
+        this.record.resolve({ keep });
       }
-    } else {
-      this.record.resolve({ keep });
-    }
-    this.#sync();
-    if (keep === "mine") {
-      void this.record.flush();
-    }
-  }
-
-  /** Writes the browser copy at once, for when the panel is about to close. */
-  keepCopy(): void {
-    if (this.#storeTimer !== undefined) {
-      clearTimeout(this.#storeTimer);
-      this.#storeTimer = undefined;
-      this.#store();
+      if (keep === "mine") {
+        await this.record.flush();
+      }
+    } catch (error) {
+      this.#snapshot = {
+        ...this.#snapshot,
+        problem: describeError(error)?.message ?? translate`Reader could not open the source note.`,
+      };
+      this.#emit();
     }
   }
 
   #sync(): void {
-    if (!this.record || this.restoredRemote) {
+    if (!this.record) {
       return;
     }
     const next = this.#project(this.record.getSnapshot());
-    if (!this.record.getSnapshot().dirty && next.state === "saved") {
-      this.#clearStored();
-    } else if (
-      next.body !== this.#snapshot.body ||
-      next.details !== this.#snapshot.details ||
-      next.state !== this.#snapshot.state
-    ) {
-      this.#scheduleStore();
-    }
-    const published = next.source !== this.#snapshot.source;
+    const published = next.source.recordRevision !== this.#snapshot.source.recordRevision;
     this.#snapshot = next;
     this.#emit();
     if (published) {
@@ -295,76 +194,43 @@ export class SourceNoteSession {
         record.state === "deleted"
           ? translate`This source is no longer in the collection. Your text is kept in this panel.`
           : (record.problem?.message ?? null),
-      restored: this.#restored,
-      localProblem: this.#localProblem,
+      restored: !!record.checkpoint?.needsReview,
+      localProblem: checkpointProblemMessage(record.checkpoint?.problem),
     };
-  }
-
-  #scheduleStore(): void {
-    if (this.#storeTimer !== undefined) {
-      clearTimeout(this.#storeTimer);
-    }
-    this.#storeTimer = setTimeout(() => {
-      this.#storeTimer = undefined;
-      this.#store();
-    }, storeDelayMs);
-  }
-
-  #store(): void {
-    const record = this.record?.getSnapshot();
-    if (!record) {
-      return;
-    }
-    if (!record.dirty) {
-      return;
-    }
-    this.#stored = true;
-    const details = sourceDetails(record.record.frontmatter);
-    const base = { title: details.title, tags: [...details.tags] };
-    const patch = detailsPatch(base, sourceDetails(record.frontmatter));
-    const draft: NoteDraft = {
-      body: record.body,
-      baseBody: record.record.body ?? "",
-      ...(patch ? { patch, baseFrontmatter: base } : {}),
-      ...(record.recovery
-        ? {
-            requestId: record.recovery.mutationId,
-            recovery: {
-              mutationId: record.recovery.mutationId,
-              recordId: record.recovery.recordId,
-              baseRevision: record.recovery.baseRevision,
-            },
-          }
-        : {}),
-    };
-    this.store.save(this.#collectionId, this.#sourceId, draft).then(
-      () => this.#update({ localProblem: null }),
-      () => this.#update({ localProblem: i18n._(localProblem) }),
-    );
-  }
-
-  #clearStored(): void {
-    if (this.#storeTimer !== undefined) {
-      clearTimeout(this.#storeTimer);
-      this.#storeTimer = undefined;
-    }
-    if (!this.#stored) {
-      return;
-    }
-    this.#stored = false;
-    // A stale copy is harmless: it matches the saved note and is discarded on restore.
-    void this.store.save(this.#collectionId, this.#sourceId, null).catch(() => undefined);
-  }
-
-  #update(patch: Pick<SourceNoteSnapshot, "localProblem">): void {
-    this.#localProblem = patch.localProblem;
-    this.#snapshot = { ...this.#snapshot, ...patch };
-    this.#emit();
   }
 
   #emit(): void {
     this.#listeners.forEach((listener) => listener());
   }
+}
+
+function previousDraft(draft: NoteDraft): NonNullable<RecordCheckpointOptions["importDraft"]> {
+  return {
+    body: draft.body,
+    baseBody: draft.baseBody,
+    ...(draft.baseFrontmatter ? { baseFrontmatter: draft.baseFrontmatter } : {}),
+    ...(draft.patch ? { fields: draft.patch } : {}),
+    ...(draft.recovery ? { recovery: draft.recovery } : {}),
+  };
+}
+
+/** Check the exact previous copy before removing it after an import. */
+function matchesPreviousNote(record: RecordSessionSnapshot, draft: NoteDraft): boolean {
+  const checkpoint = record.checkpoint;
+  return (
+    !!checkpoint?.stored &&
+    record.body === draft.body &&
+    checkpoint.baseBody === draft.baseBody &&
+    record.recovery?.mutationId === (draft.recovery?.mutationId ?? draft.requestId) &&
+    includesFields(checkpoint.baseFrontmatter, draft.baseFrontmatter) &&
+    includesFields(record.frontmatter, draft.patch)
+  );
+}
+
+function includesFields(current: JsonObject, expected: JsonObject | undefined): boolean {
+  return Object.entries(expected ?? {}).every(
+    ([key, value]) => JSON.stringify(current[key]) === JSON.stringify(value),
+  );
 }
 
 function sourceDetails(frontmatter: JsonObject): SourceDetails {

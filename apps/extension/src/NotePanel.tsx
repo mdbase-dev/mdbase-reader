@@ -163,7 +163,7 @@ function SourceNoteEditor({
 }): React.JSX.Element {
   useLocale();
   const note = useSyncExternalStore(session.subscribe, session.getSnapshot);
-  const conflict = note.state === "conflict";
+  const conflict = note.restored || note.state === "conflict";
   return (
     <div className="saved-note">
       <span className={`note-state is-${note.state}`} role="status" aria-live="polite">
@@ -331,10 +331,10 @@ function ConflictBanner({
         </Trans>
       </p>
       <div className="problem-actions">
-        <button type="button" onClick={() => session.resolve("mine")}>
+        <button type="button" onClick={() => void session.resolve("mine")}>
           <Trans>Keep mine</Trans>
         </button>
-        <button type="button" onClick={() => session.resolve("theirs")}>
+        <button type="button" onClick={() => void session.resolve("theirs")}>
           <Trans>Use theirs</Trans>
         </button>
       </div>

@@ -4,18 +4,12 @@ import {
   openReaderRecord,
   type Mdbase,
   type RecordLease,
-  type RecordSessionSnapshot,
-  type RecordSessionState,
 } from "@mdbase-reader/connect";
 import { describeError } from "@mdbase-reader/connect/native";
+import { checkpointProblemMessage } from "@mdbase-reader/i18n/checkpoint-problem";
 
-import {
-  clearAnnotationDraftIfCurrent,
-  flushAnnotationDraft,
-  saveAnnotationDraft,
-  type AnnotationLocalDraft,
-} from "./annotation-drafts.js";
-import { clearLegacyEdits, readLegacyEdits } from "./annotation-edit-recovery.js";
+import { clearAnnotationDraftIfCurrent, type AnnotationLocalDraft } from "./annotation-drafts.js";
+import { readLegacyEdits } from "./annotation-edit-recovery.js";
 import { recordEditStatus } from "./record-edit-status.js";
 import { trackAnnotationEdits } from "./unsaved-annotation-edits.js";
 
@@ -42,9 +36,6 @@ export class AnnotationEditSession {
   private current: Annotation;
   private text: string;
   private readonly listeners = new Set<() => void>();
-  private legacy = false;
-  private deviceDraft: AnnotationLocalDraft | null = null;
-  private restoredConflict: Annotation | null = null;
   private removed = false;
   private lockOwner: object | undefined;
   private editorOwner: object | undefined;
@@ -67,35 +58,38 @@ export class AnnotationEditSession {
       if (!base.path) {
         throw new Error("An annotation path is required for editing.");
       }
-      const [lease, draft] = await Promise.all([
-        openReaderRecord(this.mdbase, base.collectionId, base.path, { autosave: { idleMs: 1000 } }),
-        new Promise<AnnotationLocalDraft | null>((ready) => readLegacyEdits(this.key, ready)),
-      ]);
-      this.lease = lease;
+      const legacy = await new Promise<AnnotationLocalDraft | null>((ready) =>
+        readLegacyEdits(this.key, ready),
+      );
+      const lease = await openReaderRecord(this.mdbase, base.collectionId, base, {
+        ...(legacy
+          ? { importDraft: { body: legacy.body, baseBody: legacy.baseBody ?? null } }
+          : {}),
+      });
       const record = lease.session.getSnapshot();
-      this.current = annotationFromDocument(base.collectionId, record.record, base.sourceId);
-      this.deviceDraft = draft?.savedOnDevice ? draft : null;
-      this.legacy = draft !== null && !this.deviceDraft;
-      if (draft && (draft.unresolvedConflict || draft.body !== this.current.body)) {
-        this.text = draft.body;
-        if (
-          draft.unresolvedConflict ||
-          draft.savedOnDevice ||
-          draft.baseBody !== this.current.body
-        ) {
-          this.holdConflict(draft, this.current);
-        } else {
-          lease.session.setBody(draft.body);
+      if (
+        legacy &&
+        record.checkpoint?.stored &&
+        record.body === legacy.body &&
+        record.checkpoint.baseBody === (legacy.baseBody ?? null)
+      ) {
+        try {
+          await clearAnnotationDraftIfCurrent(this.key, legacy);
+        } catch (error) {
+          lease.release();
+          throw error;
         }
       }
+      this.lease = lease;
       this.stopLease = lease.session.subscribe(() => this.sync());
       this.sync(true);
-    })().catch((error: unknown) =>
+    })().catch((error: unknown) => {
+      this.opened = null;
       this.update({
         status: "error",
         problem: describeError(error)?.message ?? t`Could not save. Keep Reader open and retry.`,
-      }),
-    );
+      });
+    });
   }
   getSnapshot = (): AnnotationEditSnapshot => this.snapshot;
   getText = (): string => this.text;
@@ -108,9 +102,7 @@ export class AnnotationEditSession {
       this.listeners.delete(listener);
       if (!this.listeners.size) {
         this.detached = true;
-        if (this.deviceDraft) {
-          flushAnnotationDraft(this.key);
-        }
+        void this.lease?.session.keepDraft().catch(() => undefined);
         this.releaseSaved();
       }
     };
@@ -134,78 +126,76 @@ export class AnnotationEditSession {
     }
   }
   edit = (body: string): void => {
-    if (this.snapshot.locked || !this.lease || body === this.text) {
+    if (
+      this.snapshot.locked ||
+      !this.lease ||
+      this.lease.session.getSnapshot().checkpoint?.needsReview ||
+      body === this.text
+    ) {
       return;
     }
     this.text = body;
-    if (this.deviceDraft) {
-      this.deviceDraft = { ...this.deviceDraft, body };
-      saveAnnotationDraft(this.key, this.deviceDraft);
-    }
-    if (!this.restoredConflict) {
-      this.lease.session.setBody(body);
-      this.lease.session.patchFrontmatter({ modified_at: new Date().toISOString() });
-    }
+    this.lease.session.setBody(body);
+    this.lease.session.patchFrontmatter({ modified_at: new Date().toISOString() });
     this.update({ status: "unsaved" });
   };
   save = async (): Promise<void> => {
     if (this.snapshot.locked) {
       return;
     }
+    this.start();
     await this.opened;
-    if (!this.lease || this.restoredConflict) {
+    if (!this.lease || this.lease.session.getSnapshot().checkpoint?.needsReview) {
       return;
-    }
-    if (this.deviceDraft) {
-      flushAnnotationDraft(this.key);
     }
     await this.lease.session.flush();
     this.sync();
   };
-  resolve = (choice: "local" | "remote"): void => {
+  resolve = async (choice: "local" | "remote"): Promise<boolean> => {
     if (
       !this.lease ||
       !this.snapshot.conflict ||
       this.snapshot.status === "saving" ||
       this.snapshot.locked
     ) {
-      return;
+      return false;
     }
-    if (choice === "remote") {
-      this.clearDeviceDraft();
-    }
-    if (this.restoredConflict) {
-      this.restoredConflict = null;
-      if (choice === "local" && this.deviceDraft) {
-        this.deviceDraft = { body: this.text, baseBody: this.current.body };
-        saveAnnotationDraft(this.key, this.deviceDraft);
-        flushAnnotationDraft(this.key);
+    const session = this.lease.session;
+    const keep = choice === "local" ? "mine" : "theirs";
+    try {
+      if (session.getSnapshot().checkpoint?.needsReview) {
+        await session.reviewDraft(keep);
+      } else {
+        session.resolve({ keep });
       }
-      this.lease.session.setBody(choice === "local" ? this.text : this.current.body);
-    } else {
-      this.lease.session.resolve({ keep: choice === "local" ? "mine" : "theirs" });
+      return true;
+    } catch (error) {
+      this.update({
+        problem: describeError(error)?.message ?? t`Could not save. Keep Reader open and retry.`,
+      });
+      return false;
     }
-    this.sync();
   };
-  discard = (): void => {
+  discard = async (): Promise<boolean> => {
     if (!this.lease || this.snapshot.status === "saving" || this.snapshot.locked) {
-      return;
+      return false;
     }
-    if (this.restoredConflict) {
-      this.restoredConflict = null;
+    const session = this.lease.session;
+    if (session.getSnapshot().checkpoint?.needsReview) {
+      return this.resolve("remote");
     }
-    this.clearDeviceDraft();
-    if (this.lease.session.getSnapshot().remote) {
-      this.lease.session.resolve({ keep: "theirs" });
+    if (session.getSnapshot().remote) {
+      session.resolve({ keep: "theirs" });
     }
-    const base = this.lease.session.getSnapshot().record;
-    this.lease.session.setBody(base.body ?? "");
-    this.lease.session.patchFrontmatter({ modified_at: base.frontmatter["modified_at"] });
+    const base = session.getSnapshot().record;
+    session.setBody(base.body ?? "");
+    session.patchFrontmatter({ modified_at: base.frontmatter["modified_at"] });
     this.sync();
+    return true;
   };
   /** Disable edits first, then flush the SDK writer before a deletion preview begins. */
   lock = async (owner: object = this): Promise<boolean> => {
-    if (this.lockOwner || !this.lease || this.restoredConflict) {
+    if (this.lockOwner || !this.lease || this.lease.session.getSnapshot().checkpoint?.needsReview) {
       return false;
     }
     this.lockOwner = owner;
@@ -242,25 +232,21 @@ export class AnnotationEditSession {
     );
     const published = next.recordRevision !== this.current.recordRevision;
     const previousText = this.text;
-    this.reconcileDeviceDraft(record, next);
     this.current = next;
-    const text = this.restoredConflict ? this.text : record.body;
+    const text = record.body;
     const changed = text !== previousText;
     this.text = text;
-    this.clearRecoveredDraft(record.state);
-    const status = this.restoredConflict ? "unsaved" : recordEditStatus(record.state);
+    const status = recordEditStatus(record.state);
+    const saveProblem =
+      describeError(record.problem)?.message ??
+      (status === "error" ? t`Could not save. Keep Reader open and retry.` : null);
     this.update({
       status,
-      conflict:
-        this.restoredConflict ??
-        (record.remote
-          ? annotationFromDocument(next.collectionId, record.remote, next.sourceId)
-          : null),
-      problem:
-        status === "error"
-          ? (describeError(record.problem)?.message ??
-            t`Could not save. Keep Reader open and retry.`)
-          : null,
+      needsReview: !!record.checkpoint?.needsReview,
+      conflict: record.remote
+        ? annotationFromDocument(next.collectionId, record.remote, next.sourceId)
+        : null,
+      problem: checkpointProblemMessage(record.checkpoint?.problem) ?? saveProblem,
       ...(changed || loaded ? { textVersion: this.snapshot.textVersion + 1 } : {}),
     });
     if (published) {
@@ -268,65 +254,13 @@ export class AnnotationEditSession {
     }
     this.releaseSaved();
   }
-  private reconcileDeviceDraft(record: RecordSessionSnapshot, next: Annotation): void {
-    if (
-      record.state === "saved_on_device" &&
-      this.snapshot.status === "saving" &&
-      record.body !== this.current.body
-    ) {
-      this.deviceDraft = {
-        body: record.body,
-        baseBody: this.deviceDraft?.baseBody ?? this.current.body,
-        savedOnDevice: true,
-      };
-      this.legacy = false;
-      saveAnnotationDraft(this.key, this.deviceDraft);
-      flushAnnotationDraft(this.key);
-    }
-    if (record.state === "saved" && next.body === this.deviceDraft?.body) {
-      this.restoredConflict = null;
-      this.clearDeviceDraft();
-    } else if (this.restoredConflict) {
-      this.restoredConflict = next;
-    } else if (record.state === "saved" && this.deviceDraft) {
-      this.text = this.deviceDraft.body;
-      this.holdConflict(this.deviceDraft, next);
-    }
-  }
-  private holdConflict(draft: AnnotationLocalDraft, peer: Annotation): void {
-    this.restoredConflict = peer;
-    this.legacy = false;
-    this.deviceDraft = draft;
-    if (!draft.unresolvedConflict) {
-      this.deviceDraft = { ...draft, unresolvedConflict: true };
-      saveAnnotationDraft(this.key, this.deviceDraft);
-      flushAnnotationDraft(this.key);
-    }
-  }
-  private clearDeviceDraft(): void {
-    const draft = this.deviceDraft;
-    this.deviceDraft = null;
-    if (draft) {
-      flushAnnotationDraft(this.key);
-      void clearAnnotationDraftIfCurrent(this.key, draft).catch(() => {
-        // A retained checkpoint is safe to review on the next open.
-      });
-    }
-  }
-  private clearRecoveredDraft(state: RecordSessionState): void {
-    if (state === "saved" && this.legacy && !this.restoredConflict) {
-      clearLegacyEdits(this.key);
-      this.legacy = false;
-    }
-  }
-
   private releaseSaved(): void {
     const record = this.lease?.session.getSnapshot();
     if (
       !this.detached ||
-      this.restoredConflict ||
       record?.state !== "saved" ||
       record.dirty ||
+      record.checkpoint?.stored ||
       record.recovery
     ) {
       return;
@@ -343,7 +277,7 @@ export class AnnotationEditSession {
       this.current,
       !this.removed &&
         (this.text !== this.current.body ||
-          Boolean(this.restoredConflict) ||
+          Boolean(this.lease?.session.getSnapshot().checkpoint?.needsReview) ||
           Boolean(this.lease?.session.getSnapshot().dirty)),
     );
     if (

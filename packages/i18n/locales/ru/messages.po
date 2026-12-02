@@ -4624,10 +4624,6 @@ msgstr "Загрузка…"
 msgid "Local citation field counts"
 msgstr "Подсчёт полей ссылок на этом устройстве"
 
-#: apps/reader/src/source-draft-session.ts
-msgid "Local draft storage is unavailable or unreadable. Keep this tab open until the note is saved to the collection."
-msgstr "Локальное хранилище черновиков недоступно или не читается. Не закрывайте эту вкладку, пока заметка не будет сохранена в коллекцию."
-
 #: apps/reader/src/annotation-drafts.ts
 msgid "Local draft storage is unavailable. Keep this window open until you save."
 msgstr "Локальное хранилище черновиков недоступно. Не закрывайте это окно, пока не сохраните данные."
@@ -7254,6 +7250,10 @@ msgstr "Сохранено. Новые элементы в этой коллек
 msgid "Saved. The highlights on this page couldn’t be updated; there is no need to save again."
 msgstr "Сохранено. Не удалось обновить выделения на этой странице; сохранять повторно не нужно."
 
+#: packages/i18n/src/checkpoint-problem.ts
+msgid "Saving is paused because Reader could not keep a local copy. Keep this editor open and retry. {detail}"
+msgstr "Сохранение приостановлено, так как Reader не удалось сохранить локальную копию. Оставьте этот редактор открытым и повторите попытку. {detail}"
+
 #: apps/reader/src/use-annotation-edit.ts
 msgid "Saving may continue in this window, but reloading Reader before it finishes will lose these changes."
 msgstr "Сохранение может продолжиться в этом окне, но перезагрузка Reader до его завершения приведёт к потере этих изменений."
@@ -8589,10 +8589,6 @@ msgctxt "PDF viewer passwordPrompt"
 msgid "This document is password protected. Please enter the password to open it."
 msgstr "Этот документ защищён паролем. Введите пароль, чтобы открыть его."
 
-#: apps/reader/src/source-draft-session.ts
-msgid "This draft could not be saved locally. Keep this tab open and retry saving to the collection."
-msgstr "Не удалось сохранить этот черновик локально. Не закрывайте эту вкладку и повторите сохранение в коллекцию."
-
 #: packages/migration/src/zotero-bundle.ts
 msgid "This export is incomplete. Export again in Zotero."
 msgstr "Экспорт неполный. Выполните экспорт ещё раз в Zotero."
@@ -9391,10 +9387,6 @@ msgstr "Вы вышли за пределы этой главы"
 #: apps/reader/src/annotation-owner-copy.ts
 msgid "Your annotation setting keeps new annotations on the book."
 msgstr "Согласно вашей настройке новые аннотации сохраняются за книгой."
-
-#: apps/extension/src/source-note-session.ts
-msgid "Your browser could not keep a copy of this note. Keep the panel open until it is saved."
-msgstr "Браузеру не удалось сохранить копию этой заметки. Не закрывайте панель, пока сохранение не завершится."
 
 #: apps/reader/src/SettingsPage.tsx
 msgid "Your changes to {joined} have not been saved."

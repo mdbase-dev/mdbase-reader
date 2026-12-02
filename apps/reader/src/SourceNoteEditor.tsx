@@ -122,7 +122,7 @@ export function SourceNoteEditor({
         <MarkdownEditor
           className="source-note-editor-surface"
           value={workspace.draft}
-          readOnly={!mdbase}
+          readOnly={!mdbase || workspace.draftRecovery?.readOnly === true}
           {...(workspace.draftDocument ? { sharedDocument: workspace.draftDocument } : {})}
           ariaLabel={translate({ message: "Source note" })}
           onChange={workspace.setDraft}

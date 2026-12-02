@@ -76,7 +76,6 @@ try {
   const drafts = () => page.evaluate(() => globalThis.fixture.drafts());
   await expect.poll(drafts).toMatchObject({
     sourceDraft: "Offline article note",
-    sourceSavedOnDevice: true,
     annotationDraft: "Offline annotation comment",
   });
   const { path } = await page.evaluate(() => globalThis.fixture.editSourceAndHighlight());
@@ -88,7 +87,6 @@ try {
     source: { text: "Offline article note" },
     annotation: { text: "Offline annotation comment" },
     sourceDraft: "Offline article note",
-    sourceSavedOnDevice: true,
     annotationDraft: "Offline annotation comment",
   });
   expect(await page.evaluate(() => globalThis.fixture.current())).toMatchObject({
@@ -154,7 +152,9 @@ try {
       annotationDraft: null,
     });
 
-    // Leave before idle autosave. Pagehide flushes only the device checkpoint.
+    // Leave immediately after another edit to an already checkpointed note.
+    await page.evaluate(() => globalThis.fixture.editSource("First local edit"));
+    await expect.poll(drafts).toMatchObject({ sourceDraft: "First local edit" });
     await page.evaluate(() => globalThis.fixture.editSource("Local draft"));
     await page.goto("about:blank");
     replica.editElsewhere(article.id, { body: "Second peer note" });
@@ -164,7 +164,7 @@ try {
       source: { text: "Local draft", conflict: "Second peer note" },
     });
     await page.evaluate(() => globalThis.fixture.editSource("Combined draft in progress"));
-    await expect.poll(drafts).toMatchObject({ sourceDraft: "Combined draft in progress" });
+    await expect.poll(drafts).toMatchObject({ sourceDraft: "Local draft" });
     await page.reload();
     await page.waitForFunction(() => globalThis.fixture?.drafts().ready);
     // Let the real one-second SDK autosave window elapse in the reopened document.
@@ -174,7 +174,7 @@ try {
     );
     expect(await peer.pendingWrites()).toEqual([]);
     expect(await drafts()).toMatchObject({
-      source: { text: "Combined draft in progress", conflict: "Second peer note" },
+      source: { text: "Local draft", conflict: "Second peer note" },
     });
   } finally {
     peer.close();

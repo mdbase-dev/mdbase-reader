@@ -7,6 +7,7 @@ import { act } from "react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 import { CaptureApp } from "./CaptureApp.js";
+import { memoryCheckpoints } from "./panel-checkpoint.fixtures.js";
 import { SourceNoteSession, type NoteDraftStore } from "./source-note-session.js";
 import { fakeChrome } from "./testing/fake-chrome.js";
 import { createRoot } from "./testing/i18n.js";
@@ -85,7 +86,11 @@ async function collection(): Promise<{
   };
 }
 
-const memory: NoteDraftStore = { load: () => Promise.resolve(null), save: () => Promise.resolve() };
+const memory: NoteDraftStore = {
+  checkpoint: memoryCheckpoints(),
+  load: () => Promise.resolve(null),
+  clear: () => Promise.resolve(),
+};
 
 async function show(session: SourceNoteSession): Promise<void> {
   const controller = {
@@ -199,4 +204,23 @@ it("stops on a conflicting title with both versions in reach, and flags the tab"
   );
   expect(host.querySelector(".conflict")).toBeNull();
   expect(host.querySelector("#panel-tab-note")?.textContent).not.toContain("attention");
+});
+
+it("shows the checkpoint problem and keeps the panel edit when local storage refuses it", async () => {
+  const fake = await collection();
+  const checkpoint = memoryCheckpoints();
+  vi.spyOn(checkpoint, "replace").mockRejectedValue(new Error("Session storage unavailable"));
+  const session = new SourceNoteSession(fake.mdbase, saved, { ...memory, checkpoint });
+  await session.start();
+  await show(session);
+  await act(async () => {
+    type(host.querySelector("#saved-title"), "Keep this title");
+    session.save();
+    await vi.waitFor(() => expect(session.getSnapshot().localProblem).toBeTruthy());
+  });
+  expect(host.querySelector(".item-problem[role='alert']")?.textContent).toMatch(
+    /Saving is paused.*Session storage unavailable/u,
+  );
+  expect(host.querySelector<HTMLInputElement>("#saved-title")?.value).toBe("Keep this title");
+  expect(fake.updateFields).not.toHaveBeenCalled();
 });

@@ -1,9 +1,15 @@
+import "fake-indexeddb/auto";
 import { annotationFromDocument, sourceFromDocument } from "@mdbase-reader/connect";
 import { createTestApp } from "@mdbase-reader/connect/testing";
 import { collectionId } from "@mdbase-reader/core";
 import { vi } from "vitest";
 
-import type { DraftStorage } from "./source-draft-storage.js";
+import {
+  sourceDraftKey,
+  type StoredSourceDraft,
+  type DraftStorage,
+} from "./source-draft-storage.js";
+
 import type { TestApp } from "@mdbase-reader/connect/testing";
 import type { Annotation, Source } from "@mdbase-reader/core";
 
@@ -67,4 +73,31 @@ export async function editorFixture(): Promise<{
     source.id,
   );
   return { app, source, annotation, close: () => app.close() };
+}
+
+export function writeSourceDraft(
+  storage: DraftStorage,
+  source: Source,
+  body: string,
+  options: Partial<Omit<StoredSourceDraft, "version" | "body">> = {},
+): void {
+  const { recovery } = options;
+  const value: StoredSourceDraft = {
+    version: 1,
+    baseRevision: options.baseRevision ?? source.recordRevision,
+    baseBody: options.baseBody ?? source.body,
+    body,
+    ...(options.savedOnDevice ? { savedOnDevice: true } : {}),
+    ...(options.unresolvedConflict ? { unresolvedConflict: true } : {}),
+    ...(recovery
+      ? {
+          recovery: {
+            mutationId: recovery.mutationId,
+            recordId: recovery.recordId,
+            baseRevision: recovery.baseRevision,
+          },
+        }
+      : {}),
+  };
+  storage.setItem(sourceDraftKey(source), JSON.stringify(value));
 }

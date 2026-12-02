@@ -7,7 +7,7 @@ import {
   loadAnnotationDraft,
   saveAnnotationDraft,
 } from "./annotation-drafts.js";
-import { editorFixture } from "./editor.fixtures.js";
+import { draftStorage, editorFixture } from "./editor.fixtures.js";
 import { LocalDraftCheckpoint, flushLocalDraftCheckpoints } from "./local-draft-checkpoint.js";
 import { SourceDraftSession } from "./source-draft-session.js";
 import { trackUnstoredSourceChanges } from "./unsaved-source-drafts.js";
@@ -40,41 +40,39 @@ it("flushes on hide/pagehide and never replays a cancelled checkpoint", () => {
   expect(write).toHaveBeenCalledTimes(2);
 });
 
-it("flushes synchronous note storage before deciding whether unload is safe", async () => {
+it("guards unloading a note until the SDK checkpoint commits", async () => {
   const { app, source, close } = await editorFixture();
   cleanup.push(close);
-  const storage = { getItem: vi.fn(() => null), setItem: vi.fn(), removeItem: vi.fn() };
-  const session = new SourceDraftSession(app.mdbase, source, storage, vi.fn());
+  const session = new SourceDraftSession(app.mdbase, source, draftStorage(), vi.fn());
   cleanup.push(() => trackUnstoredSourceChanges(session, false));
   await session.save();
   session.edit("Pending text");
-  expect(storage.setItem).not.toHaveBeenCalled();
-  const event = new Event("beforeunload", { cancelable: true });
-  window.dispatchEvent(event);
-  expect(storage.setItem).toHaveBeenCalledOnce();
-  expect(session.getSnapshot().locallySaved).toBe(true);
-  expect(event.defaultPrevented).toBe(false);
+  const pending = new Event("beforeunload", { cancelable: true });
+  window.dispatchEvent(pending);
+  expect(pending.defaultPrevented).toBe(true);
+  window.dispatchEvent(new Event("pagehide"));
+  await vi.waitFor(() => expect(session.getSnapshot().locallySaved).toBe(true));
+  const stored = new Event("beforeunload", { cancelable: true });
+  window.dispatchEvent(stored);
+  expect(stored.defaultPrevented).toBe(false);
 });
 
-it("still warns on unload if the checkpoint cannot be written", async () => {
+it("still warns on unload if the SDK checkpoint cannot be written", async () => {
   const { app, source, close } = await editorFixture();
   cleanup.push(close);
-  const storage = {
-    getItem: vi.fn(() => null),
-    removeItem: vi.fn(),
-    setItem: vi.fn(() => {
-      throw new Error("Storage unavailable");
-    }),
-  };
-  const session = new SourceDraftSession(app.mdbase, source, storage, vi.fn());
+  const session = new SourceDraftSession(app.mdbase, source, draftStorage(), vi.fn());
   cleanup.push(() => trackUnstoredSourceChanges(session, false));
   await session.save();
+  vi.spyOn(IDBObjectStore.prototype, "add").mockImplementation(() => {
+    throw new Error("Storage unavailable");
+  });
   session.edit("Keep this window open");
+  window.dispatchEvent(new Event("pagehide"));
+  await vi.waitFor(() => expect(session.getSnapshot().localProblem).toBeTruthy());
   const event = new Event("beforeunload", { cancelable: true });
   window.dispatchEvent(event);
   expect(event.defaultPrevented).toBe(true);
   expect(session.getSnapshot().locallySaved).toBe(false);
-  trackUnstoredSourceChanges(session, false);
 });
 
 it("starts annotation checkpoints on unload but guards until IndexedDB commits", async () => {

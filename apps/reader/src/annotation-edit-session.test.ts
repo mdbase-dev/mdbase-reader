@@ -41,6 +41,19 @@ async function fixture(): Promise<
   return { ...native, session, publish };
 }
 
+it("shows the checkpoint failure and preserves the comment without dispatching", async () => {
+  const { session, app } = await fixture();
+  const submit = vi.spyOn(app.client(), "update");
+  vi.spyOn(IDBObjectStore.prototype, "add").mockImplementation(() => {
+    throw new Error("Storage unavailable");
+  });
+  session.edit("Unsent comment");
+  await session.save();
+  expect(session.getSnapshot().problem).toMatch(/Saving is paused.*Storage unavailable/u);
+  expect(session.getText()).toBe("Unsent comment");
+  expect(submit).not.toHaveBeenCalled();
+});
+
 it("uses a native writer and exposes its actual acknowledgement", async () => {
   const { session, app, annotation, publish } = await fixture();
   const update = vi.spyOn(app.client(), "update");
@@ -99,7 +112,7 @@ it("discards only an unsent change", async () => {
   const { session, app } = await fixture();
   const update = vi.spyOn(app.client(), "update");
   session.edit("Unsent");
-  session.discard();
+  await session.discard();
   expect(session.getText()).toBe("Original annotation");
   await session.save();
   expect(update).not.toHaveBeenCalled();
@@ -145,7 +158,7 @@ it("does not overwrite a recovered legacy draft whose base is unknown", async ()
   await vi.waitFor(() => expect(session.getSnapshot().conflict).not.toBeNull());
   expect(session.getText()).toBe("Earlier draft");
   expect(update).not.toHaveBeenCalled();
-  session.resolve("remote");
+  await session.resolve("remote");
   expect(session.getText()).toBe("Original annotation");
   await vi.waitFor(() => expect(annotationDraftSnapshot(session.key).value).toBeNull());
 });

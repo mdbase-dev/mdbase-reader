@@ -9,6 +9,7 @@ import {
   annotationFromDocument,
   ConnectAnnotationRepository,
   ConnectSourceRepository,
+  openReaderRecord,
   sourceFromDocument,
   type Mdbase,
 } from "@mdbase-reader/connect";
@@ -20,10 +21,8 @@ import {
   mutationId,
 } from "@mdbase-reader/core";
 
-import { annotationDraftSnapshot } from "../src/annotation-drafts.js";
 import { AnnotationEditSession } from "../src/annotation-edit-session.js";
 import { SourceDraftSession } from "../src/source-draft-session.js";
-import { readSourceDraft } from "../src/source-draft-storage.js";
 
 import type { RecordView } from "@mdbase-dev/sdk";
 import type { Annotation } from "@mdbase-reader/core";
@@ -40,7 +39,6 @@ interface OfflineFixture {
     annotation: { text: string; conflict: string | undefined };
     ready: boolean;
     sourceDraft: string | null;
-    sourceSavedOnDevice: boolean;
     annotationDraft: string | null;
   };
 }
@@ -77,6 +75,7 @@ async function setup(): Promise<OfflineFixture> {
   const awaitReceipt = client.awaitReceipt.bind(client);
   client.awaitReceipt = (id, options) => awaitReceipt(id, { ...options, timeoutMs: 100 });
   const mdbase = {
+    getSnapshot: () => ({ signIn: null }),
     connection: () => ({ records: client, isCurrent: () => true }),
   } as unknown as Mdbase;
   const collection = collectionId(client.collection);
@@ -92,6 +91,7 @@ async function setup(): Promise<OfflineFixture> {
   const note = new SourceDraftSession(mdbase, source, localStorage, () => undefined);
   const comment = new AnnotationEditSession(mdbase, annotation);
   comment.start();
+  const annotationLease = await openReaderRecord(mdbase, collection, annotation);
   const sources = new ConnectSourceRepository(client);
   const annotations = new ConnectAnnotationRepository(client);
   return {
@@ -141,26 +141,24 @@ async function setup(): Promise<OfflineFixture> {
       };
     },
     async resolveNotes() {
-      note.resolve("remote");
-      comment.resolve("local");
+      await note.resolve("remote");
+      await comment.resolve("local");
       await comment.save();
     },
     readHighlight(path: string) {
       return client.get({ path }, { include });
     },
     drafts() {
-      const sourceDraft = readSourceDraft(localStorage, source);
-      const annotationDraft = annotationDraftSnapshot(comment.key);
+      const sourceDraft = note.getSnapshot();
+      const annotationDraft = annotationLease.session.getSnapshot();
       return {
         source: { text: note.getText(), conflict: note.getSnapshot().conflict?.body },
         annotation: { text: comment.getText(), conflict: comment.getSnapshot().conflict?.body },
-        ready: comment.getSnapshot().status === "saved",
-        sourceDraft: sourceDraft?.body ?? null,
-        sourceSavedOnDevice: sourceDraft?.savedOnDevice === true,
-        annotationDraft:
-          annotationDraft.value?.savedOnDevice && annotationDraft.saved
-            ? annotationDraft.value.body
-            : null,
+        ready:
+          comment.getSnapshot().status !== "loading" &&
+          (!sourceDraft.readOnly || sourceDraft.recovered),
+        sourceDraft: sourceDraft.locallySaved ? sourceDraft.body : null,
+        annotationDraft: annotationDraft.checkpoint?.stored ? annotationDraft.body : null,
       };
     },
   };

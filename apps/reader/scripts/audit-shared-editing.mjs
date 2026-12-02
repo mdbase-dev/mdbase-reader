@@ -3,30 +3,12 @@ import { expect } from "@playwright/test";
 import { realpathSync } from "node:fs";
 import { auditSimpleAnnotations } from "./audit-simple-annotations.mjs";
 
-async function auditLocalCheckpoint(page, a, b) {
-  await page.evaluate(() => {
-    const original = globalThis.Storage.prototype.setItem;
-    globalThis.__readerCheckpointWrites = 0;
-    globalThis.__restoreCheckpointAudit = () => {
-      globalThis.Storage.prototype.setItem = original;
-    };
-    globalThis.Storage.prototype.setItem = function (key, value) {
-      if (key.startsWith("mdbase-reader:draft:v1:")) {
-        globalThis.__readerCheckpointWrites += 1;
-      }
-      return original.call(this, key, value);
-    };
-  });
-  try {
-    await a.fill("[test] ");
-    await a.press("Control+End");
-    await a.pressSequentially("checkpoints", { delay: 30 });
-    await expect(b).toHaveText("[test] checkpoints");
-    expect(await page.evaluate(() => globalThis.__readerCheckpointWrites)).toBe(0);
-    await expect.poll(() => page.evaluate(() => globalThis.__readerCheckpointWrites)).toBe(1);
-  } finally {
-    await page.evaluate(() => globalThis.__restoreCheckpointAudit());
-  }
+async function auditLocalCheckpoint(first, second, pane) {
+  await first.fill("[test] ");
+  await first.press("Control+End");
+  await first.pressSequentially("checkpoints", { delay: 30 });
+  await expect(second).toHaveText("[test] checkpoints");
+  await expect(pane.getByText("Saved locally", { exact: true })).toBeVisible();
 }
 
 async function auditComposition(page, a, b) {
@@ -99,7 +81,7 @@ export async function auditSharedEditing(page, { screenshot, blockWrites, measur
   await expect(notes).toHaveCount(2);
   const a = notes.nth(0),
     b = notes.nth(1);
-  await auditLocalCheckpoint(page, a, b);
+  await auditLocalCheckpoint(a, b, pane(first));
   await a.fill("[test] Shared first edit");
   await expect(b).toHaveText("[test] Shared first edit");
   await b.press("Control+End");
@@ -124,9 +106,7 @@ export async function auditSharedEditing(page, { screenshot, blockWrites, measur
   await page.reload();
   await expect(notes).toHaveText("[test] Shared offline recovery");
   blockWrites(false);
-  // Retry is explicit after a network error, while ordinary recovery resumes automatically.
-  const retry = page.getByRole("button", { name: "Retry save", exact: true });
-  if (await retry.isVisible()) await retry.click();
+  await page.getByRole("button", { name: "Save my draft instead", exact: true }).click();
   await expect(page.getByText("Saved", { exact: true })).toBeVisible();
 
   await tab(documentId).click();
@@ -137,7 +117,12 @@ export async function auditSharedEditing(page, { screenshot, blockWrites, measur
       globalThis.IDBObjectStore.prototype.put = original;
     };
     globalThis.IDBObjectStore.prototype.put = function (...args) {
-      if (this.name === "drafts") globalThis.__creationDraftWrites += 1;
+      if (
+        this.transaction.db.name === "mdbase-reader-annotation-drafts" &&
+        this.name === "drafts"
+      ) {
+        globalThis.__creationDraftWrites += 1;
+      }
       return original.apply(this, args);
     };
   });
