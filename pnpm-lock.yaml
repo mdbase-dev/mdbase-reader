@@ -145,11 +145,11 @@ importers:
         specifier: 0.7.1
         version: 0.7.1
       '@mdbase-dev/sdk-lab':
-        specifier: file:../../packages/connect/vendor/sdk-e8ffb806-lab-beta188.tgz
-        version: file:packages/connect/vendor/sdk-e8ffb806-lab-beta188.tgz
+        specifier: file:../../packages/connect/vendor/sdk-be1d2754-lab-0.7.1.tgz
+        version: file:packages/connect/vendor/sdk-be1d2754-lab-0.7.1.tgz
       '@mdbase-dev/sdk-staging':
-        specifier: file:../../packages/connect/vendor/sdk-e8ffb806-staging-beta188.tgz
-        version: file:packages/connect/vendor/sdk-e8ffb806-staging-beta188.tgz
+        specifier: file:../../packages/connect/vendor/sdk-be1d2754-staging-0.7.1.tgz
+        version: file:packages/connect/vendor/sdk-be1d2754-staging-0.7.1.tgz
       '@mdbase-dev/ui':
         specifier: 0.4.0
         version: 0.4.0(@codemirror/commands@6.11.1)(@codemirror/language@6.13.1)(@codemirror/state@6.7.6)(@codemirror/view@6.43.15)(@lezer/common@1.5.4)(@lezer/markdown@1.7.2)(@lingui/core@6.10.1(@babel/core@8.0.9))(@lingui/react@6.10.1(@babel/core@8.0.9)(react@19.3.1))(@mdbase-dev/i18n@0.2.108(@lingui/core@6.10.1(@babel/core@8.0.9))(@lingui/react@6.10.1(@babel/core@8.0.9)(react@19.3.1))(react@19.3.1)(rolldown@1.2.15))(@mdbase-dev/sdk@0.7.1)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
@@ -221,11 +221,11 @@ importers:
         specifier: 0.7.1
         version: 0.7.1
       '@mdbase-dev/sdk-lab':
-        specifier: file:../../packages/connect/vendor/sdk-e8ffb806-lab-beta188.tgz
-        version: file:packages/connect/vendor/sdk-e8ffb806-lab-beta188.tgz
+        specifier: file:../../packages/connect/vendor/sdk-be1d2754-lab-0.7.1.tgz
+        version: file:packages/connect/vendor/sdk-be1d2754-lab-0.7.1.tgz
       '@mdbase-dev/sdk-staging':
-        specifier: file:../../packages/connect/vendor/sdk-e8ffb806-staging-beta188.tgz
-        version: file:packages/connect/vendor/sdk-e8ffb806-staging-beta188.tgz
+        specifier: file:../../packages/connect/vendor/sdk-be1d2754-staging-0.7.1.tgz
+        version: file:packages/connect/vendor/sdk-be1d2754-staging-0.7.1.tgz
       '@mdbase-dev/ui':
         specifier: 0.4.0
         version: 0.4.0(@codemirror/commands@6.11.1)(@codemirror/language@6.13.1)(@codemirror/state@6.7.6)(@codemirror/view@6.43.15)(@lezer/common@1.5.4)(@lezer/markdown@1.7.2)(@lingui/core@6.10.1(@babel/core@8.0.9))(@lingui/react@6.10.1(@babel/core@8.0.9)(react@19.3.1))(@mdbase-dev/i18n@0.2.108(@lingui/core@6.10.1(@babel/core@8.0.9))(@lingui/react@6.10.1(@babel/core@8.0.9)(react@19.3.1))(react@19.3.1)(rolldown@1.2.15))(@mdbase-dev/sdk@0.7.1)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
@@ -1669,16 +1669,16 @@ packages:
       react-dom:
         optional: true
 
-  '@mdbase-dev/sdk-lab@file:packages/connect/vendor/sdk-e8ffb806-lab-beta188.tgz':
-    resolution: {integrity: sha512-Tc/R1WhEBNDc2ODSWSOkmw35Fr+EhKGogdfECBgNS9R1gawItPaMiqA96D1S2/vlh01+CH2X8H0e9fG1alUXRw==, tarball: file:packages/connect/vendor/sdk-e8ffb806-lab-beta188.tgz}
-    version: 0.1.0-beta.188
+  '@mdbase-dev/sdk-lab@file:packages/connect/vendor/sdk-be1d2754-lab-0.7.1.tgz':
+    resolution: {integrity: sha512-lIhgiKNFbytYNTCVrGolj3BBTzWZNU8O0b1PfTPGsFs21XFoWOD/xPTw3YhBz7iKXVqdxJY3kM3fjXCkGi6ngw==, tarball: file:packages/connect/vendor/sdk-be1d2754-lab-0.7.1.tgz}
+    version: 0.7.1
     engines: {node: '>=20'}
     bundledDependencies:
       - '@mdbase-dev/connect-protocol'
 
-  '@mdbase-dev/sdk-staging@file:packages/connect/vendor/sdk-e8ffb806-staging-beta188.tgz':
-    resolution: {integrity: sha512-tlfCGDfKueciOkqEAtz4MTrIuG3PXWJPw6PitidrSWU+P4HZdvJUTSUOpc2ZO+rllivnTV2r7wU0P5ohSIv5Sg==, tarball: file:packages/connect/vendor/sdk-e8ffb806-staging-beta188.tgz}
-    version: 0.1.0-beta.188
+  '@mdbase-dev/sdk-staging@file:packages/connect/vendor/sdk-be1d2754-staging-0.7.1.tgz':
+    resolution: {integrity: sha512-ggbF4G0Pzssf6gdH2imFdqVJ5GW7dJiPRWoa0Of2tjGpi6oF5nwhRF8ZDnKIJr+jnmCb3xFKl5D+DM8NDDhG0Q==, tarball: file:packages/connect/vendor/sdk-be1d2754-staging-0.7.1.tgz}
+    version: 0.7.1
     engines: {node: '>=20'}
     bundledDependencies:
       - '@mdbase-dev/connect-protocol'
@@ -5765,13 +5765,13 @@ snapshots:
       react: 19.3.1
       react-dom: 19.3.1(react@19.3.1)
 
-  '@mdbase-dev/sdk-lab@file:packages/connect/vendor/sdk-e8ffb806-lab-beta188.tgz':
+  '@mdbase-dev/sdk-lab@file:packages/connect/vendor/sdk-be1d2754-lab-0.7.1.tgz':
     dependencies:
       '@noble/ciphers': 2.4.0
       '@noble/curves': 2.4.0
       '@noble/hashes': 2.4.0
 
-  '@mdbase-dev/sdk-staging@file:packages/connect/vendor/sdk-e8ffb806-staging-beta188.tgz':
+  '@mdbase-dev/sdk-staging@file:packages/connect/vendor/sdk-be1d2754-staging-0.7.1.tgz':
     dependencies:
       '@noble/ciphers': 2.4.0
       '@noble/curves': 2.4.0
