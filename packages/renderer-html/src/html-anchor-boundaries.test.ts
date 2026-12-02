@@ -2,7 +2,7 @@
 import { matchTextQuote } from "@mdbase-reader/core";
 import { expect, it } from "vitest";
 
-import { htmlSelectionDraft, HtmlTargetLocator } from "./html-range.js";
+import { htmlSelectionDraft, HtmlTargetLocator, locateHtmlTarget } from "./html-range.js";
 
 import type { TextSelectionDraft } from "@mdbase-reader/reading-surface";
 
@@ -60,3 +60,42 @@ it("handles whitespace-only, collapsed and whole-body selections at node boundar
   range.collapse(false);
   expect(draft()).toBeNull();
 });
+
+it("restores a shifted positional highlight only while its passage is unique", () => {
+  document.body.innerHTML = "<article><p>Opening</p><p>The chosen passage</p></article>";
+  const paragraph = document.querySelectorAll("p")[1]!;
+  const range = document.createRange();
+  range.selectNodeContents(paragraph);
+  const { target } = htmlSelectionDraft({ document, range, href, progression: 0 })!;
+  const locator = new HtmlTargetLocator(document);
+  try {
+    expect(locator.locate(target)?.startContainer).toBe(paragraph.firstChild);
+    const introduction = document.createElement("p");
+    introduction.textContent = "Introduction";
+    paragraph.before(introduction);
+    expect(locator.locate(target)?.startContainer).toBe(paragraph.firstChild);
+    expect(locateHtmlTarget(document, target)?.startContainer).toBe(paragraph.firstChild);
+
+    paragraph.after(paragraph.cloneNode(true));
+    expect(locator.locate(target)).toBeNull();
+    expect(locateHtmlTarget(document, target)).toBeNull();
+  } finally {
+    locator.destroy();
+  }
+});
+
+it.each(['[data-post-id="1"]', '[data-post-id="1"] > p:nth-of-type(1)'])(
+  "keeps %s scoped to the selected post",
+  (css) => {
+    document.body.innerHTML =
+      '<section data-post-id="1"><p>Introduction</p></section><section data-post-id="2"><p>The chosen passage</p></section>';
+    const target = { html: { css }, quote: { exact: "The chosen passage" } };
+    const locator = new HtmlTargetLocator(document);
+    try {
+      expect(locator.locate(target)).toBeNull();
+      expect(locateHtmlTarget(document, target)).toBeNull();
+    } finally {
+      locator.destroy();
+    }
+  },
+);
