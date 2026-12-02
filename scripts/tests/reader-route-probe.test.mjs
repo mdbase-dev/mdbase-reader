@@ -33,7 +33,17 @@ test("a route probe still refuses after its bounded attempts", async () => {
       wait: async () => {},
     }),
   );
-  assert.equal(calls, 3);
+  assert.equal(calls, 10);
+});
+
+test("a route probe outlasts a fresh deployment that answers late", async () => {
+  let calls = 0;
+  const transport = async () => (++calls < 8 ? stale() : good());
+  const result = await probeRoute(transport, "https://x.test/api/capture", 405, expected, left, {
+    wait: async () => {},
+  });
+  assert.equal(result.status, 405);
+  assert.equal(calls, 8);
 });
 
 test("a route probe does not wait past the publication deadline", async () => {
