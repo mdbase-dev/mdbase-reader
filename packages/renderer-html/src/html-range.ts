@@ -1,5 +1,9 @@
 import { textQuoteAt } from "@mdbase-reader/core";
-import { createTextQuoteLocator, locateTextQuote } from "@mdbase-reader/reading-surface";
+import {
+  createTextQuoteLocator,
+  locateSearchQuote,
+  locateTextQuote,
+} from "@mdbase-reader/reading-surface";
 
 import type { AnnotationTarget } from "@mdbase-reader/core";
 import type { ReaderLocator, TextSelectionDraft } from "@mdbase-reader/reading-surface";
@@ -40,7 +44,8 @@ export function locateHtmlTarget(document: Document, target: AnnotationTarget): 
   if (!quote) {
     return null;
   }
-  return locateTextQuote(selectorRoot(document, target.html?.css), quote);
+  const root = selectorRoot(document, target.html?.css);
+  return locateTextQuote(root, quote) ?? shiftedPassage(root, target.html?.css, quote.exact);
 }
 
 /** Runtime-scoped indexes and ranges, invalidated by content/selector changes, not reflow. */
@@ -79,7 +84,8 @@ export class HtmlTargetLocator {
       locate = createTextQuoteLocator(root);
       this.#indexes.set(root, locate);
     }
-    const range = locate(target.quote);
+    const range =
+      locate(target.quote) ?? shiftedPassage(root, target.html?.css, target.quote.exact);
     this.#ranges.set(key, { root, range });
     if (this.#ranges.size > 2_000) {
       const oldest = this.#ranges.keys().next().value;
@@ -170,6 +176,17 @@ function escapeIdentifier(value: string): string {
     /[^a-zA-Z0-9_-]/gu,
     (character) => `\\${String(character.codePointAt(0)?.toString(16))} `,
   );
+}
+
+/** A positional selector can still resolve after its original paragraph moves. */
+function shiftedPassage(root: Element, css: string | undefined, exact: string): Range | null {
+  const body = root.ownerDocument.body;
+  if (root === body || !css || !/:nth-of-type\(\d+\)$/u.test(css)) {
+    return null;
+  }
+  const scope = root.closest("[data-post-id]") ?? body;
+  const range = locateSearchQuote(scope, { exact });
+  return range?.toString() === exact ? range : null;
 }
 
 function selectorRoot(document: Document, css: string | undefined): Element {
