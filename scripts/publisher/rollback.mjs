@@ -131,6 +131,14 @@ async function fingerprint(
   const probe = { path, bytes, sha256: digest.digest("hex"), headers };
   return retainBody ? { probe, body: Buffer.concat(chunks).toString("utf8") } : probe;
 }
+/** Name a recovery failure with only its fixed refusal text or the error class. */
+export function recoveryFailureReason(error) {
+  const message = typeof error?.message === "string" ? error.message : "";
+  if (message.startsWith("Reader recovery refusal: ")) return message.slice(25);
+  return typeof error?.name === "string" && /^[A-Za-z]{1,40}$/.test(error.name)
+    ? error.name
+    : "unknown";
+}
 export async function capturePrevious(options) {
   const project = await pagesApi("", options),
     previous = project.canonical_deployment;
@@ -290,8 +298,8 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
       );
       process.exitCode = 1;
     } else throw Error("Unknown recovery command");
-  } catch {
-    console.error("Reader recovery operation failed");
+  } catch (error) {
+    console.error("Reader recovery operation failed: " + recoveryFailureReason(error));
     process.exitCode = 1;
   }
 }
