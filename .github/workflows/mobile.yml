@@ -32,10 +32,12 @@ jobs:
         with:
           node-version: 22
           cache: pnpm
-      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
-        with:
-          distribution: temurin
-          java-version: "21"
+      # The runner image's preinstalled JDK 21: no Java download to authenticate.
+      - name: Use the runner's JDK 21
+        run: |
+          test -n "$JAVA_HOME_21_X64"
+          echo "JAVA_HOME=$JAVA_HOME_21_X64" >> "$GITHUB_ENV"
+          echo "$JAVA_HOME_21_X64/bin" >> "$GITHUB_PATH"
       - run: pnpm install --frozen-lockfile
       - name: Build the production Reader bundle
         run: pnpm --filter @mdbase-reader/app build:production
