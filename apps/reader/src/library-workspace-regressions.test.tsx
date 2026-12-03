@@ -218,6 +218,7 @@ it.each([
   { documents: partSource("PDF").documents, connection: { saveData: true } },
   { documents: partSource("PDF").documents, connection: { effectiveType: "slow-2g" } },
   { documents: [], connection: { effectiveType: "4g" } },
+  { documents: partSource("PDF").documents, connection: { effectiveType: "4g" }, unfocused: true },
   {
     documents: partSource("Web").documents.map((doc) => ({
       ...doc,
@@ -226,18 +227,23 @@ it.each([
     })),
     connection: { effectiveType: "4g" },
   },
-])("skips speculative PDF requests on ineligible library visits", ({ documents, connection }) => {
-  vi.stubGlobal("navigator", { connection });
-  vi.stubGlobal("requestIdleCallback", (idle: () => void) => idle());
-  const preload = vi.spyOn(PdfViewerSurface, "preload").mockReturnValue(undefined);
-  try {
-    warmLibraryPdfRenderer([{ documents }]);
-    expect(preload).not.toHaveBeenCalled();
-    expect(document.head.querySelector('link[rel="prefetch"]')).toBeNull();
-  } finally {
-    preload.mockRestore();
-  }
-});
+])(
+  "skips speculative PDF requests on ineligible library visits",
+  ({ documents, connection, unfocused }) => {
+    vi.stubGlobal("navigator", { connection });
+    const focus = vi.spyOn(document, "hasFocus").mockReturnValue(!unfocused);
+    vi.stubGlobal("requestIdleCallback", (idle: () => void) => idle());
+    const preload = vi.spyOn(PdfViewerSurface, "preload").mockReturnValue(undefined);
+    try {
+      warmLibraryPdfRenderer([{ documents }]);
+      expect(preload).not.toHaveBeenCalled();
+      expect(document.head.querySelector('link[rel="prefetch"]')).toBeNull();
+    } finally {
+      focus.mockRestore();
+      preload.mockRestore();
+    }
+  },
+);
 
 it("uses the current index for All sources without executing a saved view", async () => {
   const indexed = [partSource("Indexed source")];
