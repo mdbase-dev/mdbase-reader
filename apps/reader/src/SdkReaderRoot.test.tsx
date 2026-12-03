@@ -70,6 +70,7 @@ it("renders Reader only once the gate hands over a ready connection", async () =
       </StrictMode>,
     ),
   );
+  await act(() => vi.dynamicImportSettled());
   expect(host.textContent).toContain("workspace:");
   expect(renderNative.mock.calls.at(-1)?.[0].connection.id).toBe(h.client().collection);
 });

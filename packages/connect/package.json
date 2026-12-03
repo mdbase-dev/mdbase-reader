@@ -6,6 +6,7 @@
   "exports": {
     ".": "./src/index.ts",
     "./native": "./src/native/index.ts",
+    "./native/application": "./src/native/application.ts",
     "./testing": "./src/native/testing.ts"
   },
   "scripts": {

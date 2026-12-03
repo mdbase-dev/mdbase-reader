@@ -103,6 +103,10 @@ export function checkLazyBoundaries(chunks) {
       !chunk.modules.some(({ id }) => id.endsWith("/src/ReaderWorkspace.tsx")),
       "Native connection gate eagerly imports the reading workspace",
     );
+    assert.ok(
+      !chunk.modules.some(({ id }) => id.endsWith("/native/native-collection.ts")),
+      "Native connection gate eagerly imports the collection adapters",
+    );
   }
   const yamlRoots = new Set(
     chunks.flatMap((chunk) =>

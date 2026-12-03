@@ -43,6 +43,23 @@ export default defineConfig(async ({ mode }): Promise<UserConfig> => {
         title: "Opening your library",
         themeColor: readerThemeColors,
       }),
+      {
+        name: "reader-workspace-preload-url",
+        apply: "build",
+        transformIndexHtml(_html, { bundle }) {
+          return Object.values(bundle ?? {}).flatMap((chunk) =>
+            chunk.type === "chunk" &&
+            /\/(NativeScopeView|ReaderWorkspace)\.tsx$/.test(chunk.facadeModuleId ?? "")
+              ? [
+                  {
+                    tag: "meta",
+                    attrs: { name: "reader-workspace-module", content: `/${chunk.fileName}` },
+                  },
+                ]
+              : [],
+          );
+        },
+      },
       deploymentRevision(buildId),
       {
         name: "mdbase-reader-sdk-receipt",
@@ -54,9 +71,7 @@ export default defineConfig(async ({ mode }): Promise<UserConfig> => {
           });
         },
       },
-      ...(mode === "bundle-report" || process.env["READER_BUNDLE_REPORT"] === "1"
-        ? [bundleReport()]
-        : []),
+      bundleReport(mode === "bundle-report" || process.env["READER_BUNDLE_REPORT"] === "1"),
       offlineShellPlugin(),
     ],
     resolve: {

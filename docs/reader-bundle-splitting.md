@@ -1,5 +1,9 @@
 # Reader bundle boundaries
 
+## Connection gate
+
+The web entry, SDK declaration and collection gate share a 1,300,000-byte uncompressed JavaScript budget across all of their static imports. Reader imports the native collection adapters when the gate supplies a ready connection. The signed-out route still subscribes to sign-out cleanup for accounts whose journals have already opened.
+
 ## Scope and reproduction
 
 Base: `525af6f0d76c259a68d1fed550c0ce7b42e8f54d`.

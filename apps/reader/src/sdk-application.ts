@@ -1,9 +1,10 @@
-import { createReaderMdbase, type Mdbase } from "@mdbase-reader/connect/native";
+import { createReaderMdbase } from "@mdbase-reader/connect/native/application";
 
 import { assertReaderManifestOrigin, readerBuildEnvironment } from "./build-environment.js";
 import bundledManifest from "./generated/mdbase-app.json";
 
 import type { NativeShell } from "./native-shell.js";
+import type { Mdbase } from "@mdbase-reader/connect/native";
 
 let entry: Mdbase | null = null;
 
