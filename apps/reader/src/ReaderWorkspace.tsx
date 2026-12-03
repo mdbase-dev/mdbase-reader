@@ -1,18 +1,14 @@
 import { createReaderRuntimeServices } from "@mdbase-reader/platform";
-import { lazy, Suspense, useMemo, type JSX } from "react";
+import { Suspense, useMemo, type JSX } from "react";
 
 import { ConnectWorkspaceGateway } from "./connect-workspace.js";
 import { ConnectedDocument } from "./ConnectedDocument.js";
 import { readerPlatform } from "./reader-platform.js";
+import { ReaderApp } from "./ReaderApp.js";
 import { ReaderBoot } from "./ReaderBoot.js";
 import { requestedAnnotation, requestedSourceId } from "./SourceDeepLink.js";
 
-import type { ReaderApp as ReaderAppComponent } from "./ReaderApp.js";
 import type { ReaderConnectedCollection } from "@mdbase-reader/connect";
-
-export const loadReaderApp = (): Promise<{ readonly ReaderApp: typeof ReaderAppComponent }> =>
-  import("./ReaderApp.js");
-const ReaderApp = lazy(async () => ({ default: (await loadReaderApp()).ReaderApp }));
 
 // Every platform keeps Reader's preferences in this page's own storage.
 const runtimeServices = createReaderRuntimeServices(readerPlatform().storage);

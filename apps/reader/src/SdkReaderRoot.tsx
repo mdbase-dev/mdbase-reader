@@ -2,6 +2,7 @@ import { CollectionGate, useAutoStart } from "@mdbase-dev/ui/collections";
 import { FeedbackButton } from "@mdbase-dev/ui/feedback";
 import { BrowserStorage } from "@mdbase-reader/platform";
 import { useCallback, useEffect, useSyncExternalStore, type JSX, type ReactNode } from "react";
+import { preloadModule } from "react-dom";
 
 import { createJournals } from "./create-journals.js";
 import { lazyFeature } from "./lazy-feature.js";
@@ -62,6 +63,16 @@ export function SdkReaderRoot({
   useAutoStart(sdk);
   const subscribe = useCallback((listener: () => void) => sdk.subscribe(listener), [sdk]);
   const snapshot = useSyncExternalStore(subscribe, () => sdk.getSnapshot());
+  useEffect(() => {
+    if (snapshot.phase.kind !== "opening") {
+      return;
+    }
+    for (const hint of document.querySelectorAll<HTMLMetaElement>(
+      'meta[name="reader-workspace-module"]',
+    )) {
+      preloadModule(hint.content);
+    }
+  }, [snapshot.phase.kind]);
   if (snapshot.phase.kind === "starting" || snapshot.phase.kind === "opening") {
     return (
       <ReaderMdbaseContext value={sdk}>
