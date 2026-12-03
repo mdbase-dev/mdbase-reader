@@ -41,7 +41,13 @@ export function warmLibraryPdfRenderer(
     const { connection } = navigator as Navigator & {
       connection?: { saveData?: boolean; effectiveType?: string };
     };
-    if (connection?.saveData || connection?.effectiveType === "slow-2g" || document.hidden) {
+    // A visible window the person is using elsewhere is not an idle library visit.
+    if (
+      connection?.saveData ||
+      connection?.effectiveType === "slow-2g" ||
+      document.hidden ||
+      !document.hasFocus()
+    ) {
       return;
     }
     if (sources.some(({ documents: [first] }) => first && isPdf(first.mediaType, first.file))) {
