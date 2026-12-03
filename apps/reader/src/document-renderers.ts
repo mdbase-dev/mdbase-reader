@@ -1,3 +1,6 @@
+// eslint-disable-next-line no-restricted-imports -- This entry contains the Wasm URL and resource hint only.
+import { prefetchPdfium } from "@mdbase-reader/renderer-pdf/pdfium";
+
 import { isEpub, isHtml, isPdf } from "./document-media.js";
 import { lazyFeature } from "./lazy-feature.js";
 
@@ -27,18 +30,23 @@ export function preloadDocumentRenderer(mediaType: string, file: string): void {
   }
 }
 
-/** Use an idle turn of the focused library to load code only. The viewer owns
- * its worker and document bytes once a reader opens a PDF. */
+/** Warm static PDF code while the library is idle. The document and worker open on demand. */
 export function warmLibraryPdfRenderer(
   sources: readonly Pick<SourceSummary, "documents">[],
 ): (() => void) | undefined {
-  const connection = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection;
-  if (!sources.length || connection?.saveData || typeof window.requestIdleCallback !== "function") {
+  if (!sources.length || typeof window.requestIdleCallback !== "function") {
     return undefined;
   }
   const idle = window.requestIdleCallback(() => {
+    const { connection } = navigator as Navigator & {
+      connection?: { saveData?: boolean; effectiveType?: string };
+    };
+    if (connection?.saveData || connection?.effectiveType === "slow-2g" || document.hidden) {
+      return;
+    }
     if (sources.some(({ documents: [first] }) => first && isPdf(first.mediaType, first.file))) {
       PdfViewerSurface.preload();
+      prefetchPdfium();
     }
   });
   return () => window.cancelIdleCallback(idle);

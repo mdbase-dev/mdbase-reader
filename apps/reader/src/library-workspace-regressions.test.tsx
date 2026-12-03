@@ -2,7 +2,7 @@
 import { act, useState } from "react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
-import { PdfViewerSurface } from "./document-renderers.js";
+import { PdfViewerSurface, warmLibraryPdfRenderer } from "./document-renderers.js";
 import { StatusPicker } from "./LibraryCells.js";
 import { LibraryWorkspace } from "./LibraryWorkspace.js";
 import { defaultLibraryView, type MdbaseLibraryView } from "./mdbase-library-views.js";
@@ -171,7 +171,7 @@ it("clears the view failure after a successful reread", async () => {
   expect(host.querySelector("[data-table]")?.textContent).toContain("Recovered");
 });
 
-it("warms the PDF code on idle and cancels a pending warmup when leaving Sources", async () => {
+it("prefetches at most one PDFium on idle and cancels a pending warmup when leaving Sources", async () => {
   const callbacks = new Map<number, () => void>();
   let next = 0;
   vi.stubGlobal("requestIdleCallback", (callback: () => void) => {
@@ -185,6 +185,7 @@ it("warms the PDF code on idle and cancels a pending warmup when leaving Sources
     await renderLibrary(sources, sources, undefined, defaultLibraryView);
     expect(callbacks.size).toBe(1);
     expect(preload).not.toHaveBeenCalled();
+    expect(document.head.querySelector('link[rel="prefetch"]')).toBeNull();
     await clickText("Annotations");
     expect(callbacks.size).toBe(0);
     await clickText("Sources");
@@ -192,6 +193,47 @@ it("warms the PDF code on idle and cancels a pending warmup when leaving Sources
       idle();
     }
     expect(preload).toHaveBeenCalledOnce();
+    await clickText("Annotations");
+    await clickText("Sources");
+    for (const idle of callbacks.values()) {
+      idle();
+    }
+    const hints = document.head.querySelectorAll<HTMLLinkElement>('link[rel="prefetch"]');
+    expect(hints).toHaveLength(1);
+    expect(hints[0]).toMatchObject({
+      as: "fetch",
+      href: expect.stringMatching(/pdfium[^/]*\.wasm$/u),
+      crossOrigin: "anonymous",
+      fetchPriority: "low",
+      referrerPolicy: "no-referrer",
+    });
+    expect(hints[0]?.hasAttribute("integrity")).toBe(false);
+  } finally {
+    document.head.querySelector('link[rel="prefetch"]')?.remove();
+    preload.mockRestore();
+  }
+});
+
+it.each([
+  { documents: partSource("PDF").documents, connection: { saveData: true } },
+  { documents: partSource("PDF").documents, connection: { effectiveType: "slow-2g" } },
+  { documents: [], connection: { effectiveType: "4g" } },
+  {
+    documents: partSource("Web").documents.map((doc) => ({
+      ...doc,
+      file: "page.html",
+      mediaType: "text/html",
+    })),
+    connection: { effectiveType: "4g" },
+  },
+])("skips speculative PDF requests on ineligible library visits", ({ documents, connection }) => {
+  vi.stubGlobal("navigator", { connection });
+  vi.stubGlobal("requestIdleCallback", (idle: () => void) => idle());
+  const preload = vi.spyOn(PdfViewerSurface, "preload").mockReturnValue(undefined);
+  try {
+    warmLibraryPdfRenderer([{ documents }]);
+    expect(preload).not.toHaveBeenCalled();
+    expect(document.head.querySelector('link[rel="prefetch"]')).toBeNull();
   } finally {
     preload.mockRestore();
   }
