@@ -95,6 +95,8 @@ jobs:
       - run: pnpm build
         env:
           MDBASE_ENV: production
+      - name: Verify a cold eligible visit downloads PDFium once
+        run: pnpm --filter @mdbase-reader/app exec playwright test scripts/pdfium-single-download.spec.mjs --workers=1
       - name: Record production bundle sizes
         id: performance_sizes
         continue-on-error: true
