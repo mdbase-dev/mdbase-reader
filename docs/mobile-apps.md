@@ -87,9 +87,63 @@ beyond the CI simulator build.
 
 ## Store release
 
-The automated release pipeline should follow TaskNotes (`docs/ios-release.md`,
-`docs/android-release.md` and `docs/mobile-store-automation.md` there). Until
-it exists, releases are built and uploaded by hand.
+Google Play releases are automated (below). iOS releases are not yet; that
+pipeline should follow TaskNotes (`docs/ios-release.md` and
+`docs/mobile-store-automation.md` there).
+
+### Automated Google Play release
+
+Ops App CD owns the `google-play` store target for Reader. It dispatches
+`.github/workflows/publish-reader-play.yml` on main with `target: google-play`
+and `source_sha` (an exact green main commit), and reads back the run's
+`reader-store-google-play-<run_id>` receipt. The workflow runs only on main at
+its first attempt, one run at a time, and follows the Chrome extension target
+(`publish-reader-extension.yml`, see [extension releases](extension-releases.md))
+with the same `reader/store-cd/1` receipt and outcomes. Its code is
+`scripts/play-store.mjs`, using the shared store policy in
+`scripts/extension-store-policy.mjs`.
+
+1. **prepare** (environment `reader-play-production`) checks ops enrolment, the
+   app line, main ancestry and the source's required CI, reads the Play track
+   in a throwaway edit, and records `already-live` if an earlier successful run
+   already put this source's version on the track. Otherwise it picks the
+   version and records `building`.
+2. **build** (no environment, secrets or Google token) checks out the
+   candidate, authenticates the vendored SDK originals, installs without
+   scripts, builds the production Reader bundle, syncs it into the Android
+   project and runs `./gradlew bundleRelease`. With no keystore variables set,
+   Gradle leaves the bundle unsigned. The bundle, its binding and its digest
+   are uploaded as an immutable artifact.
+3. **publish** (environment `reader-play-production`) runs no candidate code.
+   It verifies the artifact's custody and digest, re-qualifies the source and
+   the SDK's production compatibility, signs the bundle with `jarsigner` from
+   the runner's JDK 21 using the upload key, and requires the signer
+   certificate's SHA-256 to equal `ANDROID_UPLOAD_CERT_SHA256`. The keystore is
+   written to a private directory under `$RUNNER_TEMP` and deleted straight
+   after signing. In one Play edit it uploads the bundle, makes it the
+   `PLAY_TRACK` track's `completed` release with a short en-GB note, and
+   commits with `changesInReviewBehavior=ERROR_IF_IN_REVIEW`. If earlier changes
+   are still in review, the edit is discarded and the outcome is
+   `pending-review`; ops dispatches again later.
+4. **outcome** collects the receipt, and records a stop for a failed job.
+
+**Versions.** versionCode is `READER_ANDROID_VERSION_CODE_BASE` (100) plus the
+workflow's run number, so every run is higher than the last. versionName is
+the major and minor version of `apps/capacitor/package.json` with the version
+code as its patch: 0.1.0 at run 7 becomes 0.1.107. The release is named after
+its versionName, and the receipt records both as `version` and
+`version_code`.
+
+**Environment `reader-play-production`** (main only) holds the variables
+`PLAY_WORKLOAD_IDENTITY_PROVIDER`, `PLAY_SERVICE_ACCOUNT` (Google Workload
+Identity, `androidpublisher` scope, accepted only for this workflow on main),
+`PLAY_PACKAGE_NAME`, `PLAY_TRACK` (`alpha`), `READER_ANDROID_VERSION_CODE_BASE`,
+`ANDROID_UPLOAD_KEY_ALIAS`, `ANDROID_UPLOAD_CERT_SHA256` and
+`READER_TRUST_ASSET_SHA256` (the same value as the other Reader environments),
+and the secrets `ANDROID_UPLOAD_KEYSTORE_BASE64` (PKCS12) and
+`ANDROID_UPLOAD_KEYSTORE_PASSWORD`.
+
+### Play Console setup
 
 **Google Play.** The Play Console app "mdbase Reader" (`dev.mdbase.reader`,
 default language en-GB) is on the personal developer account. Its store
@@ -115,7 +169,7 @@ kept outside the repository in Callum's private
 signing key. `android/app/build.gradle` signs release builds when
 `ANDROID_KEYSTORE_PATH`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS` and
 `ANDROID_KEY_PASSWORD` are set, and takes `READER_ANDROID_VERSION_CODE` and
-`READER_ANDROID_VERSION_NAME`. To build one:
+`READER_ANDROID_VERSION_NAME`. To build one by hand:
 
 ```sh
 pnpm --filter @mdbase-reader/app build:production
@@ -128,11 +182,14 @@ countries. Its testers are the Google Group `tasknotes-android-testers@googlegro
 the same group as the TaskNotes closed test, and feedback goes to
 support@mdbase.dev. Each new upload needs a higher version code. A personal
 developer account gets production access only after a closed test with at
-least 12 opted-in testers for 14 days in a row.
+least 12 opted-in testers for 14 days in a row. Automated releases go to the
+same closed test track.
 
 The listing text, graphics and screenshots are in `apps/capacitor/store/`;
 `pnpm icons` renders the graphics.
 
-**Apple** needs an explicit App ID `dev.mdbase.reader`, an App Store Connect
+### Apple
+
+Apple needs an explicit App ID `dev.mdbase.reader`, an App Store Connect
 record, an App Store distribution provisioning profile for it, and the team's
 distribution certificate and App Store Connect API key as repository secrets.

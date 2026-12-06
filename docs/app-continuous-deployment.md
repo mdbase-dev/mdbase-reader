@@ -45,6 +45,9 @@ reservations, custody, target holds and supervisor prerequisites. Zotero's exist
 tag route and both extension identities remain unchanged. Web-only builds never
 upload an extension to Pages. Old intake fixtures are not publication authority.
 
+The Android app's `reader-google-play` store target works the same way through
+`publish-reader-play.yml`; see [mobile apps](mobile-apps.md#automated-google-play-release).
+
 ## Live rollback drill
 
 A direct human main dispatch may opt into `drill: true` for production only.

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { appendFile, cp, mkdir, readFile, writeFile } from "node:fs/promises";
-import { join, resolve } from "node:path";
+import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import {
   inspectWebstore,
@@ -14,8 +14,6 @@ import { compatible } from "./publisher/compatibility.mjs";
 
 import {
   repository,
-  workflow,
-  target,
   hash,
   need,
   json,
@@ -26,9 +24,17 @@ import {
   reviewBlock,
   context,
   qualify,
-  artifactJson,
+  save,
+  defer,
+  previousSubmission,
+  buildBinding,
+  custodyArtifact,
+  finish,
+  fail,
 } from "./extension-store-policy.mjs";
 export {
+  artifactBinding,
+  buildBinding,
   compareVersions,
   context,
   nextVersion,
@@ -41,84 +47,6 @@ const storeOptions = () => ({
   itemId: process.env.CWS_ITEM_ID,
   token: process.env.CWS_ACCESS_TOKEN,
 });
-const receiptPath = () => resolve(process.env.STORE_RECEIPT ?? "store-cd-result.json");
-async function save(value) {
-  let previous = {};
-  try {
-    previous = await json(receiptPath());
-  } catch (error) {
-    if (error.code !== "ENOENT") throw error;
-  }
-  await writeFile(
-    receiptPath(),
-    JSON.stringify(
-      {
-        schema: "reader/store-cd/1",
-        target,
-        source: process.env.SOURCE_SHA,
-        run_id: Number(process.env.GITHUB_RUN_ID),
-        write_started: false,
-        ...previous,
-        ...value,
-      },
-      null,
-      2,
-    ) + "\n",
-  );
-}
-async function defer(reason) {
-  return save({
-    outcome: "stopped",
-    reason: reason === "no-qualified-source" ? "exact-main-ci-required" : reason,
-  });
-}
-async function previousSubmission(source, versions) {
-  try {
-    return await readPreviousSubmission(source, versions);
-  } catch (error) {
-    throw Object.assign(error, { reason: error.reason ?? "release-evidence-unavailable" });
-  }
-}
-async function readPreviousSubmission(source, versions) {
-  const remaining = new Set(versions);
-  const pages = gh(
-    `repos/${repository}/actions/workflows/${workflow}/runs?branch=main&event=workflow_dispatch&per_page=100`,
-    { pages: true },
-  );
-  for (const run of pages.flatMap((page) => page.workflow_runs)) {
-    if (
-      run.status !== "completed" ||
-      (run.conclusion && run.conclusion !== "success") ||
-      run.run_attempt !== 1 ||
-      run.path !== `.github/workflows/${workflow}` ||
-      run.event !== "workflow_dispatch" ||
-      run.head_branch !== "main"
-    )
-      continue;
-    const name = `reader-store-${target}-${run.id}`;
-    const artifacts = gh(
-      `repos/${repository}/actions/runs/${run.id}/artifacts?per_page=100`,
-    ).artifacts.filter((artifact) => artifact.name === name && !artifact.expired);
-    if (artifacts.length !== 1) continue;
-    const bytes = gh(`repos/${repository}/actions/artifacts/${artifacts[0].id}/zip`, { raw: true });
-    const result = artifactJson(bytes, "store-cd-result.json");
-    if (
-      result.schema === "reader/store-cd/1" &&
-      result.target === target &&
-      result.run_id === run.id &&
-      ["submitted", "already-live"].includes(result.outcome) &&
-      remaining.has(result.version)
-    ) {
-      if (result.source === source) return result.version;
-      // Store versions are unique and immutable: once a live version's
-      // authoritative receipt binds a different source commit, older runs
-      // cannot prove that same version came from this source.
-      remaining.delete(result.version);
-      if (remaining.size === 0) return null;
-    }
-  }
-  return null;
-}
 async function prepare() {
   const blocked = await qualify(process.env.SOURCE_SHA);
   if (blocked) return defer(blocked);
@@ -141,18 +69,6 @@ async function prepare() {
   const version = nextVersion(githubContent(pkg).version, [...versions, ...tags]);
   await save({ outcome: "building", version });
   await appendFile(process.env.GITHUB_OUTPUT, `ready=true\nversion=${version}\n`);
-}
-export function buildBinding(plan, version, bytes, env = process.env) {
-  return {
-    source: plan.sha,
-    tree: plan.tree,
-    version,
-    sha256: hash(bytes),
-    producer: plan.sdkTrust.authentication.source,
-    run_id: Number(env.GITHUB_RUN_ID),
-    workflow_sha: env.GITHUB_SHA,
-    target,
-  };
 }
 async function build(output) {
   await mkdir(output, { recursive: true });
@@ -193,45 +109,12 @@ async function packageBuild(output) {
   );
   await writeFile(join(output, "SHA256SUMS"), `${hash(bytes)}  package.zip\n`);
 }
-export function artifactBinding(metadata, run, env = process.env) {
-  need(
-    metadata.id === Number(env.ARTIFACT_ID) &&
-      !metadata.expired &&
-      metadata.digest === `sha256:${env.ARTIFACT_DIGEST}` &&
-      metadata.name === `reader-extension-build-${env.GITHUB_RUN_ID}` &&
-      metadata.workflow_run?.id === Number(env.GITHUB_RUN_ID) &&
-      metadata.workflow_run?.head_sha === env.GITHUB_SHA &&
-      run.id === Number(env.GITHUB_RUN_ID) &&
-      run.head_sha === env.GITHUB_SHA &&
-      run.run_attempt === 1 &&
-      run.path === `.github/workflows/${workflow}` &&
-      run.event === "workflow_dispatch" &&
-      run.head_branch === "main" &&
-      run.repository?.full_name === repository,
-    "immutable-store-artifact-required",
-  );
-}
 async function publish(output) {
   const blocked = await qualify(process.env.SOURCE_SHA);
   if (blocked) return defer(blocked);
   const plan = await sourcePlan();
-  const metadata = gh(`repos/${repository}/actions/artifacts/${process.env.ARTIFACT_ID}`);
-  const run = gh(`repos/${repository}/actions/runs/${process.env.GITHUB_RUN_ID}`);
-  artifactBinding(metadata, run);
-  const bytes = gh(`repos/${repository}/actions/artifacts/${process.env.ARTIFACT_ID}/zip`, {
-    raw: true,
-  });
-  need(hash(bytes) === process.env.ARTIFACT_DIGEST, "immutable-artifact-digest-required");
   await mkdir(output, { recursive: true });
-  execFileSync(
-    "python3",
-    [
-      "-c",
-      "import sys,io,zipfile,pathlib; archive=zipfile.ZipFile(io.BytesIO(sys.stdin.buffer.read())); names=['plan.json','extension-build.json','SHA256SUMS','package.zip']; assert sorted(archive.namelist())==sorted(names); assert all(archive.getinfo(name).file_size<100*1024*1024 for name in names); root=pathlib.Path(sys.argv[1]); [(root/name).write_bytes(archive.read(name)) for name in names]",
-      output,
-    ],
-    { input: bytes },
-  );
+  await custodyArtifact(output, ["plan.json", "extension-build.json", "SHA256SUMS", "package.zip"]);
   assert.deepEqual(await json(join(output, "plan.json")), plan);
   const archive = await readFile(join(output, "package.zip"));
   const version = process.env.EXTENSION_VERSION;
@@ -343,50 +226,13 @@ async function main() {
   if (command === "package") return packageBuild(output);
   if (command === "prepare") return prepare();
   if (command === "publish") return publish(output);
-  if (command === "finish") {
-    const results = [
-      process.env.PREPARE_RESULT,
-      process.env.BUILD_RESULT,
-      process.env.PUBLISH_RESULT,
-    ];
-    if (results.some((value) => ["failure", "cancelled"].includes(value))) {
-      let previous;
-      try {
-        previous = await json(receiptPath());
-      } catch {
-        previous = {};
-      }
-      if (previous.outcome !== "stopped")
-        await save({ outcome: "stopped", reason: "app-publication-failed" });
-    }
-    return;
-  }
+  if (command === "finish") return finish();
   throw new Error("unknown-extension-store-command");
 }
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   try {
     await main();
   } catch (error) {
-    let previous;
-    try {
-      previous = await json(receiptPath());
-    } catch {
-      previous = {};
-    }
-    let reason = error.reason ?? "app-publication-failed";
-    if (reason === "no-qualified-source") reason = "exact-main-ci-required";
-    const waiting =
-      previous.write_started !== true &&
-      ["app-line-stopped", "exact-main-ci-required", "production-contract-wait"].includes(reason);
-    await save({
-      outcome: waiting && reason === "production-contract-wait" ? reason : "stopped",
-      reason,
-    });
-    console.error(
-      waiting
-        ? reason
-        : "Extension target stopped; inspect its bounded outcome and store dashboard.",
-    );
-    if (!waiting) process.exitCode = 1;
+    await fail(error);
   }
 }
