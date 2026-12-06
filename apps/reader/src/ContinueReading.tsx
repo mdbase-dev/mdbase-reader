@@ -51,7 +51,10 @@ export function continueReadingSource(sources: readonly SourceSummary[]): Source
   return continueReadingSources(sources, 1)[0] ?? null;
 }
 
-/** Up to three sources to pick up again, with where each was left. */
+/**
+ * Up to three sources to pick up again. The table below already lists them, so each entry adds
+ * only where the reader stopped: the place in words, and a rule that fills with the progress.
+ */
 export function ContinueReading({
   sources,
   onOpen,
@@ -108,21 +111,20 @@ function ContinueReadingCard({
       title={source.title}
       onClick={() => onOpen(source.id)}
     >
-      <span className="continue-reading-copy">
-        <span className="continue-reading-title">
-          <span className="sr-only">{t`Continue reading ${source.title}`}</span>
-          <span aria-hidden="true">{source.title}</span>
-        </span>
+      <span className="continue-reading-title">
+        <span className="sr-only">{t`Continue reading ${source.title}`}</span>
+        <span aria-hidden="true">{source.title}</span>
+      </span>
+      <span className="continue-reading-meta">
         {byline ? <span className="continue-reading-byline">{byline}</span> : null}
-        {passage ? <q className="continue-reading-passage">{passage}</q> : null}
         <span className="continue-reading-progress">
-          {progress !== null && progress > 0 ? (
-            <span className="continue-reading-bar" aria-hidden="true">
-              <i style={{ width: `${String(progress)}%` }} />
-            </span>
-          ) : null}
-          <span>{location || translate({ message: "Just started" })}</span>
+          {location || translate({ message: "Just started" })}
         </span>
+      </span>
+      {passage ? <q className="continue-reading-passage">{passage}</q> : null}
+      {/* Every entry ends on the same rule; a PDF page alone says nothing of how far that is. */}
+      <span className="continue-reading-bar" aria-hidden="true">
+        {progress !== null && progress > 0 ? <i style={{ width: `${String(progress)}%` }} /> : null}
       </span>
     </button>
   );

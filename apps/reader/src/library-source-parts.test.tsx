@@ -28,6 +28,7 @@ describe("library source parts", () => {
     const matches = [other, book];
     const result = librarySourceParts(matches, all, new Set([book.id]), false, false);
     expect(result.sources).toBe(matches);
+    expect(result.nested).toBe(false);
     expect(result.rowFor(other.id)).toEqual({ depth: 0, expanded: true, expandable: false });
     expect(result.rowFor(book.id)).toEqual({ depth: 0, expanded: false, expandable: false });
   });
@@ -35,6 +36,9 @@ describe("library source parts", () => {
     const nested = librarySourceParts(all, all, new Set(), false, true);
     expect(nested.sources.map(({ id }) => id)).toEqual([book.id, chapter.id, section.id]);
     expect(nested.rowFor(section.id)?.depth).toBe(2);
+    // Only a view that shows parts under a book keeps room for their disclosures.
+    expect(nested.nested).toBe(true);
+    expect(librarySourceParts(all, all, new Set(), true, true).nested).toBe(false);
     expect(librarySourceParts(all, all, new Set([book.id]), false, true).sources).toEqual([book]);
     const orphanedByFilter = librarySourceParts([chapter], all, new Set([book.id]), false, true);
     expect(orphanedByFilter.sources).toEqual([chapter]);

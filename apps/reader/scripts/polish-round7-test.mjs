@@ -143,7 +143,8 @@ try {
           result.cardHeight = (
             await page.locator(".continue-reading-card").first().boundingBox()
           ).height;
-          assert.ok(result.cardHeight >= 80 && result.cardHeight <= 96, String(result.cardHeight));
+          // A two-line entry over its rule, not a card.
+          assert.ok(result.cardHeight >= 48 && result.cardHeight <= 68, String(result.cardHeight));
         } else {
           result.rootTitleXs = await page
             .locator('.library-table-row[aria-level="1"] .library-source-link')

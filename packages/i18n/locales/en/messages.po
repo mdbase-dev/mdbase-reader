@@ -896,10 +896,6 @@ msgstr "and"
 msgid "Annotation"
 msgstr "Annotation"
 
-#: apps/reader/src/LibraryCells.tsx
-msgid "Annotation count not yet known"
-msgstr "Annotation count not yet known"
-
 #: packages/core/src/application/materialize-source.ts
 msgid "Annotation embed {reference} could not be resolved."
 msgstr "Annotation embed {reference} could not be resolved."
@@ -2830,7 +2826,6 @@ msgstr "Dismiss (Esc)"
 msgid "Dismiss {0}"
 msgstr "Dismiss {0}"
 
-#: apps/reader/src/LibraryWorkspace.tsx
 #: apps/reader/src/reader-command-list.ts
 msgid "Display"
 msgstr "Display"
@@ -2890,10 +2885,6 @@ msgstr "Done"
 msgctxt "AnnotationEditor interface"
 msgid "Done"
 msgstr "Done"
-
-#: apps/reader/src/LibraryTableRow.tsx
-msgid "Double-click or press Enter to open"
-msgstr "Double-click or press Enter to open"
 
 #: apps/reader/src/NavigatorSections.tsx
 msgid "Double-click to keep open · Ctrl+Enter opens beside"

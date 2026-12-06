@@ -40,6 +40,7 @@ export const LibraryTableRow = memo(function LibraryTableRow({
   onEditCell,
   onEditDone,
   partRowFor,
+  nestedParts = false,
   onTogglePart,
 }: LibraryTableProps & {
   readonly source: SourceSummary;
@@ -78,7 +79,6 @@ export const LibraryTableRow = memo(function LibraryTableRow({
       aria-selected={selected}
       data-row-index={index}
       tabIndex={tabbable ? 0 : -1}
-      title={t({ message: "Double-click or press Enter to open" })}
       style={{ gridTemplateColumns, transform: `translateY(${String(top)}px)` }}
       {...pressHandlers}
       onContextMenu={(event) => {
@@ -115,8 +115,11 @@ export const LibraryTableRow = memo(function LibraryTableRow({
           tabIndex={-1}
           aria-colindex={columnIndex + 1}
           className={`is-${columnClass(column)}${editable(column) ? " is-editable" : ""}`}
+          // Titles step in for a disclosure only where some book in the view has parts.
           style={
-            column === "title" && part ? { paddingInlineStart: 12 + part.depth * 20 } : undefined
+            column === "title" && part && nestedParts
+              ? { paddingInlineStart: 12 + part.depth * 20 }
+              : undefined
           }
           title={editable(column) ? t({ message: "Click to edit · F2" }) : undefined}
           onClick={(event) => {
@@ -141,7 +144,7 @@ export const LibraryTableRow = memo(function LibraryTableRow({
           {column === "title" ? (
             <LibraryPartDisclosure
               source={source}
-              row={part}
+              row={nestedParts ? part : undefined}
               onToggle={() => onTogglePart?.(source.id)}
             />
           ) : null}

@@ -38,6 +38,8 @@ export interface LibraryTableProps {
   readonly sources: readonly SourceSummary[];
   readonly rowIds: readonly SourceId[];
   readonly partRowFor?: (id: SourceId) => LibraryPartRow | undefined;
+  /** Whether any row has parts under it; only then do titles leave room for a disclosure. */
+  readonly nestedParts?: boolean;
   readonly onTogglePart?: (id: SourceId) => void;
   readonly layout: LibraryLayout;
   readonly onLayoutChange: (layout: LibraryLayout) => void;
@@ -137,7 +139,17 @@ export function LibraryTable(props: LibraryTableProps): JSX.Element {
   const sizes = layout.columns.map(
     (column) => table.getColumn(column)?.getSize() ?? defaultColumnWidth(column),
   );
-  const gridTemplateColumns = `${sizes.map((size) => `${String(size)}px`).join(" ")} minmax(44px, 1fr)`;
+  // Until the reader sets its width, the title takes the spare room; after that the last cell does.
+  const fill =
+    layout.columns.includes("title") && table.state.columnSizing["title"] === undefined
+      ? "title"
+      : null;
+  const gridTemplateColumns = `${layout.columns
+    .map((column, index) => {
+      const size = `${String(sizes[index])}px`;
+      return column === fill ? `minmax(${size}, 1fr)` : size;
+    })
+    .join(" ")} ${fill ? "44px" : "minmax(44px, 1fr)"}`;
   const width = sizes.reduce((total, size) => total + size, 0) + 60;
   useLayoutEffect(() => {
     const frame = scrollRef.current;
@@ -172,7 +184,7 @@ export function LibraryTable(props: LibraryTableProps): JSX.Element {
       <div
         ref={gridRef}
         id={props.focused ? "reader-library-grid" : undefined}
-        className={`library-table${layout.columns.includes("creator") ? " has-creator-column" : ""}${layout.columns.includes("format") ? " has-format-column" : ""}`}
+        className={tableClass(layout.columns, props.nestedParts === true)}
         role={props.partRowFor ? "treegrid" : "grid"}
         tabIndex={-1}
         aria-label={t({ message: "Sources", context: "LibraryTable interface" })}
@@ -228,6 +240,7 @@ export function LibraryTable(props: LibraryTableProps): JSX.Element {
         <LibraryTableHead
           table={table}
           gridTemplateColumns={gridTemplateColumns}
+          fill={fill}
           layout={layout}
           onLayoutChange={props.onLayoutChange}
           properties={props.properties}
@@ -264,6 +277,17 @@ export function LibraryTable(props: LibraryTableProps): JSX.Element {
       {rowMenu.element}
     </div>
   );
+}
+
+/** The title's second line drops whatever a column of its own already shows (library.css). */
+function tableClass(columns: readonly LibraryColumn[], nested: boolean): string {
+  return [
+    "library-table",
+    ...(["creator", "published", "format"] as const)
+      .filter((column) => columns.includes(column))
+      .map((column) => `has-${column}-column`),
+    ...(nested ? ["has-parts"] : []),
+  ].join(" ");
 }
 
 function sourceActionKey(

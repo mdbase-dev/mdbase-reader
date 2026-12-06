@@ -101,7 +101,8 @@ describe("Reader title and library polish", () => {
       />,
     );
     expect(markup).toContain("Page 42");
-    expect(markup).not.toContain("continue-reading-bar");
+    // The rule is there for every entry; with no percentage it has nothing to fill.
+    expect(markup).toContain('<span class="continue-reading-bar" aria-hidden="true"></span>');
   });
 
   it("omits an unknown creator rather than inventing metadata", () => {
@@ -125,6 +126,25 @@ describe("Reader title and library polish", () => {
     expect(markup.indexOf("<strong")).toBeLessThan(markup.indexOf("<small>"));
     expect(markup).toContain('<span class="library-title-creators">Ada Author</span>');
     expect(markup).toContain('<span class="library-title-format is-web">Web page</span>');
+  });
+
+  it("puts the publication date between people and format, and omits one it does not have", () => {
+    const line = (published: number | undefined): string =>
+      renderToStaticMarkup(
+        <TableValue
+          source={{
+            ...source,
+            creators: ["Ada Author"],
+            ...(published === undefined ? {} : { published }),
+          }}
+          column="title"
+          annotations={0}
+        />,
+      );
+    expect(line(2012)).toContain(
+      '<span class="library-title-creators">Ada Author</span><span class="library-title-published">2012</span><span class="library-title-format',
+    );
+    expect(line(undefined)).not.toContain("library-title-published");
   });
 
   it("shows reading progress as a number beside the status word", () => {

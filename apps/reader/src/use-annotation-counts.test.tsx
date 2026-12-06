@@ -204,7 +204,39 @@ it("invalidates old counts on membership changes and keeps failures unknown", as
   expect(host.textContent).toBe("unknown");
 });
 
-it.each([undefined, 0, 144])("distinguishes unknown from a known count (%s)", (count) => {
+it("asks again after a failed count instead of leaving it unknown", async () => {
+  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+  vi.useFakeTimers();
+  try {
+    const annotationCounts = vi
+      .fn()
+      .mockRejectedValueOnce(new Error("Dropped"))
+      .mockResolvedValueOnce(new Map([[sourceId("book"), 3]]));
+    const gateway = { annotationCounts } as unknown as ReaderWorkspaceGateway;
+    const host = document.createElement("div");
+    document.body.append(host);
+    root = createRoot(host);
+    function Harness(): JSX.Element {
+      const counts = useAnnotationCounts(gateway);
+      return <span>{counts?.get(sourceId("book")) ?? "unknown"}</span>;
+    }
+    await act(async () => {
+      root.render(<Harness />);
+      await vi.advanceTimersByTimeAsync(0);
+    });
+    expect(host.textContent).toBe("unknown");
+    expect(annotationCounts).toHaveBeenCalledOnce();
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(2_000);
+    });
+    expect(annotationCounts).toHaveBeenCalledTimes(2);
+    expect(host.textContent).toBe("3");
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
+it.each([undefined, 0, 144])("shows only a count worth reading (%s)", (count) => {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   const host = document.createElement("div");
   document.body.append(host);
@@ -214,8 +246,6 @@ it.each([undefined, 0, 144])("distinguishes unknown from a known count (%s)", (c
       <TableValue source={partSource("book")} column="annotations" annotations={count} />,
     ),
   );
-  expect(host.textContent).toBe(count === undefined ? "…" : count === 0 ? "—" : "144");
-  expect(Boolean(host.querySelector('[aria-label="Annotation count not yet known"]'))).toBe(
-    count === undefined,
-  );
+  // None, and a count still loading, leave the cell clear rather than fill a column with marks.
+  expect(host.textContent).toBe(count ? "144" : "");
 });

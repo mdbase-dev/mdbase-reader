@@ -13,6 +13,10 @@ export type LibraryLayout = Pick<
 
 const prefix = "mdbase-reader:library-layout:v1:";
 
+/** Format 2: the built-in view no longer starts with a Published column. */
+const draftFormat = 2;
+const formerDefaultColumns = ["title", "published", "annotations", "opened", "status"];
+
 export function layoutOf(configuration: LibraryViewConfiguration): LibraryLayout {
   const { columns, columnWidths, sortField, sortDirection } = configuration;
   return { columns, columnWidths, sortField, sortDirection };
@@ -31,13 +35,26 @@ export function useLibraryLayoutDraft(
   view: MdbaseLibraryView,
 ): readonly [LibraryLayout, (layout: LibraryLayout) => void] {
   const saved = useMemo(() => layoutOf(view.configuration), [view.configuration]);
-  return useLayoutDraft(`${prefix}${collectionKey}:${view.key}`, view.revision, saved, (stored) => {
-    const layout = stored as Partial<LibraryLayout>;
-    // Validate through the same parser the view file uses.
-    return layoutOf(
-      libraryViewConfiguration({
-        options: { ...layout, filter: view.configuration.filter },
-      }),
-    );
-  });
+  return useLayoutDraft(
+    `${prefix}${collectionKey}:${view.key}`,
+    view.revision,
+    saved,
+    (stored, format) => {
+      const layout = stored as Partial<LibraryLayout>;
+      // Validate through the same parser the view file uses.
+      const parsed = layoutOf(
+        libraryViewConfiguration({
+          options: { ...layout, filter: view.configuration.filter },
+        }),
+      );
+      // A draft that only sorted or resized the built-in view kept the columns it started with;
+      // it follows the view to its new ones. Columns the reader arranged are left as they are.
+      return format === undefined &&
+        view.path === null &&
+        JSON.stringify(parsed.columns) === JSON.stringify(formerDefaultColumns)
+        ? { ...parsed, columns: saved.columns }
+        : parsed;
+    },
+    draftFormat,
+  );
 }

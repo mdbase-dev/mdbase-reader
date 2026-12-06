@@ -41,6 +41,8 @@ export function librarySourceParts(
 ): {
   readonly sources: readonly SourceSummary[];
   readonly rowFor: (id: SourceId) => LibraryPartRow | undefined;
+  /** Whether any row has parts under it, so the table keeps room for their disclosures. */
+  readonly nested: boolean;
 } {
   // With no part-of edges among the matches, even a filtered list is already in tree order.
   if (
@@ -55,6 +57,7 @@ export function librarySourceParts(
       rowFor: collapsed.size
         ? (id) => (collapsed.has(id) ? collapsedRoot : flatRoot)
         : standaloneRow,
+      nested: false,
     };
   }
   const byId = new Map<SourceId, SourceSummary>();
@@ -133,7 +136,7 @@ export function librarySourceParts(
     }
   }
   if (flat) {
-    return { sources: matches, rowFor: (id) => rows.get(id) };
+    return { sources: matches, rowFor: (id) => rows.get(id), nested: false };
   }
   const sources: SourceSummary[] = [];
   const stack = roots.map((source) => ({ source, depth: 0 })).reverse();
@@ -161,5 +164,5 @@ export function librarySourceParts(
       }
     }
   }
-  return { sources, rowFor: (id) => rows.get(id) };
+  return { sources, rowFor: (id) => rows.get(id), nested: children.size > 0 };
 }

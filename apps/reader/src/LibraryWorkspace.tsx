@@ -499,12 +499,8 @@ export function LibraryWorkspace({
                   ) : null}
                 </div>
               </Menu>
-              <Menu
-                label={t`Display`}
-                trigger={t`Display`}
-                triggerClassName="library-save-button"
-                defer
-              >
+              {/* Named for the one thing it holds; "Display" is the header's text settings. */}
+              <Menu label={t`Sort`} trigger={t`Sort`} triggerClassName="library-save-button" defer>
                 <div className="library-options" data-menu-keep-open>
                   <span className="menu-label">
                     <Trans>Sort</Trans>
@@ -596,14 +592,15 @@ export function LibraryWorkspace({
                   </p>
                 ) : null}
               </Menu>
+              {/* Labelled, so it cannot be mistaken for the add-column button below it. */}
               <button
-                className="icon-button library-add-button"
+                className="library-save-button library-add-button"
                 type="button"
                 aria-label={translate({ message: "Add source…" })}
-                title={translate({ message: "Add source…" })}
                 onClick={onAddSource}
               >
                 <PlusIcon />
+                <span>{translate({ message: "Add source…" })}</span>
               </button>
             </div>
           </>
@@ -713,6 +710,7 @@ export function LibraryWorkspace({
                 sources={sources}
                 rowIds={rowIds}
                 partRowFor={parts.rowFor}
+                nestedParts={parts.nested}
                 onTogglePart={togglePart}
                 layout={layout}
                 onLayoutChange={setLayout}

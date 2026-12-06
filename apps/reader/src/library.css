@@ -5,24 +5,25 @@
    whatever order the stylesheets load in. Sizes follow the shell's --ui-* scale,
    so compact density still applies and nothing drops below 12px. */
 
-/* Continue reading: up to three sources to pick up again, shown as objects. */
+/* Continue reading: up to three sources to pick up again. A ruled strip, not cards: the table
+   below lists the same sources, so each entry adds only where the reader stopped. */
 
 .library-workspace .continue-reading {
-  margin: var(--sp-4) var(--sp-6) var(--sp-5);
+  margin: var(--sp-3) var(--sp-4) var(--sp-2);
 }
 
 .library-workspace .continue-reading h2 {
-  margin: 0 0 var(--sp-3);
-  color: var(--text-2);
-  font-size: var(--ui-control);
-  font-weight: var(--weight-medium);
-  line-height: var(--lh-sm);
+  margin: 0 0 var(--sp-1);
+  color: var(--text-3);
+  font-size: var(--ui-meta);
+  font-weight: var(--weight-regular);
+  line-height: var(--lh-xs);
 }
 
 .library-workspace .continue-reading-list {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
-  gap: var(--sp-4);
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0 var(--sp-6);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -33,35 +34,26 @@
   display: flex;
 }
 
+/* The padding gives hover a surface; the matching margin keeps the text on the page's edge. */
 .library-workspace .continue-reading-card {
   min-width: 0;
   flex: 1 1 auto;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  align-items: start;
-  gap: var(--sp-4);
-  padding: var(--sp-3);
+  display: flex;
+  flex-direction: column;
+  margin: 0 -8px;
+  padding: 6px 8px 8px;
   border: 0;
-  border-radius: var(--r-lg);
+  border-radius: var(--r-sm);
   color: var(--text-1);
-  background: var(--bg-raised);
-  box-shadow:
-    0 0 0 1px var(--line),
-    var(--e-1);
+  background: transparent;
   font: inherit;
   text-align: left;
   cursor: pointer;
-  transition:
-    box-shadow var(--dur-fast) ease-out,
-    transform var(--dur-fast) ease-out;
+  transition: background-color var(--dur-fast) ease-out;
 }
 
-/* Lifts on hover: the card is an object to pick up. */
 .library-workspace .continue-reading-card:hover {
-  box-shadow:
-    0 0 0 1px var(--line-strong),
-    var(--e-2);
-  transform: translateY(-1px);
+  background: var(--hover);
 }
 
 .library-workspace .continue-reading-card:focus-visible {
@@ -72,37 +64,42 @@
   mask-image: linear-gradient(to right, #000 calc(100% - 12px), transparent);
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .library-workspace .continue-reading-card:hover {
-    transform: none;
-  }
-}
-
-.library-workspace .continue-reading-copy {
-  min-width: 0;
-  min-height: 64px;
-  display: flex;
-  flex-direction: column;
-  gap: var(--sp-0-5);
-}
-
 .library-workspace .continue-reading-title {
-  display: -webkit-box;
   overflow: hidden;
   color: var(--text-1);
   font-size: var(--ui-body);
-  font-weight: var(--weight-strong);
+  font-weight: var(--weight-medium);
   line-height: var(--lh-md);
-  overflow-wrap: anywhere;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
-.library-workspace .continue-reading-byline {
-  overflow: hidden;
+/* People and year give way; the place the reader stopped is never cut short. */
+.library-workspace .continue-reading-meta {
+  min-width: 0;
+  display: flex;
+  align-items: baseline;
+  gap: var(--sp-3);
   color: var(--text-3);
   font-size: var(--ui-meta);
   line-height: var(--lh-xs);
+}
+
+.library-workspace .continue-reading-byline {
+  min-width: 0;
+  flex: 1 1 auto;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.library-workspace .continue-reading-progress {
+  max-width: 70%;
+  flex: 0 0 auto;
+  overflow: hidden;
+  margin-left: auto;
+  color: var(--text-2);
+  font-variant-numeric: tabular-nums;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -111,7 +108,7 @@
 .library-workspace .continue-reading-passage {
   display: -webkit-box;
   overflow: hidden;
-  margin-top: var(--sp-2);
+  margin-top: var(--sp-1);
   color: var(--text-2);
   font-family: var(--font-read);
   font-size: var(--text-sm);
@@ -121,34 +118,20 @@
   -webkit-line-clamp: 1;
 }
 
-.library-workspace .continue-reading-progress {
-  min-width: 0;
-  display: flex;
-  align-items: center;
-  gap: var(--sp-2);
-  margin-top: auto;
-  padding-top: var(--sp-2);
-  color: var(--text-3);
-  font-size: var(--ui-meta);
-  font-variant-numeric: tabular-nums;
-  line-height: var(--lh-xs);
-}
-
-.library-workspace .continue-reading-progress > span:last-child {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
+/* Every entry ends on the same rule, which fills as far as the reader has got. */
 .library-workspace .continue-reading-bar {
-  min-width: 32px;
-  height: 4px;
-  flex: 1 1 40px;
+  height: 2px;
+  flex: 0 0 auto;
+  display: block;
   overflow: hidden;
+  margin-top: auto;
   border-radius: var(--r-full);
-  background: var(--bg-sunken);
-  box-shadow: inset 0 0 0 1px var(--line);
+  background: var(--line);
+}
+
+/* `auto` above keeps the rules level when a neighbour has a passage; this is the least gap. */
+.library-workspace .continue-reading-card > :nth-last-child(2) {
+  margin-bottom: var(--sp-2);
 }
 
 .library-workspace .continue-reading-bar > i {
@@ -174,8 +157,8 @@
   color: var(--text-1);
 }
 
-/* The title column header lines up with the titles, now that no badge precedes them. */
-.library-workspace .library-column-header.is-title {
+/* The title column header lines up with the titles: past the disclosures when books have parts. */
+.library-workspace .library-table.has-parts .library-column-header.is-title {
   padding-left: 56px;
 }
 
@@ -201,8 +184,7 @@
   line-height: var(--lh-md);
 }
 
-.library-workspace .library-title-copy small,
-.library-workspace .library-table.has-creator-column .library-title-copy small {
+.library-workspace .library-title-copy small {
   display: block;
   overflow: hidden;
   color: var(--muted);
@@ -211,27 +193,75 @@
   text-overflow: ellipsis;
 }
 
-.library-title-creators + .library-title-format::before,
-.library-title-context::before {
+/* People, date, format and a part's book: each after the first is set off by a middle dot. */
+.library-workspace .library-title-copy small > span + span::before {
   content: " · ";
 }
 
-/* A creator or format column shows that value itself, so the title's line drops it. */
-.library-workspace .library-table.has-creator-column .library-title-creators,
-.library-workspace .library-table.has-format-column .library-title-format,
-.library-workspace
-  .library-table.has-creator-column.has-format-column
-  .library-table-row:not(.is-header)
-  .is-title
-  small:not(:has(.library-title-context)) {
-  display: none;
-}
+/* Wide panes only: a narrow pane hides the other columns, so the line carries everything. */
+@container library (min-width: 620.01px) {
+  /* A column of its own shows the value, so the title's line drops it… */
+  .library-workspace .library-table.has-creator-column .library-title-creators,
+  .library-workspace .library-table.has-published-column .library-title-published,
+  .library-workspace .library-table.has-format-column .library-title-format {
+    display: none;
+  }
 
-.library-workspace .library-table.has-creator-column .library-title-format::before,
-.library-workspace
-  .library-table.has-creator-column.has-format-column
-  .library-title-context::before {
-  content: none;
+  /* …whatever then comes first loses its dot… */
+  .library-workspace .library-table.has-creator-column .library-title-creators + span::before,
+  .library-workspace
+    .library-table.has-published-column
+    .library-title-published:first-child
+    + span::before,
+  .library-workspace
+    .library-table.has-format-column
+    .library-title-format:first-child
+    + span::before,
+  .library-workspace
+    .library-table.has-creator-column.has-published-column
+    .library-title-creators
+    + .library-title-published
+    + span::before,
+  .library-workspace
+    .library-table.has-creator-column.has-format-column
+    .library-title-creators
+    + .library-title-format
+    + span::before,
+  .library-workspace
+    .library-table.has-published-column.has-format-column
+    .library-title-published:first-child
+    + .library-title-format
+    + span::before,
+  .library-workspace
+    .library-table.has-creator-column.has-published-column.has-format-column
+    .library-title-creators
+    + .library-title-published
+    + .library-title-format
+    + span::before {
+    content: none;
+  }
+
+  /* …and a line with nothing left goes, so the title sits centred. Format is always there. */
+  .library-workspace
+    .library-table.has-format-column
+    .library-title-copy
+    small:not(:has(> :not(.library-title-format))),
+  .library-workspace
+    .library-table.has-creator-column.has-format-column
+    .library-title-copy
+    small:not(:has(> :not(.library-title-creators, .library-title-format))),
+  .library-workspace
+    .library-table.has-published-column.has-format-column
+    .library-title-copy
+    small:not(:has(> :not(.library-title-published, .library-title-format))),
+  .library-workspace
+    .library-table.has-creator-column.has-published-column.has-format-column
+    .library-title-copy
+    small:not(
+      :has(> :not(.library-title-creators, .library-title-published, .library-title-format))
+    ) {
+    display: none;
+  }
 }
 
 .library-workspace .library-count,
@@ -239,12 +269,13 @@
   color: var(--text-2);
 }
 
-/* Status: a coloured word, with progress as a number. */
+/* Status: the mark carries the state and the word stays plain, so a list that is mostly
+   "Reading" is not a column of accent colour. Progress sits at the cell's end, where it lines up. */
 
 .library-workspace .library-status {
-  width: auto;
+  width: 100%;
   min-width: 0;
-  display: inline-flex;
+  display: flex;
   align-items: center;
   gap: 6px;
   color: var(--text-2);
@@ -258,6 +289,7 @@
   flex: 0 0 auto;
   border: 1.5px solid currentColor;
   border-style: solid;
+  color: var(--text-3);
   background: transparent;
   opacity: 1;
   transition:
@@ -271,11 +303,11 @@
   border-color: currentColor;
 }
 
-.library-workspace .library-status.is-reading {
+.library-workspace .library-status.is-reading .library-status-mark {
   color: var(--accent);
 }
 
-.library-workspace .library-status.is-finished {
+.library-workspace .library-status.is-finished .library-status-mark {
   color: var(--success);
 }
 
@@ -303,6 +335,7 @@
 }
 
 .library-status-progress {
+  margin-left: auto;
   color: var(--muted);
   font-variant-numeric: tabular-nums;
 }
@@ -342,6 +375,40 @@
   }
 }
 
+/* Add source: the toolbar's one labelled action, so it is not a second bare "+" above the
+   add-column button. A narrow pane has no room for the words. */
+.library-workspace .library-add-button {
+  gap: 6px;
+  margin-left: 4px;
+  padding: 0 10px 0 8px;
+  border-color: var(--line);
+  color: var(--text-1);
+  white-space: nowrap;
+}
+
+.library-workspace .library-add-button:hover {
+  background: var(--hover);
+}
+
+.library-workspace .library-add-button svg {
+  width: 14px;
+  height: 14px;
+  flex: 0 0 auto;
+}
+
+@container library (max-width: 760px) {
+  .library-workspace .library-add-button {
+    width: var(--ui-control-height);
+    margin-left: 0;
+    padding: 0;
+    border-color: transparent;
+  }
+
+  .library-workspace .library-add-button > span {
+    display: none;
+  }
+}
+
 /* The View options filter count. */
 .library-workspace .menu-badge {
   top: 0;
@@ -376,43 +443,18 @@
 
   .library-workspace .continue-reading-list {
     grid-template-columns: none;
-    grid-auto-columns: minmax(260px, 86%);
+    grid-auto-columns: minmax(240px, 80%);
     grid-auto-flow: column;
     overflow-x: auto;
-    /* Room for the cards' ring and shadow, which the scroller would otherwise clip. */
-    margin: -4px;
-    padding: 4px 4px 8px;
+    /* Room for the entries' hover surface, which the scroller would otherwise clip. */
+    margin-inline: -8px;
+    padding-inline: 8px;
     scroll-snap-type: x mandatory;
     scrollbar-width: none;
   }
 
   .library-workspace .continue-reading-list > li {
     scroll-snap-align: start;
-  }
-
-  /* With the other columns hidden, the title's line carries people and format again. */
-  .library-workspace .library-table.has-creator-column .library-title-creators,
-  .library-workspace .library-table.has-format-column .library-title-format {
-    display: inline;
-  }
-
-  .library-workspace
-    .library-table.has-creator-column.has-format-column
-    .library-table-row:not(.is-header)
-    .is-title
-    small {
-    display: block;
-  }
-
-  .library-workspace .library-table.has-creator-column .library-title-format::before,
-  .library-workspace
-    .library-table.has-creator-column.has-format-column
-    .library-title-context::before {
-    content: " · ";
-  }
-
-  .library-workspace .library-table.has-creator-column .library-title-format:first-child::before {
-    content: none;
   }
 }
 
