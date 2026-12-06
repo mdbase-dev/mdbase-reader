@@ -85,28 +85,54 @@ Not yet verified: a completed sign-in and an opened collection, a Private
 collection grant on Android, EPUB reading on a device, and anything on iOS
 beyond the CI simulator build.
 
-## Store release (partly set up)
+## Store release
 
-The release pipeline should follow TaskNotes (`docs/ios-release.md`,
-`docs/android-release.md` and `docs/mobile-store-automation.md` there). It needs,
-from the account holder:
+The automated release pipeline should follow TaskNotes (`docs/ios-release.md`,
+`docs/android-release.md` and `docs/mobile-store-automation.md` there). Until
+it exists, releases are built and uploaded by hand.
 
-- **Apple:** an explicit App ID `dev.mdbase.reader`, an App Store Connect record,
-  an App Store distribution provisioning profile for it, and the team's
-  distribution certificate and App Store Connect API key as repository secrets.
-- **Google Play:** the Play Console app "mdbase Reader" (`dev.mdbase.reader`,
-  default language en-GB) exists on the personal developer account, with its
-  store listing, category (Productivity), contact details, content rating and
-  the privacy, ads, government, financial, health and advertising-ID
-  declarations. Still open: sign-in details for reviewers (a sign-in with a
-  sample collection), then target audience and data safety (a draft mirroring
-  TaskNotes without device IDs is saved), the app-level trader status, Play App
-  Signing with a new upload keystore kept in a private backup, and a closed test
-  with at least 12 opted-in testers for 14 days before production access. The
-  listing text, graphics and screenshots are in `apps/capacitor/store/`;
-  `pnpm icons` renders the graphics. `android/app/build.gradle` already signs release builds when
-  `ANDROID_KEYSTORE_PATH`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS` and
-  `ANDROID_KEY_PASSWORD` are set, and takes `READER_ANDROID_VERSION_CODE` and
-  `READER_ANDROID_VERSION_NAME`.
-- **Web:** the `?via=app` hand-off page and the updated manifest ship with the
-  next Reader web deployment. Android grants need that deployment.
+**Google Play.** The Play Console app "mdbase Reader" (`dev.mdbase.reader`,
+default language en-GB) is on the personal developer account. Its store
+listing, content rating and every App content declaration are complete:
+
+- Privacy policy: https://mdbase.dev/apps/reader/privacy/ (source in the
+  mdbase.dev repository).
+- Sign-in details: a dedicated mdbase review account whose collection "Reader
+  review library" holds a PDF with a highlight, a saved web page and an EPUB.
+  Its login is in the Play Console declaration and in Callum's private
+  `mdbase-reader-play-review-private` folder. Keep that library in place, since
+  every review uses it.
+- Target audience 13 and over, as TaskNotes. Data safety declares name, email
+  address and user IDs, files and docs, other user-generated content, and
+  optional diagnostics from the feedback form; nothing is shared.
+- Trader status: the developer account's trader status applies to the app; no
+  terms-of-service link.
+
+Release builds are signed with a Reader upload key (alias `upload`, certificate
+SHA-256 `D7:BD:0E:78:94:E9:94:10:46:B5:22:B8:18:D6:1D:86:B9:90:CD:27:5F:DF:00:B8:4C:CC:27:CF:A9:5F:F5:4C`),
+kept outside the repository in Callum's private
+`mdbase-reader-android-signing-private` folder. Play App Signing holds the app
+signing key. `android/app/build.gradle` signs release builds when
+`ANDROID_KEYSTORE_PATH`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS` and
+`ANDROID_KEY_PASSWORD` are set, and takes `READER_ANDROID_VERSION_CODE` and
+`READER_ANDROID_VERSION_NAME`. To build one:
+
+```sh
+pnpm --filter @mdbase-reader/app build:production
+cd apps/capacitor && pnpm web && pnpm exec cap sync android
+cd android && ./gradlew bundleRelease   # app/build/outputs/bundle/release/app-release.aab
+```
+
+Version code 1 (0.1.0) is on the closed testing track (Alpha) for all
+countries. Its testers are the Google Group `tasknotes-android-testers@googlegroups.com`,
+the same group as the TaskNotes closed test, and feedback goes to
+support@mdbase.dev. Each new upload needs a higher version code. A personal
+developer account gets production access only after a closed test with at
+least 12 opted-in testers for 14 days in a row.
+
+The listing text, graphics and screenshots are in `apps/capacitor/store/`;
+`pnpm icons` renders the graphics.
+
+**Apple** needs an explicit App ID `dev.mdbase.reader`, an App Store Connect
+record, an App Store distribution provisioning profile for it, and the team's
+distribution certificate and App Store Connect API key as repository secrets.
