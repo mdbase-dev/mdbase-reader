@@ -7,6 +7,7 @@ import {
   discoverPropertyKeys,
   formatPropertyValue,
   isLibraryColumn,
+  libraryGridLayout,
   propertyValue,
 } from "./library-columns.js";
 import {
@@ -110,5 +111,23 @@ describe("saved view layout", () => {
     });
     expect(parsed.columns).toEqual(["title"]);
     expect(parsed.columnWidths).toEqual({ title: 64 });
+  });
+});
+
+describe("library grid layout", () => {
+  it("lets the filling column take the spare room and shrink before the table scrolls", () => {
+    // Title, Annotations, Last opened, Status: the default columns at their default widths.
+    expect(libraryGridLayout([320, 112, 124, 148], 0)).toEqual({
+      template: "minmax(240px, 1fr) 112px 124px 148px 44px",
+      // Under the 720px at which a pane stops showing a table.
+      minWidth: 684,
+    });
+  });
+
+  it("gives the spare room to the trailing cell once every column has a set width", () => {
+    expect(libraryGridLayout([400, 112], -1)).toEqual({
+      template: "400px 112px minmax(44px, 1fr)",
+      minWidth: 572,
+    });
   });
 });

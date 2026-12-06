@@ -17,9 +17,14 @@ action, and one stylesheet section for each redesigned component.
   and a labelled **Add source…** button, which shrinks to its icon in a narrow pane. Continue
   reading is a ruled strip of up to three entries: title, people and year, where the reader
   stopped, and a rule under each that fills as far as the saved progress goes (it stays empty
-  for a PDF that has only a page). The table labels formats in text, shows status as a mark and
-  a plain word with the percentage at the cell's end, and becomes a two-line list in narrow
-  panes. Row checkboxes were removed because no bulk action used them.
+  for a PDF that has only a page). The table labels formats in text and shows status as a mark
+  and a plain word with the percentage at the cell's end. Title takes the room the other columns
+  leave, down to 240px, before the table scrolls sideways. In a pane 720px wide or narrower the
+  table is a two-line list: the title has the row's width, and status sits on the second line
+  beside the people, year and format. Titles keep to one line there, except on a phone, where
+  rows are taller and a title may run to two. The same panes show one Continue reading entry,
+  the most recent, and keep Filter, Sort and More in the header, since the list has no column
+  headers to sort by. Row checkboxes were removed because no bulk action used them.
 - **Notes panel.** The duplicate close button is gone (the dock tab, or Back on mobile, closes
   the panel). Annotation search is one row; filter and order sit in a menu, and the count appears
   only while filtering. Cards use readable labels and fall back to the selector quote when the
@@ -119,7 +124,7 @@ action, and one stylesheet section for each redesigned component.
   cell is clear for no annotations and while the count loads, and a failed count is asked for
   again (after 2 s, 8 s, then every 30 s). Counts are not stored, so saved views leave the
   column out of `select`. Views can sort by _Recently opened_. Continue reading shows up to
-  three sources, as a swipeable row on phones.
+  three sources, and only the most recent in a narrow pane.
   The search reads "… in Sources".
 - **Wording.** The right panel is **Notes**. The collection name in the header has its own
   icon rather than a breadcrumb slash. The command palette gives open commands a Shift+Enter

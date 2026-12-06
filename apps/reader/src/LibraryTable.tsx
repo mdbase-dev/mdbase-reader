@@ -10,7 +10,7 @@ import {
   type RefObject,
 } from "react";
 
-import { defaultColumnWidth, type LibraryColumn } from "./library-columns.js";
+import { defaultColumnWidth, libraryGridLayout, type LibraryColumn } from "./library-columns.js";
 import { handleGridKey } from "./library-grid-keys.js";
 import {
   selectRow,
@@ -144,13 +144,10 @@ export function LibraryTable(props: LibraryTableProps): JSX.Element {
     layout.columns.includes("title") && table.state.columnSizing["title"] === undefined
       ? "title"
       : null;
-  const gridTemplateColumns = `${layout.columns
-    .map((column, index) => {
-      const size = `${String(sizes[index])}px`;
-      return column === fill ? `minmax(${size}, 1fr)` : size;
-    })
-    .join(" ")} ${fill ? "44px" : "minmax(44px, 1fr)"}`;
-  const width = sizes.reduce((total, size) => total + size, 0) + 60;
+  const { template: gridTemplateColumns, minWidth: width } = libraryGridLayout(
+    sizes,
+    fill ? layout.columns.indexOf(fill) : -1,
+  );
   useLayoutEffect(() => {
     const frame = scrollRef.current;
     if (!frame) {
@@ -260,6 +257,7 @@ export function LibraryTable(props: LibraryTableProps): JSX.Element {
                 source={source}
                 index={item.index}
                 top={item.start - headerHeight}
+                height={rowHeight}
                 gridTemplateColumns={gridTemplateColumns}
                 tabbable={props.focused && item.index === (selection.active ?? 0)}
                 editing={editing?.id === source.id ? editing.column : null}

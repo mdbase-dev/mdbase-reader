@@ -23,6 +23,7 @@ export const LibraryTableRow = memo(function LibraryTableRow({
   source,
   index,
   top,
+  height,
   gridTemplateColumns,
   tabbable,
   layout,
@@ -46,6 +47,8 @@ export const LibraryTableRow = memo(function LibraryTableRow({
   readonly source: SourceSummary;
   readonly index: number;
   readonly top: number;
+  /** The slot the table gives each row, so the row's box and its spacing cannot disagree. */
+  readonly height: number;
   readonly gridTemplateColumns: string;
   readonly tabbable: boolean;
   readonly onSelect: (index: number, event: MouseEvent<HTMLElement>) => void;
@@ -79,7 +82,7 @@ export const LibraryTableRow = memo(function LibraryTableRow({
       aria-selected={selected}
       data-row-index={index}
       tabIndex={tabbable ? 0 : -1}
-      style={{ gridTemplateColumns, transform: `translateY(${String(top)}px)` }}
+      style={{ gridTemplateColumns, height, transform: `translateY(${String(top)}px)` }}
       {...pressHandlers}
       onContextMenu={(event) => {
         pressHandlers.onContextMenu(event);

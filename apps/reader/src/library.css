@@ -199,7 +199,7 @@
 }
 
 /* Wide panes only: a narrow pane hides the other columns, so the line carries everything. */
-@container library (min-width: 620.01px) {
+@container library (min-width: 720.01px) {
   /* A column of its own shows the value, so the title's line drops it… */
   .library-workspace .library-table.has-creator-column .library-title-creators,
   .library-workspace .library-table.has-published-column .library-title-published,
@@ -431,30 +431,20 @@
 
 /* Cards layout: labels and metadata at the type scale, not 9-10px. */
 
-/* Narrow panes: the table is a two-line list and Continue reading swipes sideways. */
-@container library (max-width: 620px) {
+/* Narrow panes: the table is a two-line list, and Continue reading keeps only its latest entry.
+   A row of three would have to scroll sideways, and the list below has the others. */
+@container library (max-width: 720px) {
   .library-workspace .library-table-row .library-status {
-    width: 124px;
-  }
-
-  .library-workspace .continue-reading {
-    margin-inline: var(--sp-3);
+    width: 100%;
+    font-size: var(--ui-meta);
   }
 
   .library-workspace .continue-reading-list {
-    grid-template-columns: none;
-    grid-auto-columns: minmax(240px, 80%);
-    grid-auto-flow: column;
-    overflow-x: auto;
-    /* Room for the entries' hover surface, which the scroller would otherwise clip. */
-    margin-inline: -8px;
-    padding-inline: 8px;
-    scroll-snap-type: x mandatory;
-    scrollbar-width: none;
+    grid-template-columns: minmax(0, 1fr);
   }
 
-  .library-workspace .continue-reading-list > li {
-    scroll-snap-align: start;
+  .library-workspace .continue-reading-list > li:nth-child(n + 2) {
+    display: none;
   }
 }
 
