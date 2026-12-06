@@ -111,8 +111,10 @@ test("Play qualifies only when ops enrols it with its own workflow and line", as
   const enrolled = {
     repository: env.GITHUB_REPOSITORY,
     ci: "ci.yml",
-    store_workflow: "publish-reader-extension.yml",
-    store_workflows: { "google-play": "publish-reader-play.yml" },
+    store_workflow: {
+      "extension-chrome": "publish-reader-extension.yml",
+      "google-play": "publish-reader-play.yml",
+    },
     store_targets: ["extension-chrome", "google-play"],
   };
   let fixture = policyFixture(enrolled);
@@ -124,7 +126,8 @@ test("Play qualifies only when ops enrols it with its own workflow and line", as
   );
   for (const reader of [
     { ...enrolled, store_targets: ["extension-chrome"] },
-    { ...enrolled, store_workflows: undefined },
+    { ...enrolled, store_workflow: "publish-reader-extension.yml" },
+    { ...enrolled, store_workflow: { "extension-chrome": "publish-reader-extension.yml" } },
   ]) {
     fixture = policyFixture(reader);
     await assert.rejects(
@@ -137,6 +140,9 @@ test("Play qualifies only when ops enrols it with its own workflow and line", as
     qualify(source, fixture.transport, fixture.lineState, play),
     /store-line-binding-required/,
   );
+  // The extension still passes enrolment when ops maps each target to its own
+  // workflow; this fixture only has Play's checks, so it stops at those.
+  await assert.rejects(qualify(source, fixture.transport), /store-check-policy-required/);
 });
 
 test("build artifact binds this run's Play build artifact and the version code", () => {

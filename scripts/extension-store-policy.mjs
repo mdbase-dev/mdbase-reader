@@ -228,7 +228,9 @@ async function readQualification(source, transport, readState, store) {
   const cfg = githubContent(file).reader;
   need(
     cfg.repository === repository &&
-      (cfg.store_workflows?.[store.target] ?? cfg.store_workflow) === store.workflow &&
+      (typeof cfg.store_workflow === "string"
+        ? cfg.store_workflow
+        : cfg.store_workflow?.[store.target]) === store.workflow &&
       cfg.store_targets.includes(store.target),
     "store-enrollment-required",
   );
