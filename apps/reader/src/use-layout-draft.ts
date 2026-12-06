@@ -4,18 +4,22 @@ interface StoredLayout {
   /** The view file revision the draft was made against; a newer save discards it. */
   readonly revision: string | null;
   readonly layout: unknown;
+  /** The caller's layout format when the draft was written; absent on drafts from before it had one. */
+  readonly format?: number;
 }
 
 /**
  * Keeps a view's hand-arranged layout (columns, widths, sort) across reloads on this device.
  * Saving the view writes it to the view's mdbase file; a built-in view keeps it here. `parse`
- * validates a stored layout, which may predate the current format.
+ * validates a stored layout, which may predate the current `format`; it is told the format the
+ * draft was written in, so it can carry an older one forward.
  */
 export function useLayoutDraft<Layout>(
   storageKey: string,
   revision: string | null,
   saved: Layout,
-  parse: (stored: unknown) => Layout,
+  parse: (stored: unknown, format: number | undefined) => Layout,
+  format?: number,
 ): readonly [Layout, (layout: Layout) => void] {
   const [layout, setLayout] = useState<Layout>(() => restore(storageKey, revision, saved, parse));
   const pending = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -35,9 +39,12 @@ export function useLayoutDraft<Layout>(
         clearTimeout(pending.current);
       }
       // Resizing reports continuously; storage only needs the settled value.
-      pending.current = setTimeout(() => persist(storageKey, revision, savedJson, next), 250);
+      pending.current = setTimeout(
+        () => persist(storageKey, revision, savedJson, next, format),
+        250,
+      );
     },
-    [revision, savedJson, storageKey],
+    [format, revision, savedJson, storageKey],
   );
   return [layout, update];
 }
@@ -46,7 +53,7 @@ function restore<Layout>(
   key: string,
   revision: string | null,
   saved: Layout,
-  parse: (stored: unknown) => Layout,
+  parse: (stored: unknown, format: number | undefined) => Layout,
 ): Layout {
   try {
     const raw = globalThis.localStorage.getItem(key);
@@ -58,18 +65,28 @@ function restore<Layout>(
       globalThis.localStorage.removeItem(key);
       return saved;
     }
-    return parse(stored.layout);
+    return parse(stored.layout, typeof stored.format === "number" ? stored.format : undefined);
   } catch {
     return saved;
   }
 }
 
-function persist(key: string, revision: string | null, savedJson: string, layout: unknown): void {
+function persist(
+  key: string,
+  revision: string | null,
+  savedJson: string,
+  layout: unknown,
+  format: number | undefined,
+): void {
   try {
     if (JSON.stringify(layout) === savedJson) {
       globalThis.localStorage.removeItem(key);
     } else {
-      const stored: StoredLayout = { revision, layout };
+      const stored: StoredLayout = {
+        revision,
+        layout,
+        ...(format === undefined ? {} : { format }),
+      };
       globalThis.localStorage.setItem(key, JSON.stringify(stored));
     }
   } catch {

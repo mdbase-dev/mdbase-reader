@@ -12,11 +12,14 @@ action, and one stylesheet section for each redesigned component.
 - **Sources sidebar** (formerly "Library navigator"). Saved views, open and recent sources,
   and an add button. Source lookup uses the command palette, not a separate sidebar filter.
   Saved layouts are retitled on load.
-- **Library tab.** One header row: view switcher, search with its scope, result count, a filter
-  menu (filters, sort, layout, columns, save as view, export, import) and add. Continue reading
-  is a single row with progress. The table labels formats in text, shows status with a progress
-  bar, hides optional columns that are empty for every visible source, and becomes a two-line
-  list in narrow panes. Row checkboxes were removed because no bulk action used them.
+- **Library tab.** One header row: view switcher, search with its scope, result count, a
+  **Filter** menu, a **Sort** menu, a More menu (reset columns, save as view, export, import)
+  and a labelled **Add source…** button, which shrinks to its icon in a narrow pane. Continue
+  reading is a ruled strip of up to three entries: title, people and year, where the reader
+  stopped, and a rule under each that fills as far as the saved progress goes (it stays empty
+  for a PDF that has only a page). The table labels formats in text, shows status as a mark and
+  a plain word with the percentage at the cell's end, and becomes a two-line list in narrow
+  panes. Row checkboxes were removed because no bulk action used them.
 - **Notes panel.** The duplicate close button is gone (the dock tab, or Back on mobile, closes
   the panel). Annotation search is one row; filter and order sit in a menu, and the count appears
   only while filtering. Cards use readable labels and fall back to the selector quote when the
@@ -105,11 +108,18 @@ action, and one stylesheet section for each redesigned component.
 - **Sidebar.** Lists views, open sources and up to eight recent ones (by
   `reading.last_opened_at`, then sources marked _reading_), and ends with _Add source…_.
   The palette navigates the whole library; the library tab filters its current view.
-- **Library.** Default columns are Title (with creator beneath), Published, Annotations, Last
-  opened and Status. Annotation counts come from the connector's annotation index
-  (`annotationCountsBySource`), corrected by the selected source's loaded annotations. They
-  are not stored, so saved views leave the column out of `select`. Views can sort by
-  _Recently opened_. Continue reading shows up to three sources, as a swipeable row on phones.
+- **Library.** Default columns are Title, Annotations, Last opened and Status. The title's
+  second line reads people, publication date and format; a Creator, Published or Format column
+  takes its value out of that line. Title takes the table's spare width until the reader
+  resizes it (_Reset width_ gives the width back), and titles step in for a disclosure only in
+  a view where some book shows parts. A layout remembered on the device that still had the
+  former default columns (with Published) moves to the new ones; columns the reader arranged
+  are kept. Annotation counts come from the connector's annotation index
+  (`annotationCountsBySource`), corrected by the selected source's loaded annotations. The
+  cell is clear for no annotations and while the count loads, and a failed count is asked for
+  again (after 2 s, 8 s, then every 30 s). Counts are not stored, so saved views leave the
+  column out of `select`. Views can sort by _Recently opened_. Continue reading shows up to
+  three sources, as a swipeable row on phones.
   The search reads "… in Sources".
 - **Wording.** The right panel is **Notes**. The collection name in the header has its own
   icon rather than a breadcrumb slash. The command palette gives open commands a Shift+Enter

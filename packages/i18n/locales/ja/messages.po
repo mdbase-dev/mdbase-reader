@@ -896,10 +896,6 @@ msgstr "と"
 msgid "Annotation"
 msgstr "注釈"
 
-#: apps/reader/src/LibraryCells.tsx
-msgid "Annotation count not yet known"
-msgstr "注釈の数はまだ不明です"
-
 #: packages/core/src/application/materialize-source.ts
 msgid "Annotation embed {reference} could not be resolved."
 msgstr "埋め込み注釈{reference}を解決できませんでした。"
@@ -2830,7 +2826,6 @@ msgstr "閉じる（Esc）"
 msgid "Dismiss {0}"
 msgstr "{0}を閉じる"
 
-#: apps/reader/src/LibraryWorkspace.tsx
 #: apps/reader/src/reader-command-list.ts
 msgid "Display"
 msgstr "表示"
@@ -2890,10 +2885,6 @@ msgstr "完了"
 msgctxt "AnnotationEditor interface"
 msgid "Done"
 msgstr "完了"
-
-#: apps/reader/src/LibraryTableRow.tsx
-msgid "Double-click or press Enter to open"
-msgstr "ダブルクリックまたはEnterキーで開く"
 
 #: apps/reader/src/NavigatorSections.tsx
 msgid "Double-click to keep open · Ctrl+Enter opens beside"

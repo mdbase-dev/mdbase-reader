@@ -72,6 +72,6 @@ describe("source creators", () => {
       <ContinueReading sources={[book, chapter]} onOpen={() => undefined} />,
     );
     expect(resume).toContain('<span class="continue-reading-byline">Ada Author, Bea Author</span>');
-    expect(resume).toContain("<span>40%</span>");
+    expect(resume).toContain('<span class="continue-reading-progress">40%</span>');
   });
 });

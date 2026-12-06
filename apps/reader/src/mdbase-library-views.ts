@@ -76,7 +76,7 @@ export interface LibraryViewSaveRequest {
 }
 
 export const defaultLibraryViewConfiguration: LibraryViewConfiguration = {
-  columns: ["title", "published", "annotations", "opened", "status"],
+  columns: ["title", "annotations", "opened", "status"],
   columnWidths: {},
   sortField: "title",
   sortDirection: "asc",

@@ -104,13 +104,14 @@ export function columnLabel(
   return words.charAt(0).toLocaleUpperCase() + words.slice(1);
 }
 
+// The title's width is its least: it takes the table's spare room until the reader resizes it.
 const defaultWidths: Record<BuiltinLibraryColumn, number> = {
-  title: 380,
+  title: 320,
   creator: 190,
-  published: 132,
-  annotations: 144,
-  opened: 148,
-  status: 136,
+  published: 104,
+  annotations: 112,
+  opened: 124,
+  status: 148,
   format: 88,
   tags: 190,
 };

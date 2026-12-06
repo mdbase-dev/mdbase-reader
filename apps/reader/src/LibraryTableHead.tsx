@@ -15,6 +15,8 @@ import type { JSX } from "react";
 export function LibraryTableHead(props: {
   readonly table: ColumnsTable;
   readonly gridTemplateColumns: string;
+  /** The column taking the table's spare width, if one is. */
+  readonly fill: LibraryColumn | null;
   readonly layout: LibraryLayout;
   readonly onLayoutChange: (layout: LibraryLayout) => void;
   readonly properties: readonly { readonly key: string; readonly label?: string }[];
@@ -26,6 +28,7 @@ export function LibraryTableHead(props: {
     <TableHeadRow
       table={props.table}
       gridTemplateColumns={props.gridTemplateColumns}
+      fill={props.fill}
       columns={columns.map((column) => ({
         id: column,
         label: columnLabel(column, props.properties),

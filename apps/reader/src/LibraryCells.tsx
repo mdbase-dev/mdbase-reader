@@ -24,8 +24,9 @@ const empty = <span className="library-empty-value">—</span>;
 type CellRenderer = (source: SourceSummary, annotations: number | undefined) => JSX.Element;
 
 /**
- * The title leads; people, format and, for a part, its book follow on one quieter line. A
- * creator or format column hides its part of that line (library.css) rather than repeat it.
+ * The title leads; people, date, format and, for a part, its book follow on one quieter line.
+ * A creator, published or format column hides its part of that line (library.css) rather than
+ * repeat it.
  */
 function TitleCell({
   source,
@@ -34,6 +35,7 @@ function TitleCell({
   readonly source: SourceSummary;
   readonly context?: string | undefined;
 }): JSX.Element {
+  const published = publicationDateLabel(source.published);
   return (
     <span className="library-title-copy">
       <strong title={source.title}>{source.title}</strong>
@@ -41,6 +43,7 @@ function TitleCell({
         {source.creators.length ? (
           <span className="library-title-creators">{source.creators.join(", ")}</span>
         ) : null}
+        {published ? <span className="library-title-published">{published}</span> : null}
         <span className={`library-title-format is-${sourceFormat(source)}`}>
           {formatLabel(source)}
         </span>
@@ -57,20 +60,14 @@ const builtinCells: Record<BuiltinLibraryColumn, CellRenderer> = {
   status: (source) => <ReadingStatus source={source} />,
   format: (source) => <>{formatLabel(source)}</>,
   tags: (source) => <>{source.tags.map(String).join(", ") || "—"}</>,
+  // Only a count says something: none, and a count still loading, leave the cell clear.
   annotations: (_source, annotations) =>
-    annotations === undefined ? (
-      <span
-        className="library-empty-value"
-        aria-label={t({ message: "Annotation count not yet known" })}
-      >
-        …
-      </span>
-    ) : annotations > 0 ? (
+    annotations ? (
       <span className="library-count" title={countLabel(annotations, "annotation")}>
         {annotations.toLocaleString(i18n.locale)}
       </span>
     ) : (
-      empty
+      <></>
     ),
   opened: (source) => {
     const opened = source.reading?.lastOpenedAt;
@@ -138,7 +135,7 @@ export function relativeDay(value: string, now = new Date()): string {
   });
 }
 
-/** A status reads as a coloured word, with progress as a number beside it: "Reading 42%". */
+/** A status is a mark and a word, with progress as a number at the cell's end: "Reading 42%". */
 export function ReadingStatus({ source }: { readonly source: SourceSummary }): JSX.Element {
   useLocale();
   const progress = readingProgress(source);

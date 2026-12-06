@@ -1249,7 +1249,7 @@
   padding: 0 4px 0 8px;
 }
 
-.library-column-header.is-title {
+.library-table.has-parts .library-column-header.is-title {
   padding-left: 56px;
 }
 
@@ -1502,10 +1502,6 @@
   gap: 1px;
 }
 
-.library-table.has-creator-column .library-title-copy small {
-  display: none;
-}
-
 .library-title-copy small {
   overflow: hidden;
   color: var(--muted);
@@ -1634,10 +1630,6 @@
     overflow: hidden;
     clip-path: inset(50%);
     white-space: nowrap;
-  }
-
-  .library-table.has-creator-column .library-title-copy small {
-    display: block;
   }
 }
 
