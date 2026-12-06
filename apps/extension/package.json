@@ -14,7 +14,7 @@
   },
   "dependencies": {
     "@fontsource-variable/source-serif-4": "^5.3.1",
-    "@mdbase-dev/sdk": "0.9.8",
+    "@mdbase-dev/sdk": "0.9.9",
     "@mdbase-dev/sdk-lab": "file:../../packages/connect/vendor/sdk-be1d2754-lab-0.7.1.tgz",
     "@mdbase-dev/sdk-staging": "file:../../packages/connect/vendor/sdk-be1d2754-staging-0.7.1.tgz",
     "@lingui/core": "6.10.1",
