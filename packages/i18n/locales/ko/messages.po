@@ -493,6 +493,10 @@ msgstr "<0>{shortcut}</0>: 페이지에서 선택한 내용을 하이라이트�
 msgid "<0>Download Zotero exporter (.xpi)</0>"
 msgstr "<0>Zotero 내보내기 도구(.xpi) 다운로드</0>"
 
+#: apps/reader/src/AndroidAppTesting.tsx
+msgid "<0>Join the testers group</0> with the Google account you use for Google Play."
+msgstr "Google Play에서 사용하는 Google 계정으로 <0>테스터 그룹에 가입</0>하세요."
+
 #: apps/reader/src/ImportReview.tsx
 msgid "<0>Open imported collection →</0>"
 msgstr "<0>가져온 컬렉션 열기 →</0>"
@@ -891,6 +895,10 @@ msgstr "알 수 없는 오류가 발생했습니다"
 #: apps/reader/src/SourcePartCreation.tsx
 msgid "and"
 msgstr "및"
+
+#: apps/reader/src/AndroidAppTesting.tsx
+msgid "Android app"
+msgstr "Android 앱"
 
 #: packages/markdown-editor/src/annotation-widgets.ts
 msgid "Annotation"
@@ -6433,6 +6441,10 @@ msgstr "Reader 내보내기 보고서"
 msgid "Reader fields"
 msgstr "Reader 필드"
 
+#: apps/reader/src/AndroidAppTesting.tsx
+msgid "Reader for Android is in testing on Google Play."
+msgstr "Android용 Reader는 Google Play에서 테스트 중입니다."
+
 #: apps/extension/src/ConnectionPanel.tsx
 msgid "Reader has signed out."
 msgstr "Reader에서 로그아웃되었습니다."
@@ -9310,6 +9322,10 @@ msgstr "댓글 포함"
 #: apps/extension/src/WelcomeApp.tsx
 msgid "With the panel open, select text on the page and it appears there. Choose a colour to save it, adding a comment first if you like."
 msgstr "패널을 연 상태에서 페이지의 텍스트를 선택하면 패널에 나타납니다. 색을 선택해 저장하세요. 원하면 먼저 댓글을 추가할 수도 있습니다."
+
+#: apps/reader/src/AndroidAppTesting.tsx
+msgid "With the same account, <0>become a tester</0>, then install Reader from Google Play."
+msgstr "같은 계정으로 <0>테스터가 된</0> 다음 Google Play에서 Reader를 설치하세요."
 
 #: apps/reader/src/reader-command-list.ts
 msgid "Workspace"
