@@ -144,7 +144,13 @@ try {
   for (const width of [360, 768, 1280]) {
     await page.setViewportSize({ width, height: 900 });
     const issues = await page.evaluate(async () =>
-      (await globalThis.axe.run(globalThis.document)).violations.map(({ id }) => id),
+      // Each failing element and the reason, so a failure in CI says what to look at.
+      (await globalThis.axe.run(globalThis.document)).violations.flatMap(({ id, nodes }) =>
+        nodes.map(
+          (node) =>
+            `${id}: ${node.target.join(" ")}: ${node.any.map((check) => check.message).join("; ")}`,
+        ),
+      ),
     );
     expect(issues).toEqual([]);
     console.log("Library axe", width, issues);

@@ -123,6 +123,36 @@ export function defaultColumnWidth(column: LibraryColumn): number {
   return propertyKey(column) === null ? defaultWidths[column as BuiltinLibraryColumn] : 160;
 }
 
+/**
+ * The least a column is drawn at while it takes the table's spare width. With the default
+ * columns the table then fits the narrowest pane that still shows a table rather than the
+ * two-line list (720px, reader-shell.css), so no pane width in between scrolls sideways.
+ */
+export const minimumFillWidth = 240;
+
+/** Room the columns do not account for: the row's padding and the trailing actions cell. */
+const tableChromeWidth = 60;
+
+/**
+ * The grid template for the header and every row, and the least width the table needs. The
+ * column at `fillIndex` takes the spare room; with none, the trailing cell does.
+ */
+export function libraryGridLayout(
+  sizes: readonly number[],
+  fillIndex: number,
+): { readonly template: string; readonly minWidth: number } {
+  const widths = sizes.map((size, index) =>
+    index === fillIndex ? Math.min(size, minimumFillWidth) : size,
+  );
+  const columns = widths.map((width, index) =>
+    index === fillIndex ? `minmax(${String(width)}px, 1fr)` : `${String(width)}px`,
+  );
+  return {
+    template: `${columns.join(" ")} ${fillIndex < 0 ? "minmax(44px, 1fr)" : "44px"}`,
+    minWidth: widths.reduce((total, width) => total + width, 0) + tableChromeWidth,
+  };
+}
+
 /** Reads a dotted path from a source's frontmatter, preferring values a saved view selected. */
 export function propertyValue(
   source: SourceSummary,

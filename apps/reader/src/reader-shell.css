@@ -1153,8 +1153,8 @@
 }
 
 @container library (max-width: 760px) {
-  .library-header-trailing .reader-menu:has(> summary.library-save-button),
-  .library-header-trailing .library-actions,
+  /* Sort and More stay: a narrow pane has no column headers, so without them it could not
+     sort, export or save a view. Only the count gives way. */
   .library-header-trailing .library-result-count {
     display: none;
   }
@@ -1560,7 +1560,7 @@
 }
 
 /* Narrow panes: the table becomes a two-line list. */
-@container library (max-width: 620px) {
+@container library (max-width: 720px) {
   .library-table-head {
     display: none;
   }
@@ -1570,13 +1570,66 @@
     min-width: 0 !important;
   }
 
+  /* The title has the row's whole width; status sits on the second line, beside the byline.
+     The second track is that line and the title cell spans both, so the first track is as
+     tall as the title itself, whether it runs to one line or two. */
   .library-table-row {
+    --narrow-status-width: 124px;
     /* Overrides the per-view column template set inline. */
-    grid-template-columns: minmax(0, 1fr) auto auto !important;
+    grid-template-columns: minmax(0, 1fr) var(--narrow-status-width) auto !important;
+    grid-template-rows: auto var(--lh-xs);
+    align-content: center;
   }
 
   .library-table-row > span:not(.is-title, .is-status, .is-actions) {
     display: none;
+  }
+
+  .library-table-row > span.is-title {
+    grid-area: 1 / 1 / 3 / 3;
+    height: auto;
+  }
+
+  .library-table-row > span.is-status {
+    grid-area: 2 / 2;
+    height: var(--lh-xs);
+    /* The picker is taller than the line it sits on. */
+    overflow: visible;
+    padding-inline: 0 8px;
+  }
+
+  /* The More button is taller than a one-line title and its byline. Left to size the rows it
+     would push the status line below the byline, so it overflows a cell with no height. */
+  .library-table-row > span.is-actions {
+    grid-area: 1 / 3 / 3 / 4;
+    align-self: center;
+    height: 0;
+    overflow: visible;
+  }
+
+  .library-table-row .library-source-link {
+    min-width: 0;
+    /* The row takes the tap, so the link need not be a target of its own. */
+    min-height: 0;
+    flex: 1 1 auto;
+  }
+
+  /* The slot fits the longest status and a percentage only without the picker's chevron. */
+  .library-table-row .library-status .mdbase-select-chevron {
+    display: none;
+  }
+
+  /* A book's disclosure keeps to the title's line, clear of the status under it. */
+  .library-table-row > .is-title .library-part-disclosure {
+    min-height: 0;
+    height: 28px;
+    align-self: flex-start;
+    margin-block: -4px;
+  }
+
+  /* The byline stops short of the status beside it. */
+  .library-table-row:has(> .is-status) .library-title-copy small {
+    padding-inline-end: var(--narrow-status-width);
   }
 
   /* Without hover to reveal it, the row's More button stays; with hover, the menu is a
@@ -1590,11 +1643,16 @@
   .library-title-copy small {
     display: block;
   }
-  .library-title-copy strong {
-    display: -webkit-box;
-    white-space: normal;
-    -webkit-line-clamp: 2;
-    -webkit-box-orient: vertical;
+
+  /* Two-line titles need the taller rows the table gives a phone (LibraryTable's rowHeight
+     asks the same question); a narrow pane in a wide window keeps one line in its usual row. */
+  @media (max-width: 680px) {
+    .library-title-copy strong {
+      display: -webkit-box;
+      white-space: normal;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+    }
   }
 
   .library-workspace-header {

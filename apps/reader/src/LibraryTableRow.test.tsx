@@ -38,6 +38,7 @@ function render(handlers: {
           source={source}
           index={0}
           top={0}
+          height={48}
           gridTemplateColumns="1fr"
           tabbable
           layout={layout}
