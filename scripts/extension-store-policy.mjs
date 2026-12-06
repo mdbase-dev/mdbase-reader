@@ -1,10 +1,26 @@
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { readFile } from "node:fs/promises";
+import { readFile, writeFile } from "node:fs/promises";
+import { resolve } from "node:path";
 export const repository = "mdbase-dev/mdbase-reader";
 export const ops = "mdbase-dev/mdbase-cloud-ops";
-export const workflow = "publish-reader-extension.yml";
-export const target = "extension-chrome";
+// Each store target has its own dispatch workflow and build artifact; the
+// policy below takes one of these and defaults to the Chrome extension.
+export const stores = {
+  "extension-chrome": {
+    target: "extension-chrome",
+    workflow: "publish-reader-extension.yml",
+    build: "reader-extension-build",
+  },
+  "google-play": {
+    target: "google-play",
+    workflow: "publish-reader-play.yml",
+    build: "reader-play-build",
+  },
+};
+const extension = stores["extension-chrome"];
+export const workflow = extension.workflow;
+export const target = extension.target;
 export const hash = (bytes) => createHash("sha256").update(bytes).digest("hex");
 export const need = (condition, reason) => {
   if (!condition) throw Object.assign(new Error(reason), { reason });
@@ -106,14 +122,15 @@ export function reviewBlock(status, itemId) {
   need(status.lastAsyncUploadState !== "FAILED", "store-upload-failed");
   return null;
 }
-export function context(env = process.env) {
+export function context(env = process.env, store = extension) {
   need(
     env.GITHUB_REPOSITORY === repository &&
       env.GITHUB_REF === "refs/heads/main" &&
       env.GITHUB_RUN_ATTEMPT === "1" &&
       env.GITHUB_EVENT_NAME === "workflow_dispatch" &&
-      env.GITHUB_WORKFLOW_REF === `${repository}/.github/workflows/${workflow}@refs/heads/main` &&
-      env.STORE_TARGET === target &&
+      env.GITHUB_WORKFLOW_REF ===
+        `${repository}/.github/workflows/${store.workflow}@refs/heads/main` &&
+      env.STORE_TARGET === store.target &&
       /^[a-f0-9]{40}$/.test(env.SOURCE_SHA ?? ""),
     "protected-store-context-required",
   );
@@ -134,13 +151,19 @@ export function artifactJson(bytes, filename) {
 export const STORE_LINE_ARTIFACT_READS = 6;
 export async function storeLine(
   transport = gh,
-  wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
+  wait = (ms) => new Promise((done) => setTimeout(done, ms)),
+  store = extension,
 ) {
   const response = transport(`repos/${ops}/actions/workflows/tasknotes-store-line.yml/dispatches`, {
     method: "POST",
     body: {
       ref: "main",
-      inputs: { app: "reader", store: target, operation: "status", reason: "app-outcome-unknown" },
+      inputs: {
+        app: "reader",
+        store: store.target,
+        operation: "status",
+        reason: "app-outcome-unknown",
+      },
       return_run_details: true,
     },
   });
@@ -193,34 +216,34 @@ export async function storeLine(
   }
   need(false, "store-line-read-timeout");
 }
-export async function qualify(source, transport = gh, readState = storeLine) {
+export async function qualify(source, transport = gh, readState = storeLine, store = extension) {
   try {
-    return await readQualification(source, transport, readState);
+    return await readQualification(source, transport, readState, store);
   } catch (error) {
     throw Object.assign(error, { reason: error.reason ?? "release-evidence-unavailable" });
   }
 }
-async function readQualification(source, transport, readState) {
+async function readQualification(source, transport, readState, store) {
   const file = transport(`repos/${ops}/contents/config/app-cd.json?ref=main`);
   const cfg = githubContent(file).reader;
   need(
     cfg.repository === repository &&
-      cfg.store_workflow === workflow &&
-      cfg.store_targets.includes(target),
+      (cfg.store_workflows?.[store.target] ?? cfg.store_workflow) === store.workflow &&
+      cfg.store_targets.includes(store.target),
     "store-enrollment-required",
   );
   const clients = transport(`repos/${ops}/contents/config/client-apps.json?ref=main`);
   const checks = githubContent(clients).find((client) => client.repository === repository)
-    ?.store_checks?.[target];
+    ?.store_checks?.[store.target];
   need(Array.isArray(checks) && checks.length > 0, "store-check-policy-required");
   need(
     checks.some((check) => check.workflow === cfg.ci) &&
       new Set(checks.map((check) => check.workflow)).size === checks.length,
     "store-check-policy-required",
   );
-  const state = await readState(transport);
+  const state = await readState(transport, undefined, store);
   need(
-    state.app === "reader-extension-chrome" &&
+    state.app === `reader-${store.target}` &&
       typeof state.stopped === "boolean" &&
       typeof state.app_stopped === "boolean",
     "store-line-binding-required",
@@ -274,4 +297,182 @@ async function readQualification(source, transport, readState) {
       return "no-qualified-source";
   }
   return null;
+}
+const receiptPath = () => resolve(process.env.STORE_RECEIPT ?? "store-cd-result.json");
+async function previousReceipt() {
+  try {
+    return await json(receiptPath());
+  } catch (error) {
+    if (error.code !== "ENOENT") throw error;
+    return {};
+  }
+}
+export async function save(value, store = extension) {
+  await writeFile(
+    receiptPath(),
+    JSON.stringify(
+      {
+        schema: "reader/store-cd/1",
+        target: store.target,
+        source: process.env.SOURCE_SHA,
+        run_id: Number(process.env.GITHUB_RUN_ID),
+        write_started: false,
+        ...(await previousReceipt()),
+        ...value,
+      },
+      null,
+      2,
+    ) + "\n",
+  );
+}
+export async function defer(reason, store = extension) {
+  return save(
+    {
+      outcome: "stopped",
+      reason: reason === "no-qualified-source" ? "exact-main-ci-required" : reason,
+    },
+    store,
+  );
+}
+// The store version an earlier successful run of this target submitted from
+// `source`, if it is one of `versions` (the versions the store holds now).
+export async function previousSubmission(source, versions, store = extension) {
+  try {
+    return await readPreviousSubmission(source, versions, store);
+  } catch (error) {
+    throw Object.assign(error, { reason: error.reason ?? "release-evidence-unavailable" });
+  }
+}
+async function readPreviousSubmission(source, versions, store) {
+  const remaining = new Set(versions);
+  const pages = gh(
+    `repos/${repository}/actions/workflows/${store.workflow}/runs?branch=main&event=workflow_dispatch&per_page=100`,
+    { pages: true },
+  );
+  for (const run of pages.flatMap((page) => page.workflow_runs)) {
+    if (
+      run.status !== "completed" ||
+      (run.conclusion && run.conclusion !== "success") ||
+      run.run_attempt !== 1 ||
+      run.path !== `.github/workflows/${store.workflow}` ||
+      run.event !== "workflow_dispatch" ||
+      run.head_branch !== "main"
+    )
+      continue;
+    const name = `reader-store-${store.target}-${run.id}`;
+    const artifacts = gh(
+      `repos/${repository}/actions/runs/${run.id}/artifacts?per_page=100`,
+    ).artifacts.filter((artifact) => artifact.name === name && !artifact.expired);
+    if (artifacts.length !== 1) continue;
+    const bytes = gh(`repos/${repository}/actions/artifacts/${artifacts[0].id}/zip`, { raw: true });
+    const result = artifactJson(bytes, "store-cd-result.json");
+    if (
+      result.schema === "reader/store-cd/1" &&
+      result.target === store.target &&
+      result.run_id === run.id &&
+      ["submitted", "already-live"].includes(result.outcome) &&
+      remaining.has(result.version)
+    ) {
+      if (result.source === source) return result.version;
+      // Store versions are unique and immutable: once a live version's
+      // authoritative receipt binds a different source commit, older runs
+      // cannot prove that same version came from this source.
+      remaining.delete(result.version);
+      if (remaining.size === 0) return null;
+    }
+  }
+  return null;
+}
+export function buildBinding(plan, version, bytes, env = process.env, store = extension) {
+  return {
+    source: plan.sha,
+    tree: plan.tree,
+    version,
+    sha256: hash(bytes),
+    producer: plan.sdkTrust.authentication.source,
+    run_id: Number(env.GITHUB_RUN_ID),
+    workflow_sha: env.GITHUB_SHA,
+    target: store.target,
+  };
+}
+export function artifactBinding(metadata, run, env = process.env, store = extension) {
+  need(
+    metadata.id === Number(env.ARTIFACT_ID) &&
+      !metadata.expired &&
+      metadata.digest === `sha256:${env.ARTIFACT_DIGEST}` &&
+      metadata.name === `${store.build}-${env.GITHUB_RUN_ID}` &&
+      metadata.workflow_run?.id === Number(env.GITHUB_RUN_ID) &&
+      metadata.workflow_run?.head_sha === env.GITHUB_SHA &&
+      run.id === Number(env.GITHUB_RUN_ID) &&
+      run.head_sha === env.GITHUB_SHA &&
+      run.run_attempt === 1 &&
+      run.path === `.github/workflows/${store.workflow}` &&
+      run.event === "workflow_dispatch" &&
+      run.head_branch === "main" &&
+      run.repository?.full_name === repository,
+    "immutable-store-artifact-required",
+  );
+}
+// Downloads this run's build artifact after checking its custody and digest,
+// and writes exactly `names` (nothing else may be in it) into `output`.
+export async function custodyArtifact(output, names, env = process.env, store = extension) {
+  const metadata = gh(`repos/${repository}/actions/artifacts/${env.ARTIFACT_ID}`);
+  const run = gh(`repos/${repository}/actions/runs/${env.GITHUB_RUN_ID}`);
+  artifactBinding(metadata, run, env, store);
+  const bytes = gh(`repos/${repository}/actions/artifacts/${env.ARTIFACT_ID}/zip`, { raw: true });
+  need(hash(bytes) === env.ARTIFACT_DIGEST, "immutable-artifact-digest-required");
+  execFileSync(
+    "python3",
+    [
+      "-c",
+      "import sys,io,json,zipfile,pathlib; archive=zipfile.ZipFile(io.BytesIO(sys.stdin.buffer.read())); names=json.loads(sys.argv[2]); assert sorted(archive.namelist())==sorted(names); assert all(archive.getinfo(name).file_size<100*1024*1024 for name in names); root=pathlib.Path(sys.argv[1]); [(root/name).write_bytes(archive.read(name)) for name in names]",
+      output,
+      JSON.stringify(names),
+    ],
+    { input: bytes, maxBuffer: 200 * 1024 * 1024 },
+  );
+}
+// The outcome job: a failed or cancelled boundary job without its own stop
+// receipt records a stop.
+export async function finish(store = extension) {
+  const results = [
+    process.env.PREPARE_RESULT,
+    process.env.BUILD_RESULT,
+    process.env.PUBLISH_RESULT,
+  ];
+  if (!results.some((value) => ["failure", "cancelled"].includes(value))) return;
+  let previous;
+  try {
+    previous = await json(receiptPath());
+  } catch {
+    previous = {};
+  }
+  if (previous.outcome !== "stopped")
+    await save({ outcome: "stopped", reason: "app-publication-failed" }, store);
+}
+// Records a thrown refusal. Waits that began no store write end the job
+// successfully; anything else fails it.
+export async function fail(error, store = extension) {
+  let previous;
+  try {
+    previous = await json(receiptPath());
+  } catch {
+    previous = {};
+  }
+  let reason = error.reason ?? "app-publication-failed";
+  if (reason === "no-qualified-source") reason = "exact-main-ci-required";
+  const waiting =
+    previous.write_started !== true &&
+    ["app-line-stopped", "exact-main-ci-required", "production-contract-wait"].includes(reason);
+  await save(
+    {
+      outcome: waiting && reason === "production-contract-wait" ? reason : "stopped",
+      reason,
+    },
+    store,
+  );
+  console.error(
+    waiting ? reason : "Store target stopped; inspect its bounded outcome and store dashboard.",
+  );
+  if (!waiting) process.exitCode = 1;
 }
