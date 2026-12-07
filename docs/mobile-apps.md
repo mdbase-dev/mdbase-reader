@@ -177,10 +177,10 @@ cd apps/capacitor && pnpm web && pnpm exec cap sync android
 cd android && ./gradlew bundleRelease   # app/build/outputs/bundle/release/app-release.aab
 ```
 
-Version code 1 (0.1.0) is on the closed testing track (Alpha) for all
-countries. Its testers are the Google Group `tasknotes-android-testers@googlegroups.com`,
-the same group as the TaskNotes closed test, and feedback goes to
-support@mdbase.dev. Each new upload needs a higher version code. A personal
+The closed testing track (Alpha) is open in all countries. Its testers are
+the Google Group `mdbase-reader-android-testers@googlegroups.com`, which anyone
+can join, and feedback goes to support@mdbase.dev. Settings links to the group
+and to the Play opt-in page (`AndroidAppTesting.tsx`). Each new upload needs a higher version code. A personal
 developer account gets production access only after a closed test with at
 least 12 opted-in testers for 14 days in a row. Automated releases go to the
 same closed test track.
