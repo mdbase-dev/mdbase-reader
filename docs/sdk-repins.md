@@ -9,7 +9,10 @@ list, exact manifest scope, CI gates and operator instructions live in ops
 The central workflow polls npm every 15 minutes and accepts manual dispatch on
 ops main. It verifies the published SDK's signed provenance and archive digest,
 then opens or updates `automation/sdk-repin` with exact production SDK pins and
-the existing pnpm lockfile. The existing Reader CI must pass on that PR's exact
+the existing pnpm lockfile. Reader trusts the unified publisher (`publish-npm.yml`):
+the repin moves the SDK and every consumed member (protocol, UI, i18n) to one
+release version, each verified against the same signed tag run and source, and
+the separate UI repin lane no longer touches Reader. The existing Reader CI must pass on that PR's exact
 head before normal merge-on-green reconciliation may merge it. Failed or absent
 CI leaves it open. Staging/LAB aliases, original archives and native qualification
 records are not rewritten to make an upgrade pass.

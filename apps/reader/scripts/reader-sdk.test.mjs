@@ -6,7 +6,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
 import { readerDeployments } from "./deployment-environment.mjs";
-import { readerSdkPins, readerSdkTarget, verifiedReaderSdk } from "./reader-sdk.mjs";
+import { readerSdkPin, readerSdkPins, readerSdkTarget, verifiedReaderSdk } from "./reader-sdk.mjs";
 
 const repo = new URL("../../../", import.meta.url).pathname;
 const vendor = "packages/connect/vendor";
@@ -49,7 +49,8 @@ test("all three original archives match installed bytes and packaged target trus
     const pkg = JSON.parse(await readFile(join(repo, "apps/reader/package.json"), "utf8"));
     const name = target === "production" ? "@mdbase-dev/sdk" : "@mdbase-dev/sdk-" + target;
     if (target === "production") {
-      const pin = JSON.parse(await readFile(join(repo, vendor, readerSdkPins[target][1]), "utf8"));
+      const [, receipt] = await readerSdkPin(target);
+      const pin = JSON.parse(await readFile(join(repo, vendor, receipt), "utf8"));
       assert.equal(pkg.dependencies[name], pin.version);
     } else {
       assert.ok(pkg.dependencies[name].endsWith(sdk.receipt.artifact));
@@ -63,6 +64,37 @@ test("all three original archives match installed bytes and packaged target trus
       false,
     );
   }
+});
+
+test("the production receipt follows each consuming app's exact npm SDK pin", async (t) => {
+  for (const app of ["apps/reader", "apps/extension"]) {
+    const version = JSON.parse(await readFile(join(repo, app, "package.json"), "utf8"))
+      .dependencies["@mdbase-dev/sdk"];
+    assert.deepEqual(await readerSdkPin("production", repo, app), [
+      "@mdbase-dev/sdk",
+      `sdk-production-${version}.json`,
+      version,
+    ]);
+  }
+  const root = await mkdtemp(join(tmpdir(), "reader-sdk-pin-"));
+  t.after(() => rm(root, { recursive: true, force: true }));
+  await mkdir(join(root, "apps/reader"), { recursive: true });
+  for (const version of ["^0.9.14", "latest", "file:../../vendor/sdk.tgz", undefined]) {
+    await writeFile(
+      join(root, "apps/reader/package.json"),
+      JSON.stringify({ dependencies: { "@mdbase-dev/sdk": version } }),
+    );
+    await assert.rejects(readerSdkPin("production", root), /Exact production SDK pin required/);
+  }
+  // A receipt for another version refuses before any archive is read.
+  const [, receipt] = await readerSdkPin("production");
+  await mkdir(join(root, vendor), { recursive: true });
+  await writeFile(
+    join(root, "apps/reader/package.json"),
+    JSON.stringify({ dependencies: { "@mdbase-dev/sdk": "9.9.9" } }),
+  );
+  await cp(join(repo, vendor, receipt), join(root, vendor, "sdk-production-9.9.9.json"));
+  await assert.rejects(verifiedReaderSdk("production", root), /receipt version mismatch/);
 });
 
 async function fixture(t, name = "@mdbase-dev/sdk-lab") {
@@ -92,7 +124,7 @@ test("archive tampering refuses before any SDK import", async (t) => {
 test("a rehashed production archive cannot masquerade as LAB", async (t) => {
   const { root, path, pin } = await fixture(t, "@mdbase-dev/sdk");
   const { artifact: production } = JSON.parse(
-    await readFile(join(repo, vendor, readerSdkPins.production[1]), "utf8"),
+    await readFile(join(repo, vendor, (await readerSdkPin("production"))[1]), "utf8"),
   );
   const bytes = await readFile(join(repo, vendor, production));
   await cp(join(repo, vendor, production), join(root, vendor, production));

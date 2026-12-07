@@ -7,7 +7,11 @@ const repository = "mdbase-dev/mdbase-connect";
 const pin = {
   version: "0.1.0-beta.1",
   sourceCommit: "a".repeat(40),
-  publication: { ref: "refs/heads/main" },
+  publication: {
+    repository,
+    workflow: ".github/workflows/publish-sdk-npm.yml",
+    ref: "refs/heads/main",
+  },
 };
 const fixture = () => {
   const bytes = Buffer.from("staging"),
