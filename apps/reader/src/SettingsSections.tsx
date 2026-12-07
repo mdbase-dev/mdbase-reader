@@ -4,6 +4,7 @@ import { Trans } from "@lingui/react/macro";
 import { highlightPalette } from "@mdbase-reader/core";
 import { useCallback, useId, useState, type JSX } from "react";
 
+import { AndroidAppTesting } from "./AndroidAppTesting.js";
 import { BrowserExtensionLink } from "./BrowserExtensionHelp.js";
 import { DeviceSettings, DisplayChoice } from "./DisplaySettings.js";
 import { FileNameSettings } from "./FileNameSettings.js";
@@ -91,6 +92,7 @@ export function SettingsSections({
           </li>
         </ol>
       </section>
+      <AndroidAppTesting headingId={`${id}-android`} />
       <section className="settings-section" aria-labelledby={`${id}-collection`}>
         <h2 id={`${id}-collection`}>
           <Trans>This collection</Trans>

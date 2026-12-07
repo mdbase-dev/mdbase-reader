@@ -492,6 +492,10 @@ msgstr "<0>{shortcut}</0> evidenzia la selezione dalla pagina"
 msgid "<0>Download Zotero exporter (.xpi)</0>"
 msgstr "<0>Scarica l’esportatore Zotero (.xpi)</0>"
 
+#: apps/reader/src/AndroidAppTesting.tsx
+msgid "<0>Join the testers group</0> with the Google account you use for Google Play."
+msgstr "<0>Unisciti al gruppo di tester</0> con l'account Google che usi per Google Play."
+
 #: apps/reader/src/ImportReview.tsx
 msgid "<0>Open imported collection →</0>"
 msgstr "<0>Apri la raccolta importata →</0>"
@@ -890,6 +894,10 @@ msgstr "Si è verificato un errore sconosciuto"
 #: apps/reader/src/SourcePartCreation.tsx
 msgid "and"
 msgstr "e"
+
+#: apps/reader/src/AndroidAppTesting.tsx
+msgid "Android app"
+msgstr "App Android"
 
 #: packages/markdown-editor/src/annotation-widgets.ts
 msgid "Annotation"
@@ -6432,6 +6440,10 @@ msgstr "Rapporto di esportazione Reader"
 msgid "Reader fields"
 msgstr "Campi Reader"
 
+#: apps/reader/src/AndroidAppTesting.tsx
+msgid "Reader for Android is in testing on Google Play."
+msgstr "Reader per Android è in fase di test su Google Play."
+
 #: apps/extension/src/ConnectionPanel.tsx
 msgid "Reader has signed out."
 msgstr "Reader ha effettuato la disconnessione."
@@ -9309,6 +9321,10 @@ msgstr "Con commenti"
 #: apps/extension/src/WelcomeApp.tsx
 msgid "With the panel open, select text on the page and it appears there. Choose a colour to save it, adding a comment first if you like."
 msgstr "Con il pannello aperto, seleziona il testo sulla pagina: comparirà nel pannello. Scegli un colore per salvarlo, aggiungendo prima un commento se necessario."
+
+#: apps/reader/src/AndroidAppTesting.tsx
+msgid "With the same account, <0>become a tester</0>, then install Reader from Google Play."
+msgstr "Con lo stesso account, <0>diventa tester</0>, poi installa Reader da Google Play."
 
 #: apps/reader/src/reader-command-list.ts
 msgid "Workspace"

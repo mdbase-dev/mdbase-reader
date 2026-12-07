@@ -181,8 +181,14 @@ describe("SettingsPage", () => {
     expect([...document.querySelectorAll("h2")].map((section) => section.textContent)).toEqual([
       "This device",
       "Browser extension",
+      "Android app",
       "This collection",
       "Connection",
+    ]);
+    const android = document.querySelector("[aria-labelledby$='-android']");
+    expect([...(android?.querySelectorAll("a") ?? [])].map((link) => link.href)).toEqual([
+      "https://groups.google.com/g/mdbase-reader-android-testers",
+      "https://play.google.com/apps/testing/dev.mdbase.reader",
     ]);
     expect(document.body.textContent).toContain("Default highlight colour");
     expect(document.querySelector("h3")?.textContent).toBe("Highlight colours");

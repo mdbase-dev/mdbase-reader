@@ -493,6 +493,10 @@ msgstr "<0>{shortcut}</0> 可高亮页面中的所选内容"
 msgid "<0>Download Zotero exporter (.xpi)</0>"
 msgstr "<0>下载 Zotero 导出器 (.xpi)</0>"
 
+#: apps/reader/src/AndroidAppTesting.tsx
+msgid "<0>Join the testers group</0> with the Google account you use for Google Play."
+msgstr "使用你在 Google Play 上的 Google 账号<0>加入测试者群组</0>。"
+
 #: apps/reader/src/ImportReview.tsx
 msgid "<0>Open imported collection →</0>"
 msgstr "<0>打开已导入的集合 →</0>"
@@ -891,6 +895,10 @@ msgstr "发生未知错误"
 #: apps/reader/src/SourcePartCreation.tsx
 msgid "and"
 msgstr "和"
+
+#: apps/reader/src/AndroidAppTesting.tsx
+msgid "Android app"
+msgstr "Android 应用"
 
 #: packages/markdown-editor/src/annotation-widgets.ts
 msgid "Annotation"
@@ -6433,6 +6441,10 @@ msgstr "Reader 导出报告"
 msgid "Reader fields"
 msgstr "Reader 字段"
 
+#: apps/reader/src/AndroidAppTesting.tsx
+msgid "Reader for Android is in testing on Google Play."
+msgstr "Android 版 Reader 正在 Google Play 上测试。"
+
 #: apps/extension/src/ConnectionPanel.tsx
 msgid "Reader has signed out."
 msgstr "Reader 已退出登录。"
@@ -9310,6 +9322,10 @@ msgstr "有评论"
 #: apps/extension/src/WelcomeApp.tsx
 msgid "With the panel open, select text on the page and it appears there. Choose a colour to save it, adding a comment first if you like."
 msgstr "打开面板后，在页面上选中的文本会显示在其中。选择一种颜色即可保存，也可以先添加评论。"
+
+#: apps/reader/src/AndroidAppTesting.tsx
+msgid "With the same account, <0>become a tester</0>, then install Reader from Google Play."
+msgstr "使用同一账号<0>成为测试者</0>，然后从 Google Play 安装 Reader。"
 
 #: apps/reader/src/reader-command-list.ts
 msgid "Workspace"
