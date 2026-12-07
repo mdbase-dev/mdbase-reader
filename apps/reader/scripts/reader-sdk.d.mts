@@ -5,6 +5,11 @@ export interface ReaderSdkReceipt {
   artifact: string;
   sha256: string;
 }
+export function readerSdkPin(
+  target: ReaderSdkTarget,
+  repoRoot?: string,
+  app?: "apps/reader" | "apps/extension",
+): Promise<[name: string, receipt: string, version?: string]>;
 export function readerSdkTarget(environment: Record<string, string | undefined>): ReaderSdkTarget;
 export function verifiedReaderSdk(
   target: ReaderSdkTarget,

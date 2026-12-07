@@ -1,0 +1,3 @@
+## Changed
+
+- Reader's SDK intake, for the web app and the browser extension, accepts the unified Connect npm publisher (`publish-npm.yml`) as well as the legacy signer, chosen by the committed receipt. A unified SDK must be signed at exactly `refs/tags/v<version>`, with the provenance commit equal to its `mdbaseRelease.commit`; its protocol, UI and i18n must be pinned at the same version and signed by the same tag run and commit, and the staging original by the same workflow, tag and commit. `pnpm test` now also checks the installed SDK's name, environment, trust and locked integrity. Vite builds derive the production SDK receipt from each app's manifest, so an SDK repin no longer rewrites `reader-sdk.mjs` or its test.

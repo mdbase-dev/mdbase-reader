@@ -22,6 +22,7 @@ import {
   installedMembers,
   offlineShellRegistration,
 } from "./originals.mjs";
+import { pinSigner, unifiedSigner } from "./sdk-signer.mjs";
 const root = new URL("../../", import.meta.url).pathname;
 const publication = JSON.parse(
   await readFile(join(root, "config/sdk-publication.json"), "utf8"),
@@ -57,7 +58,17 @@ async function stagingFixture(t, pin) {
   };
   return async ({ version = pin.version, commit = pin.sourceCommit } = {}) => {
     const members = {
-      "package.json": JSON.stringify({ name: trust.package, version }),
+      // A unified staging original takes the protocol release from npm, like production.
+      "package.json": JSON.stringify({
+        name: trust.package,
+        version,
+        ...(pinSigner(pin) === unifiedSigner
+          ? {
+              dependencies: { "@mdbase-dev/connect-protocol": version },
+              mdbaseRelease: { commit: pin.sourceCommit, candidate: `${version}-rc.1` },
+            }
+          : {}),
+      }),
       "dist/native/provenance.json": JSON.stringify({
         schema: "mdbase-sdk/npm-publication/1",
         environment: "staging",
@@ -127,6 +138,7 @@ it("binds staging to the current production producer independently of the commit
       assert.equal(p.sourceCommit, pin.sourceCommit);
       return { kind: "test-double", source: p.sourceCommit };
     },
+    authenticateNpmMember: async (name, p, integrity) => ({ kind: "test-double", name, integrity }),
     stage: async (p) => {
       assert.equal(p.sourceCommit, pin.sourceCommit);
       assert.equal(p.version, pin.version);
@@ -196,7 +208,12 @@ for (const version of ["0.1.0-beta.212", "0.1.0", "0.2.3"])
     const pin = {
       ...current.pin,
       version,
-      publication: { ...current.pin.publication, ref: "refs/tags/v" + version },
+      // Beta and plain versions before the cutover are legacy-signed originals.
+      publication: {
+        ...current.pin.publication,
+        workflow: ".github/workflows/publish-sdk-npm.yml",
+        ref: "refs/tags/v" + version,
+      },
     };
     const slug = version.replace(/^0\.1\.0-beta\./, "beta");
     await writeFile(join(fixture, vendor, `sdk-production-${slug}.json`), JSON.stringify(pin));

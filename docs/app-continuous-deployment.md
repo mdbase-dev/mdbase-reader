@@ -60,6 +60,35 @@ Keep the failed run and bounded artifacts, and complete the ops deployment repor
 
 ## Authenticated SDK intake
 
+The committed production receipt (`packages/connect/vendor/sdk-production-*.json`)
+names the workflow that signed the SDK, and `scripts/publisher/sdk-signer.mjs`
+selects the rules for it:
+
+- legacy originals: `publish-sdk-npm.yml` from `refs/heads/main` or
+  `refs/tags/vVERSION`. The workflow is deleted on Connect main but stays the
+  valid signer of the originals it produced;
+- the unified publisher: `publish-npm.yml` from exactly `refs/tags/vVERSION`,
+  only for a stable whose `mdbaseRelease` names its `VERSION-rc.N` candidate,
+  with the npm provenance commit equal to `mdbaseRelease.commit`. Any other
+  workflow or ref (`main`, `-rc` tags, `sdk-v` tags) is refused.
+
+A unified SDK bundles no protocol. It depends on `@mdbase-dev/connect-protocol`
+at its own version from npm, and every workspace that installs `@mdbase-dev/ui`
+or `@mdbase-dev/i18n` from npm pins them at that same version. The protocol, UI
+and i18n must each match the frozen lock and be signed by the same
+`publish-npm.yml` tag run and source commit, with the same release record. Their
+registry bytes are compared member by member with the installed packages; the
+protocol is compared where it installs, beside the SDK. The staging original on
+`sdk-vVERSION` must be signed by the same workflow, ref and commit as the
+production SDK, and every unified environment must also take the protocol
+release from npm. The browser extension's store release uses this same intake.
+
+`pnpm test` also runs the offline intake (`sdkIntake` in
+`scripts/publisher/originals.mjs`): the committed receipt and original, the
+frozen SDK integrity, and each installed production SDK's name, version,
+packaged environment and trust, plus every unified member's pins and lock
+entries and the installed protocol's version.
+
 When `GITHUB_TOKEN` is present, SDK release metadata and staging archive/bundle
 bytes use GitHub REST. Asset bytes use
 `/repos/mdbase-dev/mdbase-connect/releases/assets/<id>` with

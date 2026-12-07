@@ -111,13 +111,19 @@ workspace manifests and `pnpm-lock.yaml` are the dependency pins. Its original
 archive and `sdk-production-*.json` intake record live in
 `packages/connect/vendor`; the intake records version, producer, digest and
 packaged trust. `scripts/publisher/originals.mjs` selects the unique production
-record matching the app's exact npm pin.
+record matching the app's exact npm pin, and Vite builds read the same record
+through `readerSdkPin` in `apps/reader/scripts/reader-sdk.mjs`, which derives its
+name from the consuming app's own manifest. Neither names an SDK version.
 
 The production pin moves through cloud-ops' SDK repin automation, which opens or
-updates `automation/sdk-repin`. It updates the scoped manifests, lockfile,
-production archive/metadata and configured references. Reader's references
-include `apps/reader/scripts/reader-sdk.mjs` and its test. Normal Reader CI and PR
-review/merge policy still apply; a repin does not deploy. See
+updates `automation/sdk-repin`. Reader trusts the unified Connect npm publisher
+(`publish-npm.yml`), so the repin writes one release version for the SDK, its
+npm protocol, `@mdbase-dev/ui` and `@mdbase-dev/i18n` in every workspace that
+installs them, and updates the lockfile and production archive/metadata. It
+rewrites no other file. Legacy originals signed by `publish-sdk-npm.yml` remain
+accepted; the receipt names its signer (see
+[authenticated SDK intake](app-continuous-deployment.md#authenticated-sdk-intake)).
+Normal Reader CI and PR review/merge policy still apply; a repin does not deploy. See
 [SDK repins](sdk-repins.md) and the current app configuration and instructions in
 mdbase-cloud-ops for automation ownership.
 
@@ -126,8 +132,8 @@ extension install `@mdbase-dev/sdk-lab` and `@mdbase-dev/sdk-staging` through
 `file:` dependencies alongside the production npm dependency. Their archive
 paths are in `apps/reader/package.json` and `apps/extension/package.json`; their
 intake metadata filenames are in `readerSdkPins` in
-`apps/reader/scripts/reader-sdk.mjs`. The tests read that table rather than
-hardcoding release filenames.
+`apps/reader/scripts/reader-sdk.mjs`. The tests read that table (and
+`readerSdkPin` for production) rather than hardcoding release filenames.
 
 To refresh either original in a dedicated PR:
 
