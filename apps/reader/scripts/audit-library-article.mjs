@@ -143,6 +143,17 @@ try {
   await page.addScriptTag({ path: createRequire(import.meta.url).resolve("axe-core/axe.min.js") });
   for (const width of [360, 768, 1280]) {
     await page.setViewportSize({ width, height: 900 });
+    // Crossing the 680px breakpoint fades the wordmark label in from opacity 0. Audit the
+    // settled page: mid-fade, axe blends the text into the background and reports a contrast
+    // failure the finished page does not have.
+    await page.evaluate(() =>
+      Promise.all(
+        globalThis.document
+          .getAnimations()
+          .filter((animation) => animation instanceof globalThis.CSSTransition)
+          .map((animation) => animation.finished.catch(() => {})),
+      ),
+    );
     const issues = await page.evaluate(async () =>
       // Each failing element and the reason, so a failure in CI says what to look at.
       (await globalThis.axe.run(globalThis.document)).violations.flatMap(({ id, nodes }) =>

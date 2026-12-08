@@ -9,11 +9,24 @@ import { readerDeployments } from "./deployment-environment.mjs";
 
 const root = fileURLToPath(new URL("../../../", import.meta.url));
 const vendor = "packages/connect/vendor/";
+// LAB and staging originals are committed side by side. The production SDK is
+// an exact npm version: its receipt follows the consuming app's own manifest,
+// so an SDK repin moves only manifests, the lock and the receipt.
 export const readerSdkPins = {
   lab: ["@mdbase-dev/sdk-lab", "sdk-lab-0.7.1.json"],
   staging: ["@mdbase-dev/sdk-staging", "sdk-staging-0.7.1.json"],
-  production: ["@mdbase-dev/sdk", "sdk-production-0.9.14.json"],
+  production: ["@mdbase-dev/sdk"],
 };
+/** The installed package and committed receipt a target's SDK is verified against. */
+export async function readerSdkPin(target, repoRoot = root, app = "apps/reader") {
+  assert.ok(Object.hasOwn(readerSdkPins, target), "Unsupported Reader SDK environment: " + target);
+  const [name, manifest] = readerSdkPins[target];
+  if (manifest) return [name, manifest];
+  const version = JSON.parse(await readFile(join(repoRoot, app, "package.json"), "utf8"))
+    .dependencies?.[name];
+  assert.match(version ?? "", /^\d+\.\d+\.\d+(?:-[\w.]+)?$/, "Exact production SDK pin required");
+  return [name, `sdk-production-${version}.json`, version];
+}
 const hash = (bytes) => createHash("sha256").update(bytes).digest("hex");
 
 export function readerSdkTarget(environment) {
@@ -40,9 +53,12 @@ export function readerSdkTarget(environment) {
  * originals side by side. The App CD publisher independently authenticates the
  * SDK producer and target trust before execution. */
 export async function verifiedReaderSdk(target, repoRoot = root, app = "apps/reader") {
-  assert.ok(Object.hasOwn(readerSdkPins, target), "Unsupported Reader SDK environment: " + target);
-  let [name, manifest] = readerSdkPins[target];
+  let [name, manifest, version] = await readerSdkPin(target, repoRoot, app);
   let pin = JSON.parse(await readFile(join(repoRoot, vendor, manifest), "utf8"));
+  assert.ok(
+    version === undefined || pin.version === version,
+    "Reader SDK receipt version mismatch",
+  );
   let archive = join(repoRoot, vendor, pin.artifact);
   // App CD has authenticated this immutable plan before install/build. Normal
   // local/extension builds retain their side-by-side committed target pins.
