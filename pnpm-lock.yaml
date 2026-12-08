@@ -39,8 +39,8 @@ importers:
         specifier: 6.10.1
         version: 6.10.1(@babel/core@8.0.9)(@lingui/babel-plugin-lingui-macro@6.10.1(@babel/core@8.0.9))(rolldown@1.2.15)(vite@8.3.5(@types/node@26.6.6)(jiti@2.7.0)(yaml@2.9.1))
       '@mdbase-dev/i18n':
-        specifier: 0.9.26
-        version: 0.9.26(@lingui/core@6.10.1(@babel/core@8.0.9))(@lingui/react@6.10.1(@babel/core@8.0.9)(react@19.3.1))(react@19.3.1)(rolldown@1.2.15)
+        specifier: 0.9.28
+        version: 0.9.28(@lingui/core@6.10.1(@babel/core@8.0.9))(@lingui/react@6.10.1(@babel/core@8.0.9)(react@19.3.1))(react@19.3.1)(rolldown@1.2.15)
       '@mdbase-dev/mdbase':
         specifier: 0.5.0
         version: 0.5.0
@@ -127,8 +127,8 @@ importers:
         specifier: 6.10.1
         version: 6.10.1(@babel/core@8.0.9)
       '@mdbase-dev/i18n':
-        specifier: 0.9.26
-        version: 0.9.26(@lingui/core@6.10.1(@babel/core@8.0.9))(@lingui/react@6.10.1(@babel/core@8.0.9)(react@19.3.1))(react@19.3.1)(rolldown@1.2.15)
+        specifier: 0.9.28
+        version: 0.9.28(@lingui/core@6.10.1(@babel/core@8.0.9))(@lingui/react@6.10.1(@babel/core@8.0.9)(react@19.3.1))(react@19.3.1)(rolldown@1.2.15)
       '@mdbase-reader/platform':
         specifier: workspace:*
         version: link:../../packages/platform
@@ -148,11 +148,11 @@ importers:
         specifier: 6.10.1
         version: 6.10.1(@babel/core@8.0.9)(react@19.3.1)
       '@mdbase-dev/i18n':
-        specifier: 0.9.26
-        version: 0.9.26(@lingui/core@6.10.1(@babel/core@8.0.9))(@lingui/react@6.10.1(@babel/core@8.0.9)(react@19.3.1))(react@19.3.1)(rolldown@1.2.15)
+        specifier: 0.9.28
+        version: 0.9.28(@lingui/core@6.10.1(@babel/core@8.0.9))(@lingui/react@6.10.1(@babel/core@8.0.9)(react@19.3.1))(react@19.3.1)(rolldown@1.2.15)
       '@mdbase-dev/sdk':
-        specifier: 0.9.26
-        version: 0.9.26
+        specifier: 0.9.28
+        version: 0.9.28
       '@mdbase-dev/sdk-lab':
         specifier: file:../../packages/connect/vendor/sdk-be1d2754-lab-0.7.1.tgz
         version: file:packages/connect/vendor/sdk-be1d2754-lab-0.7.1.tgz
@@ -160,8 +160,8 @@ importers:
         specifier: file:../../packages/connect/vendor/sdk-be1d2754-staging-0.7.1.tgz
         version: file:packages/connect/vendor/sdk-be1d2754-staging-0.7.1.tgz
       '@mdbase-dev/ui':
-        specifier: 0.9.26
-        version: 0.9.26(@codemirror/commands@6.11.1)(@codemirror/language@6.13.1)(@codemirror/state@6.7.6)(@codemirror/view@6.43.15)(@lezer/common@1.5.4)(@lezer/markdown@1.7.2)(@lingui/core@6.10.1(@babel/core@8.0.9))(@lingui/react@6.10.1(@babel/core@8.0.9)(react@19.3.1))(@mdbase-dev/i18n@0.9.26(@lingui/core@6.10.1(@babel/core@8.0.9))(@lingui/react@6.10.1(@babel/core@8.0.9)(react@19.3.1))(react@19.3.1)(rolldown@1.2.15))(@mdbase-dev/sdk@0.9.26)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+        specifier: 0.9.28
+        version: 0.9.28(@codemirror/commands@6.11.1)(@codemirror/language@6.13.1)(@codemirror/state@6.7.6)(@codemirror/view@6.43.15)(@lezer/common@1.5.4)(@lezer/markdown@1.7.2)(@lingui/core@6.10.1(@babel/core@8.0.9))(@lingui/react@6.10.1(@babel/core@8.0.9)(react@19.3.1))(@mdbase-dev/i18n@0.9.28(@lingui/core@6.10.1(@babel/core@8.0.9))(@lingui/react@6.10.1(@babel/core@8.0.9)(react@19.3.1))(react@19.3.1)(rolldown@1.2.15))(@mdbase-dev/sdk@0.9.28)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@mdbase-reader/connect':
         specifier: workspace:*
         version: link:../../packages/connect
@@ -221,14 +221,14 @@ importers:
         specifier: 6.10.1
         version: 6.10.1(@babel/core@8.0.9)(react@19.3.1)
       '@mdbase-dev/i18n':
-        specifier: 0.9.26
-        version: 0.9.26(@lingui/core@6.10.1(@babel/core@8.0.9))(@lingui/react@6.10.1(@babel/core@8.0.9)(react@19.3.1))(react@19.3.1)(rolldown@1.2.15)
+        specifier: 0.9.28
+        version: 0.9.28(@lingui/core@6.10.1(@babel/core@8.0.9))(@lingui/react@6.10.1(@babel/core@8.0.9)(react@19.3.1))(react@19.3.1)(rolldown@1.2.15)
       '@mdbase-dev/panels':
         specifier: file:../../vendor/mdbase-dev-panels-0.3.1.tgz
         version: file:vendor/mdbase-dev-panels-0.3.1.tgz(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@mdbase-dev/sdk':
-        specifier: 0.9.26
-        version: 0.9.26
+        specifier: 0.9.28
+        version: 0.9.28
       '@mdbase-dev/sdk-lab':
         specifier: file:../../packages/connect/vendor/sdk-be1d2754-lab-0.7.1.tgz
         version: file:packages/connect/vendor/sdk-be1d2754-lab-0.7.1.tgz
@@ -236,8 +236,8 @@ importers:
         specifier: file:../../packages/connect/vendor/sdk-be1d2754-staging-0.7.1.tgz
         version: file:packages/connect/vendor/sdk-be1d2754-staging-0.7.1.tgz
       '@mdbase-dev/ui':
-        specifier: 0.9.26
-        version: 0.9.26(@codemirror/commands@6.11.1)(@codemirror/language@6.13.1)(@codemirror/state@6.7.6)(@codemirror/view@6.43.15)(@lezer/common@1.5.4)(@lezer/markdown@1.7.2)(@lingui/core@6.10.1(@babel/core@8.0.9))(@lingui/react@6.10.1(@babel/core@8.0.9)(react@19.3.1))(@mdbase-dev/i18n@0.9.26(@lingui/core@6.10.1(@babel/core@8.0.9))(@lingui/react@6.10.1(@babel/core@8.0.9)(react@19.3.1))(react@19.3.1)(rolldown@1.2.15))(@mdbase-dev/sdk@0.9.26)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+        specifier: 0.9.28
+        version: 0.9.28(@codemirror/commands@6.11.1)(@codemirror/language@6.13.1)(@codemirror/state@6.7.6)(@codemirror/view@6.43.15)(@lezer/common@1.5.4)(@lezer/markdown@1.7.2)(@lingui/core@6.10.1(@babel/core@8.0.9))(@lingui/react@6.10.1(@babel/core@8.0.9)(react@19.3.1))(@mdbase-dev/i18n@0.9.28(@lingui/core@6.10.1(@babel/core@8.0.9))(@lingui/react@6.10.1(@babel/core@8.0.9)(react@19.3.1))(react@19.3.1)(rolldown@1.2.15))(@mdbase-dev/sdk@0.9.28)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@mdbase-reader/capacitor':
         specifier: workspace:*
         version: link:../capacitor
@@ -326,8 +326,8 @@ importers:
   packages/connect:
     dependencies:
       '@mdbase-dev/sdk':
-        specifier: 0.9.26
-        version: 0.9.26
+        specifier: 0.9.28
+        version: 0.9.28
       '@mdbase-reader/core':
         specifier: workspace:*
         version: link:../core
@@ -356,11 +356,11 @@ importers:
         specifier: 6.10.1
         version: 6.10.1(@babel/core@8.0.9)(react@19.3.1)
       '@mdbase-dev/i18n':
-        specifier: 0.9.26
-        version: 0.9.26(@lingui/core@6.10.1(@babel/core@8.0.9))(@lingui/react@6.10.1(@babel/core@8.0.9)(react@19.3.1))(react@19.3.1)(rolldown@1.2.15)
+        specifier: 0.9.28
+        version: 0.9.28(@lingui/core@6.10.1(@babel/core@8.0.9))(@lingui/react@6.10.1(@babel/core@8.0.9)(react@19.3.1))(react@19.3.1)(rolldown@1.2.15)
       '@mdbase-dev/ui':
-        specifier: 0.9.26
-        version: 0.9.26(@codemirror/commands@6.11.1)(@codemirror/language@6.13.1)(@codemirror/state@6.7.6)(@codemirror/view@6.43.15)(@lezer/common@1.5.4)(@lezer/markdown@1.7.2)(@lingui/core@6.10.1(@babel/core@8.0.9))(@lingui/react@6.10.1(@babel/core@8.0.9)(react@19.3.1))(@mdbase-dev/i18n@0.9.26(@lingui/core@6.10.1(@babel/core@8.0.9))(@lingui/react@6.10.1(@babel/core@8.0.9)(react@19.3.1))(react@19.3.1)(rolldown@1.2.15))(@mdbase-dev/sdk@0.9.26)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+        specifier: 0.9.28
+        version: 0.9.28(@codemirror/commands@6.11.1)(@codemirror/language@6.13.1)(@codemirror/state@6.7.6)(@codemirror/view@6.43.15)(@lezer/common@1.5.4)(@lezer/markdown@1.7.2)(@lingui/core@6.10.1(@babel/core@8.0.9))(@lingui/react@6.10.1(@babel/core@8.0.9)(react@19.3.1))(@mdbase-dev/i18n@0.9.28(@lingui/core@6.10.1(@babel/core@8.0.9))(@lingui/react@6.10.1(@babel/core@8.0.9)(react@19.3.1))(react@19.3.1)(rolldown@1.2.15))(@mdbase-dev/sdk@0.9.28)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       react:
         specifier: ^19.3.1
         version: 19.3.1
@@ -405,11 +405,11 @@ importers:
         specifier: 6.10.1
         version: 6.10.1(@babel/core@8.0.9)
       '@mdbase-dev/i18n':
-        specifier: 0.9.26
-        version: 0.9.26(@lingui/core@6.10.1(@babel/core@8.0.9))(@lingui/react@6.10.1(@babel/core@8.0.9)(react@19.3.1))(react@19.3.1)(rolldown@1.2.15)
+        specifier: 0.9.28
+        version: 0.9.28(@lingui/core@6.10.1(@babel/core@8.0.9))(@lingui/react@6.10.1(@babel/core@8.0.9)(react@19.3.1))(react@19.3.1)(rolldown@1.2.15)
       '@mdbase-dev/ui':
-        specifier: 0.9.26
-        version: 0.9.26(@codemirror/commands@6.11.1)(@codemirror/language@6.13.1)(@codemirror/state@6.7.6)(@codemirror/view@6.43.15)(@lezer/common@1.5.4)(@lezer/markdown@1.7.2)(@lingui/core@6.10.1(@babel/core@8.0.9))(@lingui/react@6.10.1(@babel/core@8.0.9)(react@19.3.1))(@mdbase-dev/i18n@0.9.26(@lingui/core@6.10.1(@babel/core@8.0.9))(@lingui/react@6.10.1(@babel/core@8.0.9)(react@19.3.1))(react@19.3.1)(rolldown@1.2.15))(@mdbase-dev/sdk@0.9.26)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+        specifier: 0.9.28
+        version: 0.9.28(@codemirror/commands@6.11.1)(@codemirror/language@6.13.1)(@codemirror/state@6.7.6)(@codemirror/view@6.43.15)(@lezer/common@1.5.4)(@lezer/markdown@1.7.2)(@lingui/core@6.10.1(@babel/core@8.0.9))(@lingui/react@6.10.1(@babel/core@8.0.9)(react@19.3.1))(@mdbase-dev/i18n@0.9.28(@lingui/core@6.10.1(@babel/core@8.0.9))(@lingui/react@6.10.1(@babel/core@8.0.9)(react@19.3.1))(react@19.3.1)(rolldown@1.2.15))(@mdbase-dev/sdk@0.9.28)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@mdbase-reader/core':
         specifier: workspace:*
         version: link:../core
@@ -590,11 +590,11 @@ importers:
         specifier: 6.10.1
         version: 6.10.1(@babel/core@8.0.9)
       '@mdbase-dev/i18n':
-        specifier: 0.9.26
-        version: 0.9.26(@lingui/core@6.10.1(@babel/core@8.0.9))(@lingui/react@6.10.1(@babel/core@8.0.9)(react@19.3.1))(react@19.3.1)(rolldown@1.2.15)
+        specifier: 0.9.28
+        version: 0.9.28(@lingui/core@6.10.1(@babel/core@8.0.9))(@lingui/react@6.10.1(@babel/core@8.0.9)(react@19.3.1))(react@19.3.1)(rolldown@1.2.15)
       '@mdbase-dev/ui':
-        specifier: 0.9.26
-        version: 0.9.26(@codemirror/commands@6.11.1)(@codemirror/language@6.13.1)(@codemirror/state@6.7.6)(@codemirror/view@6.43.15)(@lezer/common@1.5.4)(@lezer/markdown@1.7.2)(@lingui/core@6.10.1(@babel/core@8.0.9))(@lingui/react@6.10.1(@babel/core@8.0.9)(react@19.3.1))(@mdbase-dev/i18n@0.9.26(@lingui/core@6.10.1(@babel/core@8.0.9))(@lingui/react@6.10.1(@babel/core@8.0.9)(react@19.3.1))(react@19.3.1)(rolldown@1.2.15))(@mdbase-dev/sdk@0.9.26)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+        specifier: 0.9.28
+        version: 0.9.28(@codemirror/commands@6.11.1)(@codemirror/language@6.13.1)(@codemirror/state@6.7.6)(@codemirror/view@6.43.15)(@lezer/common@1.5.4)(@lezer/markdown@1.7.2)(@lingui/core@6.10.1(@babel/core@8.0.9))(@lingui/react@6.10.1(@babel/core@8.0.9)(react@19.3.1))(@mdbase-dev/i18n@0.9.28(@lingui/core@6.10.1(@babel/core@8.0.9))(@lingui/react@6.10.1(@babel/core@8.0.9)(react@19.3.1))(react@19.3.1)(rolldown@1.2.15))(@mdbase-dev/sdk@0.9.28)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@phosphor-icons/react':
         specifier: ^2.1.10
         version: 2.1.10(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
@@ -1675,11 +1675,11 @@ packages:
   '@marijn/find-cluster-break@1.0.4':
     resolution: {integrity: sha512-Wy0V7+SGUjnF9/TkiM1hKVDPj7jKXduPNboMVtHTA8dySMURWqfg/JZ9E2Sq8JgSJmkl7k7Qe9FLeMSrSraWmQ==}
 
-  '@mdbase-dev/connect-protocol@0.9.26':
-    resolution: {integrity: sha512-vbnypV+EXmjgefWgQwVjaUEhTg0bz/EyHttsFKtIoOtlq/94Pt0iDG92b0ATyH8XkzU42RaUDueOkrz0HSEiZw==}
+  '@mdbase-dev/connect-protocol@0.9.28':
+    resolution: {integrity: sha512-UHi3BHbOhjM32GeF6L2WRrqL49VCEtEnwBvauZUBjqaSlvouR8iwF4L7TrXoEEVjAVRzKC6yZUoIK66aO8Ks8A==}
 
-  '@mdbase-dev/i18n@0.9.26':
-    resolution: {integrity: sha512-68La0u7iITypLAwasH3B+iKAQITBPOV5FmIkSOcOORDsq5++iC7npQLyom8qVeSZ0iHVOjrDIpBZcOBMleX8Gw==}
+  '@mdbase-dev/i18n@0.9.28':
+    resolution: {integrity: sha512-6yEPCfpt2jyMUOkuF7s6HbkugVZHV1wIXnZxcWJPLrA9+ybjfbfzGjCYz3+RAwGek2S9qrtWwTbTd6L0NUjdMw==}
     hasBin: true
     peerDependencies:
       '@lingui/core': 6.9.0
@@ -1716,8 +1716,8 @@ packages:
     bundledDependencies:
       - '@mdbase-dev/connect-protocol'
 
-  '@mdbase-dev/sdk@0.9.26':
-    resolution: {integrity: sha512-oekwiqfWkcXZiDYYlMjmCTUJ2KCcQNw/lF7S0AJcnK4yL7JsG1j0fk1jxmSGNr5eda/36TbmH/22Pp8TnDkr3Q==}
+  '@mdbase-dev/sdk@0.9.28':
+    resolution: {integrity: sha512-18Iu4g8aM1dUj2M/k+quCWiQkp22p3TNI5tEpJsdZk6zK+vgyn5tIBumTsuIsFgmpub82jEn9Z3IQhmMqXYxOw==}
     engines: {node: '>=20'}
     peerDependencies:
       yjs: ^13.6.0
@@ -1725,8 +1725,8 @@ packages:
       yjs:
         optional: true
 
-  '@mdbase-dev/ui@0.9.26':
-    resolution: {integrity: sha512-nNyRHlY4vEMweag5ftE2fHRj0oehSPPgZ9uHnNWUyv5qg5Qc+TYcr+Sk00IRNilIRasv3dGUKYypN+M8qq4xqg==}
+  '@mdbase-dev/ui@0.9.28':
+    resolution: {integrity: sha512-oJVsZxlSuB30TVxg6OqR50UiI1e1Th3otim5AldIgFNVJutjE+dFoIpek1IBszd4wmRLo4A18RfEJd72MdChzQ==}
     peerDependencies:
       '@codemirror/commands': ^6.0.0
       '@codemirror/language': ^6.0.0
@@ -1736,8 +1736,8 @@ packages:
       '@lezer/markdown': ^1.0.0
       '@lingui/core': 6.9.0
       '@lingui/react': 6.9.0
-      '@mdbase-dev/i18n': 0.9.26
-      '@mdbase-dev/sdk': 0.9.26
+      '@mdbase-dev/i18n': 0.9.28
+      '@mdbase-dev/sdk': 0.9.28
       react: ^19.2.0
       react-dom: ^19.2.0
       yjs: ^13.6.0
@@ -3032,6 +3032,7 @@ packages:
   glob@13.0.6:
     resolution: {integrity: sha512-Wjlyrolmm8uDpm/ogGyXZXb1Z+Ca2B8NbJwqBVg0axK9GbBeoS7yGV6vjXnYdGm6X53iehEuxxbyiKp8QmN4Vw==}
     engines: {node: 18 || 20 || >=22}
+    deprecated: Old versions of glob are not supported, and contain widely publicized security vulnerabilities, which have been fixed in the current version. Please update. Support for old versions may be purchased (at exorbitant rates) by contacting i@izs.me
 
   globals@17.13.0:
     resolution: {integrity: sha512-RwMTC61u7hrG3ZJMkZQOK4JLJrKS8QtoTii63EmWvFXHqycY9FObBJQCbsLxSO8kjKhWE5kV1GC+Vb1g3RI0Zg==}
@@ -5774,12 +5775,12 @@ snapshots:
 
   '@marijn/find-cluster-break@1.0.4': {}
 
-  '@mdbase-dev/connect-protocol@0.9.26':
+  '@mdbase-dev/connect-protocol@0.9.28':
     dependencies:
       '@noble/hashes': 2.4.0
       yaml: 2.9.1
 
-  '@mdbase-dev/i18n@0.9.26(@lingui/core@6.10.1(@babel/core@8.0.9))(@lingui/react@6.10.1(@babel/core@8.0.9)(react@19.3.1))(react@19.3.1)(rolldown@1.2.15)':
+  '@mdbase-dev/i18n@0.9.28(@lingui/core@6.10.1(@babel/core@8.0.9))(@lingui/react@6.10.1(@babel/core@8.0.9)(react@19.3.1))(react@19.3.1)(rolldown@1.2.15)':
     dependencies:
       '@lingui/cli': 6.9.0(rolldown@1.2.15)
       '@lingui/conf': 6.9.0
@@ -5814,20 +5815,20 @@ snapshots:
       '@noble/curves': 2.4.0
       '@noble/hashes': 2.4.0
 
-  '@mdbase-dev/sdk@0.9.26':
+  '@mdbase-dev/sdk@0.9.28':
     dependencies:
-      '@mdbase-dev/connect-protocol': 0.9.26
+      '@mdbase-dev/connect-protocol': 0.9.28
       '@noble/ciphers': 2.4.0
       '@noble/curves': 2.4.0
       '@noble/hashes': 2.4.0
 
-  '@mdbase-dev/ui@0.9.26(@codemirror/commands@6.11.1)(@codemirror/language@6.13.1)(@codemirror/state@6.7.6)(@codemirror/view@6.43.15)(@lezer/common@1.5.4)(@lezer/markdown@1.7.2)(@lingui/core@6.10.1(@babel/core@8.0.9))(@lingui/react@6.10.1(@babel/core@8.0.9)(react@19.3.1))(@mdbase-dev/i18n@0.9.26(@lingui/core@6.10.1(@babel/core@8.0.9))(@lingui/react@6.10.1(@babel/core@8.0.9)(react@19.3.1))(react@19.3.1)(rolldown@1.2.15))(@mdbase-dev/sdk@0.9.26)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
+  '@mdbase-dev/ui@0.9.28(@codemirror/commands@6.11.1)(@codemirror/language@6.13.1)(@codemirror/state@6.7.6)(@codemirror/view@6.43.15)(@lezer/common@1.5.4)(@lezer/markdown@1.7.2)(@lingui/core@6.10.1(@babel/core@8.0.9))(@lingui/react@6.10.1(@babel/core@8.0.9)(react@19.3.1))(@mdbase-dev/i18n@0.9.28(@lingui/core@6.10.1(@babel/core@8.0.9))(@lingui/react@6.10.1(@babel/core@8.0.9)(react@19.3.1))(react@19.3.1)(rolldown@1.2.15))(@mdbase-dev/sdk@0.9.28)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
     dependencies:
       '@fontsource/azeret-mono': 5.3.0
       '@fontsource/ibm-plex-sans': 5.3.0
       '@lingui/core': 6.10.1(@babel/core@8.0.9)
       '@lingui/react': 6.10.1(@babel/core@8.0.9)(react@19.3.1)
-      '@mdbase-dev/i18n': 0.9.26(@lingui/core@6.10.1(@babel/core@8.0.9))(@lingui/react@6.10.1(@babel/core@8.0.9)(react@19.3.1))(react@19.3.1)(rolldown@1.2.15)
+      '@mdbase-dev/i18n': 0.9.28(@lingui/core@6.10.1(@babel/core@8.0.9))(@lingui/react@6.10.1(@babel/core@8.0.9)(react@19.3.1))(react@19.3.1)(rolldown@1.2.15)
       katex: 0.19.1
       pele: 1.13.0
       react: 19.3.1
@@ -5838,7 +5839,7 @@ snapshots:
       '@codemirror/view': 6.43.15
       '@lezer/common': 1.5.4
       '@lezer/markdown': 1.7.2
-      '@mdbase-dev/sdk': 0.9.26
+      '@mdbase-dev/sdk': 0.9.28
       react-dom: 19.3.1(react@19.3.1)
 
   '@messageformat/date-skeleton@1.1.0': {}
