@@ -4350,6 +4350,10 @@ msgstr "해당 항목의 인용"
 msgid "Its content is kept on this device."
 msgstr "내용은 이 기기에 유지됩니다."
 
+#: apps/reader/src/AndroidTestPrompt.tsx
+msgid "Join the test"
+msgstr "테스트 참여"
+
 #: apps/reader/src/citation-tab-model.ts
 msgid "Journal"
 msgstr "학술지"
@@ -5273,6 +5277,11 @@ msgstr "이 페이지에서 찾을 수 없습니다"
 #: apps/reader/src/annotation-groups.ts
 msgid "Not linked to a passage"
 msgstr "본문 구간에 연결되지 않음"
+
+#: apps/reader/src/AndroidTestPrompt.tsx
+msgctxt "android test prompt"
+msgid "Not now"
+msgstr "나중에"
 
 #: apps/reader/src/pwa-install.ts
 msgctxt "pwa install"
@@ -6442,6 +6451,7 @@ msgid "Reader fields"
 msgstr "Reader 필드"
 
 #: apps/reader/src/AndroidAppTesting.tsx
+#: apps/reader/src/AndroidTestPrompt.tsx
 msgid "Reader for Android is in testing on Google Play."
 msgstr "Android용 Reader는 Google Play에서 테스트 중입니다."
 

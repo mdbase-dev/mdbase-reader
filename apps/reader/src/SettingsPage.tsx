@@ -9,7 +9,7 @@ import { lazyFeature } from "./lazy-feature.js";
 import { ModalDialog } from "./ModalDialog.js";
 import "./settings.css";
 
-import type { SettingsSectionsProps } from "./SettingsSections.js";
+import type { SettingsSection, SettingsSectionsProps } from "./SettingsSections.js";
 
 const SettingsSections = lazyFeature(
   async () => ({ default: (await import("./SettingsSections.js")).SettingsSections }),
@@ -23,16 +23,25 @@ const SettingsSections = lazyFeature(
  */
 export function useSettingsPage(): {
   readonly open: boolean;
+  /** The section to bring into view when the page opens, if any. */
+  readonly section: SettingsSection | null;
   readonly show: () => void;
+  /** Opens the page at one section. */
+  readonly showSection: (section: SettingsSection) => void;
   readonly hide: () => void;
 } {
   const [open, setOpen] = useState(false);
+  const [section, setSection] = useState<SettingsSection | null>(null);
+  const showSection = useCallback((next: SettingsSection | null) => {
+    setSection(next);
+    setOpen(true);
+    SettingsSections.preload();
+  }, []);
   return {
     open,
-    show: useCallback(() => {
-      setOpen(true);
-      SettingsSections.preload();
-    }, []),
+    section,
+    show: useCallback(() => showSection(null), [showSection]),
+    showSection,
     hide: useCallback(() => setOpen(false), []),
   };
 }

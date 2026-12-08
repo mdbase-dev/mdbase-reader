@@ -1,4 +1,5 @@
 import { Trans } from "@lingui/react/macro";
+import { useEffect, useRef } from "react";
 
 import { nativeShellPlatform } from "./native-shell.js";
 
@@ -13,19 +14,34 @@ export const androidTestOptInUrl = "https://play.google.com/apps/testing/dev.mdb
 
 /**
  * How to join the Android app's closed test on Google Play. Hidden inside the
- * native apps, which are already installed.
+ * native apps, which are already installed. When `focused`, the section is
+ * scrolled into view and its heading takes focus once the page has opened.
  */
 export function AndroidAppTesting({
   headingId,
+  focused = false,
 }: {
   readonly headingId: string;
+  readonly focused?: boolean;
 }): JSX.Element | null {
+  const heading = useRef<HTMLHeadingElement>(null);
+  useEffect(() => {
+    if (!focused) {
+      return;
+    }
+    // After the dialog has focused its own heading.
+    const frame = requestAnimationFrame(() => {
+      heading.current?.scrollIntoView({ block: "start" });
+      heading.current?.focus({ preventScroll: true });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [focused]);
   if (nativeShellPlatform()) {
     return null;
   }
   return (
     <section className="settings-section" aria-labelledby={headingId}>
-      <h2 id={headingId}>
+      <h2 id={headingId} ref={heading} tabIndex={-1}>
         <Trans>Android app</Trans>
       </h2>
       <p className="settings-section-intro">

@@ -186,6 +186,17 @@ button {
   color: var(--accent);
 }
 
+.android-test-prompt {
+  flex-wrap: wrap;
+  gap: 6px 14px;
+}
+
+.android-test-prompt .android-test-prompt-dismiss {
+  border-color: transparent;
+  color: var(--ink-soft);
+  background: transparent;
+}
+
 .create-follow-through {
   display: flex;
   flex-wrap: wrap;

@@ -4349,6 +4349,10 @@ msgstr "la sua citazione"
 msgid "Its content is kept on this device."
 msgstr "Il contenuto viene conservato su questo dispositivo."
 
+#: apps/reader/src/AndroidTestPrompt.tsx
+msgid "Join the test"
+msgstr "Partecipa al test"
+
 #: apps/reader/src/citation-tab-model.ts
 msgid "Journal"
 msgstr "Rivista"
@@ -5272,6 +5276,11 @@ msgstr "Non trovato in questa pagina"
 #: apps/reader/src/annotation-groups.ts
 msgid "Not linked to a passage"
 msgstr "Non collegato a un passaggio"
+
+#: apps/reader/src/AndroidTestPrompt.tsx
+msgctxt "android test prompt"
+msgid "Not now"
+msgstr "Non ora"
 
 #: apps/reader/src/pwa-install.ts
 msgctxt "pwa install"
@@ -6441,6 +6450,7 @@ msgid "Reader fields"
 msgstr "Campi Reader"
 
 #: apps/reader/src/AndroidAppTesting.tsx
+#: apps/reader/src/AndroidTestPrompt.tsx
 msgid "Reader for Android is in testing on Google Play."
 msgstr "Reader per Android è in fase di test su Google Play."
 

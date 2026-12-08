@@ -10,6 +10,7 @@ import {
   type RefObject,
 } from "react";
 
+import { AndroidTestPrompt, useAndroidTestPrompt } from "./AndroidTestPrompt.js";
 import { confirmCollectionSwitch } from "./collection-switching.js";
 import { useShellNotices } from "./CreateFollowThroughNotice.js";
 import { preloadDocumentRenderer } from "./document-renderers.js";
@@ -154,9 +155,20 @@ export function ReaderWorkspaceView({
   const urlLibraryTab = sourceWorkspace.layout.panes
     .flatMap(({ tabs }) => tabs)
     .find((tab) => tab.kind === "library" && tab.libraryViewId === defaultLibraryView.key);
+  const androidTest = useAndroidTestPrompt();
+  // Only over the library, so it never interrupts reading.
   const notices = useShellNotices(
     model.deploymentUpdateAvailable,
     model.gateway.createFollowThrough,
+    androidTest.offered && libraryTabActive(sourceWorkspace) ? (
+      <AndroidTestPrompt
+        onJoin={() => {
+          androidTest.finish();
+          settingsPage.showSection("android");
+        }}
+        onDismiss={androidTest.finish}
+      />
+    ) : null,
   );
   const collectionSettings = model.gateway.settings;
   // Every swatch, card and filter follows the collection's highlight colours, live.
@@ -447,6 +459,7 @@ export function ReaderWorkspaceView({
           collectionName={library.collectionName}
           connectionState={connectionState}
           beforeCollectionSwitch={beforeCollectionSwitch}
+          section={settingsPage.section}
           onClose={settingsPage.hide}
         />
       </OverlayPresence>
