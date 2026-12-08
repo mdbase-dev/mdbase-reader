@@ -21,6 +21,9 @@ import type { ReaderWorkspaceGateway } from "./workspace-model.js";
 import type { ReaderSettingsStore } from "@mdbase-reader/connect";
 import type { Annotation, SourceSummary } from "@mdbase-reader/core";
 
+/** A section the Settings page can open at. */
+export type SettingsSection = "android";
+
 export interface SettingsSectionsProps {
   readonly device: Parameters<typeof DeviceSettings>[0];
   readonly gateway: ReaderWorkspaceGateway;
@@ -32,6 +35,8 @@ export interface SettingsSectionsProps {
   /** Asks before unsaved settings are lost. */
   readonly beforeLeave: () => Promise<boolean>;
   readonly onDirtyChange: (name: string, dirty: boolean) => void;
+  /** The section to bring into view and focus when the page opens. */
+  readonly section?: SettingsSection | null;
 }
 
 const previewCount = 3;
@@ -47,6 +52,7 @@ export function SettingsSections({
   beforeCollectionSwitch,
   beforeLeave,
   onDirtyChange,
+  section = null,
 }: SettingsSectionsProps): JSX.Element {
   useLocale();
   const id = useId();
@@ -92,7 +98,7 @@ export function SettingsSections({
           </li>
         </ol>
       </section>
-      <AndroidAppTesting headingId={`${id}-android`} />
+      <AndroidAppTesting headingId={`${id}-android`} focused={section === "android"} />
       <section className="settings-section" aria-labelledby={`${id}-collection`}>
         <h2 id={`${id}-collection`}>
           <Trans>This collection</Trans>

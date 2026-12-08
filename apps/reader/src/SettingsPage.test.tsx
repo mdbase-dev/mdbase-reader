@@ -66,6 +66,9 @@ function Workspace({
             Settings…
           </button>
         </details>
+        <button type="button" onClick={() => page.showSection("android")}>
+          Join the test
+        </button>
       </div>
       {page.open ? (
         <SettingsPage
@@ -76,6 +79,7 @@ function Workspace({
           collectionName="Reading"
           connectionState="connected"
           beforeCollectionSwitch={() => true}
+          section={page.section}
           onClose={page.hide}
         />
       ) : null}
@@ -168,6 +172,23 @@ describe("SettingsPage", () => {
     expect(picker?.value).toBe("it");
     expect(localStorage.getItem("mdbase-reader:locale")).toBe("it");
     expect(document.querySelector(".settings-device")?.textContent).toContain("Lingua");
+  });
+
+  it("opens at the Android section from the Android test prompt", async () => {
+    await render(undefined);
+    await act(async () => button("Join the test").click());
+    for (let waited = 0; !document.querySelector(".settings-section") && waited < 5000;) {
+      await act(async () => new Promise((resolve) => setTimeout(resolve, 20)));
+      waited += 20;
+    }
+    await settle();
+    const heading = document.querySelector("[aria-labelledby$='-android'] h2");
+    expect(heading?.textContent).toBe("Android app");
+    await vi.waitFor(() => expect(document.activeElement).toBe(heading));
+    await act(async () => button("Back").click());
+    await act(async () => button("Settings…").click());
+    await settle();
+    expect(document.activeElement?.tagName).toBe("H1");
   });
 
   it("opens as a page with its heading focused, and returns focus to the menu on Back", async () => {

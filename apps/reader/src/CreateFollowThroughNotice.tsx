@@ -1,7 +1,7 @@
 import { plural, t as translate } from "@lingui/core/macro";
 import { useLingui as useLocale } from "@lingui/react";
 import { Trans } from "@lingui/react/macro";
-import { useCallback, useState, useSyncExternalStore, type JSX } from "react";
+import { useCallback, useState, useSyncExternalStore, type JSX, type ReactNode } from "react";
 
 import { DeploymentUpdateNotice } from "./DeploymentUpdateNotice.js";
 
@@ -26,13 +26,14 @@ export function useCreateFollowThrough(
 }
 
 /**
- * The notices above the header: a newer deployment, and creates that need the
- * user. Null when there are none. Hiding the create notice lasts until another
- * create needs the user.
+ * The notices above the header: a newer deployment, creates that need the
+ * user, and an invitation (`invitation`, shown last). Null when there are none.
+ * Hiding the create notice lasts until another create needs the user.
  */
 export function useShellNotices(
   deploymentUpdateAvailable: boolean,
   followThrough: ReaderCreateFollowThrough | undefined,
+  invitation: ReactNode = null,
 ): JSX.Element | null {
   const creates = useCreateFollowThrough(followThrough);
   const [hidden, setHidden] = useState<string | null>(null);
@@ -45,13 +46,14 @@ export function useShellNotices(
         onHide={() => setHidden(shown)}
       />
     ) : null;
-  if (!deploymentUpdateAvailable && !createNotice) {
+  if (!deploymentUpdateAvailable && !createNotice && !invitation) {
     return null;
   }
   return (
     <div className="shell-notices">
       {deploymentUpdateAvailable ? <DeploymentUpdateNotice /> : null}
       {createNotice}
+      {invitation}
     </div>
   );
 }

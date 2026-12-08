@@ -4350,6 +4350,10 @@ msgstr "该章节的引文"
 msgid "Its content is kept on this device."
 msgstr "其内容会保留在此设备上。"
 
+#: apps/reader/src/AndroidTestPrompt.tsx
+msgid "Join the test"
+msgstr "加入测试"
+
 #: apps/reader/src/citation-tab-model.ts
 msgid "Journal"
 msgstr "期刊"
@@ -5273,6 +5277,11 @@ msgstr "在此页面上未找到"
 #: apps/reader/src/annotation-groups.ts
 msgid "Not linked to a passage"
 msgstr "未链接到段落"
+
+#: apps/reader/src/AndroidTestPrompt.tsx
+msgctxt "android test prompt"
+msgid "Not now"
+msgstr "暂不"
 
 #: apps/reader/src/pwa-install.ts
 msgctxt "pwa install"
@@ -6442,6 +6451,7 @@ msgid "Reader fields"
 msgstr "Reader 字段"
 
 #: apps/reader/src/AndroidAppTesting.tsx
+#: apps/reader/src/AndroidTestPrompt.tsx
 msgid "Reader for Android is in testing on Google Play."
 msgstr "Android 版 Reader 正在 Google Play 上测试。"
 
