@@ -17,12 +17,12 @@
     "icons": "node scripts/write-native-icons.mjs && npx --yes @capacitor/assets@3.0.5 generate --android --ios --iconBackgroundColor '#fcfcfd' --iconBackgroundColorDark '#fcfcfd' --splashBackgroundColor '#f7f4f0' --splashBackgroundColorDark '#100e0c'"
   },
   "dependencies": {
-    "@capacitor/app": "8.1.1",
-    "@capacitor/browser": "8.0.2",
-    "@capacitor/core": "8.4.2",
-    "@capacitor/filesystem": "8.1.5",
-    "@capacitor/share": "8.0.3",
-    "@lingui/core": "6.10.1",
+    "@capacitor/app": "9.0.2",
+    "@capacitor/browser": "9.0.2",
+    "@capacitor/core": "9.1.0",
+    "@capacitor/filesystem": "9.0.0",
+    "@capacitor/share": "9.0.2",
+    "@lingui/core": "6.12.0",
     "@mdbase-reader/platform": "workspace:*"
   },
   "devDependencies": {
