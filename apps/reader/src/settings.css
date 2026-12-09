@@ -88,6 +88,8 @@
   margin: 0;
   font-size: 17px;
   font-weight: 600;
+  /* A section opened directly lands below the sticky Back bar, with its own top padding. */
+  scroll-margin-top: calc(var(--reader-header-height) + 24px);
 }
 
 .settings-section-intro {
