@@ -1,3 +1,5 @@
+import { isMdbaseError } from "@mdbase-reader/connect/native";
+
 import { startReaderStartupTiming } from "./startup-timing.js";
 
 import type { ReaderLibrarySnapshot } from "./workspace-model.js";
@@ -40,7 +42,19 @@ async function loadSourceLibraryIndex(
   input: Parameters<typeof loadSourceLibrary>[0],
 ): Promise<ReaderLibrarySnapshot> {
   if (input.repository.listPages) {
-    return loadStablePages(input, input.repository.listPages.bind(input.repository));
+    const listPages = input.repository.listPages.bind(input.repository);
+    // Sync can change the view between pages. Start a fresh index so rows from
+    // different views never end up in the same snapshot.
+    for (let attempt = 1; ; attempt++) {
+      try {
+        return await loadStablePages(input, listPages);
+      } catch (error) {
+        const stale = isMdbaseError(error, "invalid_request") && error.reason === "cursor_stale";
+        if (!stale || input.options.signal?.aborted || attempt === 3) {
+          throw error;
+        }
+      }
+    }
   }
   const first = await input.repository.list(
     { collectionId: input.collectionId, limit: 100 },
