@@ -46,9 +46,24 @@ jobs:
         run: pnpm web && pnpm exec cap sync android
       - name: Keep the committed native project in step with its plugins
         run: test -z "$(git status --porcelain -- apps/capacitor/android)"
+      # Maven Central rate-limits shared runner addresses (HTTP 429), so keep what
+      # was downloaded and give a failed build two spaced repeats.
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.gradle/caches/modules-2
+            ~/.gradle/wrapper
+          key: gradle-${{ runner.os }}-${{ hashFiles('apps/capacitor/android/**/*.gradle', 'apps/capacitor/android/gradle/wrapper/gradle-wrapper.properties', 'pnpm-lock.yaml') }}
+          restore-keys: gradle-${{ runner.os }}-
       - name: Build the debug APK
         working-directory: apps/capacitor/android
-        run: ./gradlew assembleDebug --console=plain
+        run: |
+          for delay in 60 180; do
+            ./gradlew assembleDebug --console=plain && exit 0
+            echo "::warning::Android build failed; repeating in ${delay}s."
+            sleep "$delay"
+          done
+          ./gradlew assembleDebug --console=plain
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: mdbase-reader-android-debug
