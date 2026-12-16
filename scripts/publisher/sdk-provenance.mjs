@@ -6,10 +6,7 @@ import { join } from "node:path";
 import { repository, signerRefs } from "./sdk-signer.mjs";
 // Reading npm's attestation or Sigstore's trust metadata is repeated when the read itself fails.
 // A refused signature, identity or HTTP answer is never repeated.
-const unreadTrust = new Set([
-  "TUF_REFRESH_METADATA_ERROR",
-  "TUF_FIND_TARGET_ERROR",
-]);
+const unreadTrust = new Set(["TUF_REFRESH_METADATA_ERROR", "TUF_FIND_TARGET_ERROR"]);
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 export async function repeatedRead(read, unanswered, pause = wait) {
   for (const delay of [2000, 5000]) {
@@ -81,12 +78,7 @@ export async function provenSource(
   return source;
 }
 
-export async function verifyProvenanceBundle(
-  bundle,
-  source,
-  verifier,
-  pause,
-) {
+export async function verifyProvenanceBundle(bundle, source, verifier, pause) {
   // Publish jobs install no workspace dependencies, so use the sigstore npm signs with.
   const npm = join(
     execFileSync("npm", ["root", "--global"], { encoding: "utf8" }).trim(),
