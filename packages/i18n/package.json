@@ -16,8 +16,8 @@
   "dependencies": {
     "@lingui/core": "6.10.1",
     "@lingui/react": "6.10.1",
-    "@mdbase-dev/ui": "0.9.77",
-    "@mdbase-dev/i18n": "0.9.77",
+    "@mdbase-dev/ui": "0.9.79",
+    "@mdbase-dev/i18n": "0.9.79",
     "react": "^19.3.1"
   },
   "devDependencies": {
