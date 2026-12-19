@@ -7,8 +7,9 @@ on:
       target:
         required: true
         type: choice
-        options: [extension-chrome]
+        options: [extension-chrome, status-only]
       source_sha:
+        description: "Qualified commit for publication, or the literal status-only for observation"
         required: true
         type: string
 
@@ -17,7 +18,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: reader-chrome-web-store
+  group: reader-chrome-web-store${{ inputs.target == 'status-only' && '-observation' || '' }}
   cancel-in-progress: false
 
 env:
@@ -26,8 +27,47 @@ env:
   TARGET: production
 
 jobs:
+  status:
+    if: github.ref == 'refs/heads/main' && github.run_attempt == 1 && inputs.target == 'status-only' && inputs.source_sha == 'status-only'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    environment: reader-extension-production
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version: 22
+          package-manager-cache: false
+      - id: google
+        uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093
+        with:
+          workload_identity_provider: ${{ vars.CWS_WORKLOAD_IDENTITY_PROVIDER }}
+          service_account: ${{ vars.CWS_SERVICE_ACCOUNT }}
+          token_format: access_token
+          access_token_scopes: https://www.googleapis.com/auth/chromewebstore.readonly
+          create_credentials_file: false
+      - name: Read published and submitted revisions without touching the queue
+        env:
+          CWS_ACCESS_TOKEN: ${{ steps.google.outputs.access_token }}
+          CWS_PUBLISHER_ID: ${{ vars.CWS_PUBLISHER_ID }}
+          CWS_ITEM_ID: ${{ vars.CWS_ITEM_ID }}
+        run: |
+          node scripts/extension-store.mjs status > store-status.json
+          cat store-status.json >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: reader-chrome-status-${{ github.run_id }}
+          path: store-status.json
+          if-no-files-found: error
+          retention-days: 14
+
   prepare:
-    if: github.ref == 'refs/heads/main' && github.run_attempt == 1
+    if: github.ref == 'refs/heads/main' && github.run_attempt == 1 && inputs.target == 'extension-chrome'
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     environment: reader-extension-production
@@ -90,7 +130,7 @@ jobs:
 
   build:
     needs: prepare
-    if: needs.prepare.outputs.ready == 'true'
+    if: inputs.target == 'extension-chrome' && needs.prepare.outputs.ready == 'true'
     name: Unprivileged production extension package
     runs-on: ubuntu-24.04
     timeout-minutes: 25
@@ -141,7 +181,7 @@ jobs:
 
   publish:
     needs: [prepare, build]
-    if: needs.prepare.outputs.ready == 'true' && needs.build.result == 'success'
+    if: inputs.target == 'extension-chrome' && needs.prepare.outputs.ready == 'true' && needs.build.result == 'success'
     name: Protected immutable Chrome submission
     runs-on: ubuntu-24.04
     timeout-minutes: 30
@@ -216,7 +256,7 @@ jobs:
 
   outcome:
     needs: [prepare, build, publish]
-    if: always() && github.ref == 'refs/heads/main' && github.run_attempt == 1
+    if: always() && github.ref == 'refs/heads/main' && github.run_attempt == 1 && inputs.target == 'extension-chrome'
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:

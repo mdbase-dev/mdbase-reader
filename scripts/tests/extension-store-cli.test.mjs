@@ -102,7 +102,9 @@ process.stdout.write(JSON.stringify(result));
     );
     await writeFile(
       join(directory, "fetch.mjs"),
-      `globalThis.fetch = async () => {
+      `globalThis.fetch = async (url, options) => {
+  if (process.env.READ_ONLY && (!url.endsWith(":fetchStatus") || (options.method ?? "GET") !== "GET")) throw new Error("unexpected write");
+  if (process.env.HTTP_ERROR) return { ok:false, status:429, json:async()=>({error:{status:process.env.HTTP_ERROR, message:"test-only-token private"}}) };
   if (process.env.FAIL_FETCH) throw new Error("test-only-token private transport diagnostics");
   return { ok: true, json: async () => JSON.parse(process.env.TEST_STATUS) };
 };
@@ -265,12 +267,14 @@ test("prepare stops scanning older runs once every live store version is bound t
         .trim()
         .split("\n")
         .map(JSON.parse);
+      assert.ok(!calls.some(({ path }) => path.includes("actions/runs/13/")));
       assert.ok(!calls.some(({ path }) => path.includes("actions/runs/12/")));
       assert.ok(calls.some(({ path }) => path.includes("actions/runs/11/")));
       assert.ok(!calls.some(({ path }) => path.includes("actions/runs/10/")));
     },
     {
       MOCK_RUNS: JSON.stringify([
+        { ...baseRun, id: 13, conclusion: "success", display_title: "Reader store: status-only" },
         { ...baseRun, id: 12, conclusion: "cancelled" },
         { ...baseRun, id: 11, conclusion: "success" },
         { ...baseRun, id: 10, conclusion: "success" },
@@ -302,4 +306,49 @@ test("prepare stops scanning older runs once every live store version is bound t
       ]),
     },
   );
+});
+
+test("HTTP refusals retain only bounded Chrome codes through finish", async () => {
+  await fixture(async ({ invoke, receipt }) => {
+    for (const code of ["RESOURCE_EXHAUSTED", "UNTRUSTED_TEXT"]) {
+      await rm(receipt, { force: true });
+      const result = invoke("prepare", { HTTP_ERROR: code });
+      assert.equal(result.status, 1);
+      assert.equal(invoke("finish", { PREPARE_RESULT: "failure" }).status, 0);
+      const body = await readFile(receipt, "utf8");
+      const saved = JSON.parse(body);
+      assert.equal(saved.reason, "store-status-unavailable");
+      assert.equal(saved.write_started, false);
+      assert.equal(saved.http_status, 429);
+      assert.equal(saved.google_status, code === "RESOURCE_EXHAUSTED" ? code : undefined);
+      assert.doesNotMatch(body + result.stderr, /test-only-token|UNTRUSTED_TEXT|private/);
+    }
+  });
+});
+
+test("status-only reads the configured item without a publisher receipt or GitHub calls", async () => {
+  await fixture(async ({ invoke, receipt, directory }) => {
+    const extra = { STORE_TARGET: "status-only", SOURCE_SHA: "status-only", READ_ONLY: "1" };
+    const result = invoke("status", extra);
+    assert.equal(result.status, 0, result.stderr);
+    const state = JSON.parse(result.stdout);
+    assert.deepEqual(state.published.versions, ["0.5.0"]);
+    assert.equal(state.submitted, null);
+    assert.equal(state.draft_version, "unobservable");
+    assert.doesNotMatch(result.stdout, /test-only-token|private/);
+    await assert.rejects(readFile(receipt), { code: "ENOENT" });
+    await assert.rejects(readFile(join(directory, "calls.jsonl")), { code: "ENOENT" });
+    for (const change of [
+      { GITHUB_RUN_ATTEMPT: "2" },
+      { GITHUB_REF: "refs/heads/other" },
+      { STORE_TARGET: "extension-chrome" },
+      { SOURCE_SHA: source },
+      { TEST_STATUS: "{}" },
+      { FAIL_FETCH: "1" },
+    ]) {
+      const bad = invoke("status", { ...extra, ...change });
+      assert.equal(bad.status, 1);
+      assert.doesNotMatch(bad.stderr + bad.stdout, /test-only-token|private/);
+    }
+  });
 });
