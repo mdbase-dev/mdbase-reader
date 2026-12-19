@@ -67,7 +67,7 @@ export function AnnotationBodyEditor(props: AnnotationEditProps): JSX.Element {
         </p>
       )}
       {conflict ? (
-        <section role="alert">
+        <section className="annotation-edit-conflict" role="alert">
           <p>
             <Trans>This annotation changed elsewhere. Your version is kept until you choose.</Trans>
           </p>
