@@ -186,6 +186,13 @@
   display: block;
   margin: 8px 0;
 }
+.annotation-edit-conflict {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.annotation-edit-conflict pre {
+  white-space: pre-wrap;
+}
 .annotation-textarea {
   display: block;
   width: 100%;

@@ -59,6 +59,8 @@ jobs:
         run: pnpm --filter @mdbase-reader/extension test:browser
       - name: Verify password-protected PDF opening
         run: pnpm --filter @mdbase-reader/app exec playwright test scripts/pdf-password.spec.mjs --workers=1
+      - name: Verify annotation conflict layout in the Notes panel
+        run: pnpm --filter @mdbase-reader/app exec playwright test scripts/annotation-conflict-layout.spec.mjs --workers=1
       - name: Verify PDF gestures and mobile highlight persistence
         run: pnpm --filter @mdbase-reader/app test:pdf-touch
       - name: Verify library keyboard navigation and restored article highlights
