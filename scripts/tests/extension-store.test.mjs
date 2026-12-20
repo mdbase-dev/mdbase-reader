@@ -13,7 +13,11 @@ import {
   versionParts,
   submitTarget,
 } from "../extension-store.mjs";
-import { STORE_LINE_ARTIFACT_READS, storeLine } from "../extension-store-policy.mjs";
+import {
+  STORE_LINE_ARTIFACT_READS,
+  STORE_LINE_WAIT_MS,
+  storeLine,
+} from "../extension-store-policy.mjs";
 
 const source = "a".repeat(40);
 const workflowSha = "b".repeat(40);
@@ -444,4 +448,25 @@ test("store-line bridge follows only the returned first-attempt run and exact ar
     /gh failed/,
   );
   assert.equal(down.reads(), 8);
+  const queuedFor = (polls) => {
+    let reads = 0;
+    const inner = fixture();
+    const transport = (path, options) => {
+      if (path.endsWith("/runs/71") && ++reads <= polls)
+        return { ...run, status: "queued", conclusion: null };
+      return inner(path, options);
+    };
+    return { transport, reads: () => reads };
+  };
+  const queuedWaits = [];
+  const queued = queuedFor(40);
+  assert.deepEqual(await storeLine(queued.transport, async (ms) => queuedWaits.push(ms)), state);
+  assert.equal(queued.reads(), 41);
+  assert.deepEqual(new Set(queuedWaits), new Set([10000]));
+  const stuck = queuedFor(Infinity);
+  await assert.rejects(
+    storeLine(stuck.transport, async () => {}),
+    /store-line-read-timeout/,
+  );
+  assert.equal(stuck.reads(), STORE_LINE_WAIT_MS / 10000);
 });
