@@ -153,7 +153,7 @@ jobs:
     if: needs.prepare.outputs.ready == 'true' && needs.build.result == 'success'
     name: Protected signed Play upload
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 100
     environment: reader-play-production
     permissions:
       actions: read

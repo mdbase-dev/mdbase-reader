@@ -149,6 +149,11 @@ export function artifactJson(bytes, filename) {
   );
 }
 export const STORE_LINE_ARTIFACT_READS = 6;
+// The status run uses a hosted runner shared with the whole org. A burst of
+// Connect CI can keep it queued for many minutes (ops #2790, #2791), so the
+// wait is a waited-time budget with a slower poll while queued, not a fixed
+// number of 2s polls. Each publish job's timeout leaves room for its reads.
+export const STORE_LINE_WAIT_MS = 20 * 60 * 1000;
 export async function storeLine(
   transport = gh,
   wait = (ms) => new Promise((done) => setTimeout(done, ms)),
@@ -170,7 +175,12 @@ export async function storeLine(
   const runId = response.workflow_run_id;
   need(Number.isSafeInteger(runId) && runId > 0, "store-line-dispatch-unknown");
   let consecutiveReadFailures = 0;
-  for (let attempt = 0; attempt < 90; attempt++) {
+  let waited = 0;
+  const pause = async (ms) => {
+    await wait(ms);
+    waited += ms;
+  };
+  while (waited < STORE_LINE_WAIT_MS) {
     // A run returned by the dispatch can be briefly unreadable. Reading it is
     // safe to repeat, so only a persistent transport failure refuses.
     let run;
@@ -179,7 +189,7 @@ export async function storeLine(
     } catch (error) {
       if (error.reason !== "release-evidence-unavailable" || ++consecutiveReadFailures >= 8)
         throw error;
-      await wait(5000);
+      await pause(5000);
       continue;
     }
     consecutiveReadFailures = 0;
@@ -212,7 +222,7 @@ export async function storeLine(
         "store-line.json",
       );
     }
-    await wait(2000);
+    await pause(run.status === "queued" ? 10000 : 2000);
   }
   need(false, "store-line-read-timeout");
 }
