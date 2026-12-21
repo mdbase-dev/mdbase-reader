@@ -40,6 +40,50 @@ function select(start: Node, end: Node = start): void {
 }
 
 describe("post-by-post live capture and annotation projection", () => {
+  it("captures X posts with tooltip timestamps separately from embedded posts and replies", async () => {
+    window.location.href = "https://x.com/writer/status/123";
+    document.body.innerHTML = `
+      <article>
+        <div data-post-avatar="true"></div>
+        <a href="/writer"><img alt="@writer"></a>
+        <a href="/writer"><div dir="auto">Writer</div></a>
+        <div dir="auto" lang="en"><span>Original post</span></div>
+        <div data-slot="embedded-tweet-frame" role="link" tabindex="0">
+          <a aria-hidden="true" href="/other/status/111"></a>
+          <article>
+            <div dir="auto">Other</div><span dir="ltr">@other</span>
+            <div dir="auto" lang="en">Quoted text</div>
+            <img src="https://pbs.twimg.com/media/example.jpg" alt="Example">
+          </article>
+        </div>
+        <a data-base-ui-tooltip-trigger href="/writer/status/123">4:26 PM · Dec 21, 2026</a>
+      </article>
+      <article role="none">
+        <div data-post-avatar="true"></div>
+        <a href="/reply"><div dir="auto">Reply</div></a>
+        <a data-base-ui-tooltip-trigger href="/reply/status/124">3h</a>
+        <div dir="auto" lang="en">Unrelated reply</div>
+      </article>`;
+    const bridge = createSocialPageBridge(document);
+    const capture = await bridge.capture();
+    expect(capture?.canonicalUrl).toBe("https://x.com/i/status/123");
+    expect(capture?.social?.items.map((item) => item.id)).toEqual(["123", "124"]);
+    expect(capture?.post?.parts).toMatchObject([
+      {
+        author: { handle: "writer", name: "Writer" },
+        text: "Original post",
+        media: [],
+        quoted: {
+          id: "111",
+          author: { handle: "other", name: "Other" },
+          text: "Quoted text",
+          media: [{ alt: "Example" }],
+        },
+      },
+    ]);
+    expect((await bridge.capture("124"))?.post?.parts[0]?.text).toBe("Unrelated reply");
+  });
+
   it("does not snapshot or identify a feed as a source", async () => {
     const capture = await createSocialPageBridge(document).capture();
     expect(capture).toMatchObject({ social: { mode: "multiple" }, html: "", selection: null });
