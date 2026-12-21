@@ -1,4 +1,4 @@
-import { domPart, type DomSelectors } from "./dom.js";
+import { domPart, refFor, type DomSelectors, type PostRef } from "./dom.js";
 import { postAddress } from "./identity.js";
 import { domAdapter } from "./registry.js";
 import { unrollThread } from "./thread.js";
@@ -7,7 +7,7 @@ import type { PostPart } from "@mdbase-reader/core";
 
 /** All X layout assumptions live here. No undocumented or third-party endpoints. */
 export const xSelectors: DomSelectors = {
-  post: 'article[data-testid="tweet"]',
+  post: 'article[data-testid="tweet"], article:has([data-post-avatar])',
   content: '[data-testid="tweetText"]',
   permalink: 'a[href*="/status/"]:has(time)',
   author: '[data-testid="User-Name"] a[href]:first-child',
@@ -15,6 +15,46 @@ export const xSelectors: DomSelectors = {
   quote: '[role="link"][tabindex="0"]:has([data-testid="tweetText"])',
   media: '[data-testid="tweetPhoto"] img, video',
 };
+
+// The newer layout uses tooltip links for timestamps. The first status link can
+// belong to a quoted post, whose article has no timestamp link of its own.
+const frame = '[data-slot="embedded-tweet-frame"]';
+const modern: DomSelectors = {
+  post: xSelectors.post,
+  permalink: 'a[data-base-ui-tooltip-trigger][href*="/status/"]',
+  author: 'a[href] > div[dir="auto"]:not([lang])',
+  name: 'a[href] > div[dir="auto"]:not([lang])',
+  content: `div[lang][dir="auto"]:not(${frame} *)`,
+  quote: frame,
+  media: 'img[src^="https://pbs.twimg.com/media/"], video',
+};
+
+const embedded: DomSelectors = {
+  ...modern,
+  permalink: 'a[aria-hidden="true"][href*="/status/"]',
+  author: 'span[dir="ltr"]',
+  name: 'div[dir="auto"]:not([lang])',
+  content: 'div[lang][dir="auto"]',
+};
+
+function selectorsFor(element: Element): DomSelectors {
+  return element.matches('[data-testid="tweet"]') ? xSelectors : modern;
+}
+
+function xPart(element: Element, ref: PostRef): PostPart {
+  if (selectorsFor(element) === xSelectors) {
+    return domPart(element, ref, xSelectors);
+  }
+  const part = domPart(element, ref, modern, 1);
+  const quote = element.querySelector(frame);
+  const quotedRef = quote && refFor(quote, "x", embedded);
+  if (!quote || !quotedRef) {
+    return part;
+  }
+  const quoted = domPart(quote, quotedRef, embedded, 1);
+  const handle = quoted.author.handle.replace(/^@/u, "");
+  return { ...part, quoted: { ...quoted, author: { ...quoted.author, id: `/${handle}`, handle } } };
+}
 
 export const xAdapter = domAdapter(
   "x",
@@ -28,9 +68,7 @@ export const xAdapter = domAdapter(
   () => false,
   xSelectors,
   (ref, document) => {
-    const parts = xAdapter
-      .entries(document)
-      .map((entry) => domPart(entry.element, entry.ref, xSelectors));
+    const parts = xAdapter.entries(document).map((entry) => xPart(entry.element, entry.ref));
     const pagePost = postAddress(document.URL);
     const linked = pagePost?.platform === "x" ? conversationThread(parts, pagePost.id) : parts;
     const selected = linked.find((part) => part.id === ref.id);
@@ -40,6 +78,8 @@ export const xAdapter = domAdapter(
     // X never shows every reply, so its threads are always marked partial.
     return Promise.resolve(unrollThread(selected, linked, true));
   },
+  undefined,
+  (element) => refFor(element, "x", selectorsFor(element)),
 );
 
 /**
