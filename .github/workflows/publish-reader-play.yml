@@ -29,7 +29,7 @@ jobs:
   prepare:
     if: github.ref == 'refs/heads/main' && github.run_attempt == 1
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    timeout-minutes: 30
     environment: reader-play-production
     permissions:
       actions: read
