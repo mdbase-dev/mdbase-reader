@@ -21,7 +21,8 @@ export function annotationEditorKeys(
   const action =
     event.key === "Escape"
       ? dismiss
-      : (event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "s"
+      : (event.ctrlKey || event.metaKey) &&
+          (event.key === "Enter" || event.key.toLowerCase() === "s")
         ? save
         : null;
   if (action) {

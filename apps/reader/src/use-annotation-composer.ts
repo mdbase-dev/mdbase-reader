@@ -61,6 +61,8 @@ export interface AnnotationComposerController extends AnnotationCreationControll
    * whose embeds would break, so the reader can review it first.
    */
   readonly remove: (annotation: Annotation) => Promise<readonly string[]>;
+  /** Marks an annotation's card without moving the document. */
+  readonly select: (annotation: Annotation) => void;
   readonly open: (annotation: Annotation) => void;
   readonly edit: (annotation: Annotation) => void;
   readonly stopEditing: () => void;
@@ -189,6 +191,7 @@ export function useAnnotationComposer(
     dismissSavedHighlight: undo.dismissSavedHighlight,
     withdrawUndo: undo.withdrawUndo,
     ...(recolor.recolor ? { recolor: recolor.recolor } : {}),
+    select: (annotation) => setActiveId(annotation.id),
     open: (annotation) => {
       setActiveId(annotation.id);
       navigation.open(annotation);

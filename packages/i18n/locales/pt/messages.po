@@ -7174,6 +7174,7 @@ msgstr "Salve o que está lendo"
 msgid "Save X posts from their live page using the mdbase Reader extension."
 msgstr "Salve publicações do X da página ativa usando a extensão do mdbase Reader."
 
+#: apps/extension/src/CaptureApp.tsx
 #: apps/extension/src/NotePanel.tsx
 #: apps/reader/src/AnnotationEditor.tsx
 msgctxt "Reader save status"

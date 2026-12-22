@@ -54,18 +54,21 @@
   font-size: var(--ui-control);
 }
 
-/* Search fields show the focus ring on their container, not on the bare input.
-   Bordered fields that are themselves the input take the same ring. */
+/* Search fields show focus on their container's border, not on the bare input: the caret is
+   already there, so a ring as well would say it twice. */
 .reader-shell .library-search-field input:focus-visible,
 .reader-shell .annotation-search input:focus-visible {
   outline: 0;
   box-shadow: none;
 }
 
-.reader-shell .capture-url-field input:focus-visible,
-.reader-shell .import-title-field input:focus-visible,
 .library-workspace-search:focus-within,
 .annotation-search:focus-within {
+  border-color: var(--accent);
+}
+
+.reader-shell .capture-url-field input:focus-visible,
+.reader-shell .import-title-field input:focus-visible {
   outline: 0;
   box-shadow: var(--focus-ring);
 }
@@ -886,7 +889,7 @@
   min-width: 0;
   max-width: 440px;
   height: var(--ui-control-height);
-  flex: 1 1 280px;
+  flex: 1 1 220px;
   display: flex;
   align-items: center;
   gap: 8px;
@@ -894,10 +897,6 @@
   border: 1px solid var(--line);
   border-radius: var(--ui-radius);
   background: var(--paper);
-}
-
-.library-workspace-search:focus-within {
-  border-color: color-mix(in oklch, var(--accent) 60%, var(--line));
 }
 
 .library-workspace-search > svg {
@@ -1152,12 +1151,16 @@
   transform: translateY(1px);
 }
 
-@container library (max-width: 760px) {
-  /* Sort and More stay: a narrow pane has no column headers, so without them it could not
-     sort, export or save a view. Only the count gives way. */
+@container library (max-width: 900px) {
+  /* The controls need the room before the search does; the count is the one that gives way. */
   .library-header-trailing .library-result-count {
     display: none;
   }
+}
+
+@container library (max-width: 760px) {
+  /* Sort and More stay: a narrow pane has no column headers, so without them it could not
+     sort, export or save a view. */
   .library-workspace-header {
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;
@@ -1209,7 +1212,6 @@
 .library-table-row.is-header {
   height: 34px;
   user-select: none;
-  padding-right: 0;
   border-bottom-color: var(--line);
   color: var(--muted);
   background: var(--paper);
@@ -3327,8 +3329,8 @@
 /* Library mode switch and the annotations view. */
 
 .library-mode {
-  flex: 0 1 auto;
-  min-width: 0;
+  flex: 0 0 auto;
+  justify-self: end;
 }
 
 .library-mode button {

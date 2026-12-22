@@ -51,6 +51,8 @@ export interface EmbedPdfRuntime {
   onAnnotationDismissed?(listener: () => void): Unsubscribe;
   /** Where the highlight activated last sits on screen, when the viewer can say. */
   activationRect?(): ViewportRect | null;
+  /** Where the live text selection sits on screen, or null when none of it is in view. */
+  selectionRect?(): ViewportRect | null;
   clearTextSelection(): void;
   setAnnotations(annotations: readonly Annotation[]): void;
   setActiveAnnotation(annotation: Annotation | null): void;
@@ -170,6 +172,15 @@ export function createEmbedPdfRuntime(
       return annotationActivations.subscribeDismissals(listener);
     },
     ...activationRect(annotationActivations, locate),
+    ...(locate
+      ? {
+          selectionRect: () =>
+            locate(
+              selection.getFormattedSelection().map(({ pageIndex, rect }) => ({ pageIndex, rect })),
+              true,
+            ),
+        }
+      : {}),
     clearTextSelection: () => selection.clear(),
     setAnnotations: (annotations) => decorations.setAnnotations(annotations),
     setActiveAnnotation: (annotation) => decorations.setActiveAnnotation(annotation),

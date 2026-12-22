@@ -224,6 +224,31 @@ describe("EmbedPdfSurface", () => {
     expect(listener).toHaveBeenCalledWith(selection);
   });
 
+  it("reports scrolling, and where the selection sits, for actions placed beside it", () => {
+    const fixture = runtimeFixture();
+    const scrolls = new Set<() => void>();
+    const rect = { x: 10, y: 20, width: 30, height: 12 };
+    const selectionRect = vi.fn().mockReturnValueOnce(rect).mockReturnValueOnce(null);
+    const surface = new EmbedPdfSurface(document, {
+      ...fixture.runtime,
+      selectionRect,
+      onScrolled: (listener) => {
+        const report = (): void => listener({} as never);
+        scrolls.add(report);
+        return () => scrolls.delete(report);
+      },
+    });
+    const selection = surface.capabilities.textSelection!;
+    const moved = vi.fn();
+    selection.moved!.subscribe(moved);
+    scrolls.forEach((report) => report());
+    expect(moved).toHaveBeenCalledOnce();
+    expect(selection.selectionRect!()).toEqual(rect);
+    expect(selection.selectionRect!()).toBeNull();
+    void surface.destroy();
+    expect(scrolls.size).toBe(0);
+  });
+
   it("binds decorations by stable file identity rather than byte revision", async () => {
     const fixture = runtimeFixture();
     const surface = new EmbedPdfSurface(document, fixture.runtime);

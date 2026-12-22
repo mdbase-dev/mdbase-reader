@@ -41,6 +41,7 @@ import { useAnnotationCounts } from "./use-annotation-counts.js";
 import { useFileDrop } from "./use-file-drop.js";
 import { useMediaQuery } from "./use-media-query.js";
 import { useReadingChrome } from "./use-reading-chrome.js";
+import { useSearchMatchReveal } from "./use-search-match-reveal.js";
 import {
   useWorkspaceShellPreferences,
   type WorkspaceShellPreferencesController,
@@ -129,6 +130,11 @@ export function ReaderWorkspaceView({
   );
   const dock = sourceWorkspace.dock;
   const pendingAnnotationRef = useRef<PendingWorkspaceAnnotation | null>(null);
+  const revealSearchMatch = useSearchMatchReveal(
+    composer,
+    sourceWorkspace.activeSourceId,
+    model.workspace.annotations,
+  );
   const fileDrop = useFileDrop((file) => void sourceAddition.addFile(file));
   const routedEditingIdRef = useRef(composer.editingAnnotationId);
   const settingsPage = useSettingsPage();
@@ -353,7 +359,10 @@ export function ReaderWorkspaceView({
                 allSources={library.sources}
                 indexLoading={library.sourceIndex?.complete === false}
                 gateway={model.gateway}
-                onOpenSourceView={(id, view) => sourceWorkspace.openView(id, view)}
+                onOpenSourceView={(id, view, annotationPath) => {
+                  revealSearchMatch(id, annotationPath);
+                  sourceWorkspace.openView(id, view);
+                }}
                 controller={model.libraryViews}
                 focused={focused}
                 syncFilterUrl={syncFilterUrl}

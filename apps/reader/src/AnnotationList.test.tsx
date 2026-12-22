@@ -139,6 +139,25 @@ async function render(
 }
 
 describe("virtual annotation sidebar", () => {
+  it("starts from the library's search, which can be cleared", async () => {
+    virtual.endIndex = 0;
+    host = document.createElement("div");
+    document.body.append(host);
+    root = createRoot(host);
+    await act(async () => {
+      root!.render(<AnnotationList {...props} collection initialQuery="Note 742" />);
+      await Promise.resolve();
+    });
+    const search = host.querySelector<HTMLInputElement>(".annotation-search input")!;
+    expect(search.value).toBe("Note 742");
+    expect(host.querySelector("[data-annotation-id]")?.textContent).toContain("Note 742");
+    await act(async () => {
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(search, "");
+      search.dispatchEvent(new Event("input", { bubbles: true }));
+      await Promise.resolve();
+    });
+    expect(host.querySelector("[data-annotation-id]")?.textContent).not.toContain("Note 742");
+  });
   it("mounts only viewport cards rather than the entire collection", async () => {
     const element = await render();
     expect(element.querySelectorAll("[data-annotation-id]")).toHaveLength(4);

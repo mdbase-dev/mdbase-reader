@@ -1,4 +1,6 @@
-import { findPdfScroller } from "./pdf-touch-selection-view.js";
+import { rectInView } from "@mdbase-reader/reading-surface";
+
+import { findPdfScroller, findPdfViewport } from "./pdf-touch-selection-view.js";
 
 import type { Rect } from "@embedpdf/models";
 import type { EmbedPdfContainer } from "@embedpdf/react-pdf-viewer";
@@ -9,6 +11,12 @@ export interface PdfPageRect {
   readonly pageIndex: number;
   readonly rect: Rect;
 }
+
+/** Where page rectangles sit on screen; `onlyInView` gives null once they have scrolled away. */
+export type PdfViewportLocator = (
+  rects: readonly PdfPageRect[],
+  onlyInView?: boolean,
+) => ViewportRect | null;
 
 /** Places a page rectangle inside the scroller's content box, at the current zoom. */
 export type PlacePageRect = (pageIndex: number, rect: Rect) => Rect | null;
@@ -59,9 +67,9 @@ export function pageRectsToViewport(
 export function createPdfViewportLocator(
   host: () => EmbedPdfContainer | null,
   place: PlacePageRect,
-): (rects: readonly PdfPageRect[]) => ViewportRect | null {
+): PdfViewportLocator {
   let scroller: HTMLElement | null = null;
-  return (rects) => {
+  return (rects, onlyInView = false) => {
     const root = host()?.shadowRoot;
     if (!root) {
       return null;
@@ -72,6 +80,12 @@ export function createPdfViewportLocator(
     if (!scroller) {
       return null;
     }
-    return pageRectsToViewport(rects, place, scroller.getBoundingClientRect());
+    const rect = pageRectsToViewport(rects, place, scroller.getBoundingClientRect());
+    if (!rect || !onlyInView) {
+      return rect;
+    }
+    // The scroller is the pages themselves and moves with them; its viewport is what clips it.
+    const viewport = findPdfViewport(scroller);
+    return viewport && rectInView(rect, viewport.getBoundingClientRect());
   };
 }

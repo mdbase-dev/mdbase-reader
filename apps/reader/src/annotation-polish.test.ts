@@ -169,6 +169,14 @@ it("delegates save and dismiss keys without stealing a handled completion-menu E
     save,
   );
   expect(save).toHaveBeenCalledOnce();
+  annotationEditorKeys({ ...event, key: "Enter", defaultPrevented: false }, dismiss, save);
+  expect(save).toHaveBeenCalledOnce();
+  annotationEditorKeys(
+    { ...event, key: "Enter", ctrlKey: true, defaultPrevented: false },
+    dismiss,
+    save,
+  );
+  expect(save).toHaveBeenCalledTimes(2);
 });
 
 it("distinguishes unsupported anchors from failed passage navigation", async () => {
@@ -178,6 +186,27 @@ it("distinguishes unsupported anchors from failed passage navigation", async () 
     navigateToAnnotation({ ...base, target: { quote: { exact: "Preserved quotation" } } }, surface),
   ).rejects.toThrow("no supported link to a passage");
   expect(goTo).not.toHaveBeenCalled();
+});
+
+it("goes to an extension highlight, saved by its quotation alone, in the web copy", async () => {
+  const document = { file: "[[essay.readable.html]]", revision: fileRevision("sha256:aaaaaa") };
+  const highlight = { ...base, document, target: { quote: { exact: "Saved from the page" } } };
+  const goToAnnotation = vi.fn().mockResolvedValue(true);
+  const surface = {
+    kind: "html",
+    document: { document },
+    capabilities: { annotationNavigation: { goToAnnotation } },
+  } as unknown as ReadingSurface;
+  await expect(navigateToAnnotation(highlight, surface)).resolves.toBeUndefined();
+  expect(goToAnnotation).toHaveBeenCalledWith(highlight);
+  const pdfQuote = { ...highlight, document: { ...document, file: "[[essay.pdf]]" } };
+  await expect(
+    navigateToAnnotation(pdfQuote, {
+      ...surface,
+      kind: "pdf",
+      document: { document: pdfQuote.document },
+    } as unknown as ReadingSurface),
+  ).rejects.toThrow("no supported link to a passage");
 });
 
 it("reports missing passages and rejects failed navigation instead of silently succeeding", async () => {

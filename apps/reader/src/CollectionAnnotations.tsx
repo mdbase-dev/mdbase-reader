@@ -17,10 +17,13 @@ const nothing = (): void => undefined;
 export function CollectionAnnotations({
   gateway,
   sources,
+  initialQuery,
   onOpenAnnotation,
 }: {
   readonly gateway: ReaderWorkspaceGateway;
   readonly sources: readonly SourceSummary[];
+  /** What the reader was already searching the library for. */
+  readonly initialQuery?: string;
   /** Opens the annotation in its source's document. */
   readonly onOpenAnnotation: (annotation: Annotation) => void;
 }): JSX.Element {
@@ -36,6 +39,7 @@ export function CollectionAnnotations({
       <AnnotationEditingContext value={gateway}>
         <AnnotationList
           collection
+          initialQuery={initialQuery}
           annotations={annotations}
           owners={sources}
           beforeList={

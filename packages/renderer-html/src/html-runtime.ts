@@ -3,6 +3,7 @@ import { outsideArticleAttribute } from "@mdbase-reader/core";
 import {
   MarginMarkers,
   forwardApplicationShortcut,
+  rectInView,
   scrollMotionTracker,
   selectionRangeKey,
   watchSettledSelection,
@@ -281,6 +282,16 @@ export class HtmlDocumentRuntime {
       this.#view.cancelAnimationFrame(this.#markerFrame);
       this.#markerFrame = null;
     }
+  }
+
+  public selectionRect(): ViewportRect | null {
+    const selection = this.#view.getSelection();
+    return selection && selectionRangeKey(selection) !== null
+      ? rectInView(
+          frameViewportRect(this.#frame, selection.getRangeAt(0)),
+          this.#frame.getBoundingClientRect(),
+        )
+      : null;
   }
 
   public clearSelection(): void {

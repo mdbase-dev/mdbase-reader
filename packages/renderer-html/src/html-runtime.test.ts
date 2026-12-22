@@ -41,6 +41,23 @@ afterEach(() => {
   document.body.replaceChildren();
 });
 
+it("says where the selection sits, until it is cleared or scrolls out of the frame", () => {
+  const { runtime: reader, document: frame } = runtime();
+  const element = document.querySelector("iframe")!;
+  vi.spyOn(element, "getBoundingClientRect").mockReturnValue(new DOMRect(100, 50, 600, 400));
+  const place = vi.spyOn(frame.defaultView!.Range.prototype, "getBoundingClientRect");
+  place.mockReturnValue(new DOMRect(20, 30, 200, 18));
+  expect(reader.selectionRect()).toBeNull();
+  frame.defaultView!.getSelection()!.selectAllChildren(frame.querySelector("article p")!);
+  expect(reader.selectionRect()).toEqual({ x: 120, y: 80, width: 200, height: 18 });
+  place.mockReturnValue(new DOMRect(20, -90, 200, 18));
+  expect(reader.selectionRect()).toBeNull();
+  place.mockReturnValue(new DOMRect(20, 30, 200, 18));
+  reader.clearSelection();
+  expect(reader.selectionRect()).toBeNull();
+  place.mockRestore();
+});
+
 describe("HtmlDocumentRuntime page text outside the article", () => {
   it("interrupts native page scrolling for document-edge navigation, not editing", () => {
     const { runtime: reader, document: frame } = runtime();

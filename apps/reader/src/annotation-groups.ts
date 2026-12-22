@@ -120,7 +120,7 @@ function annotationGroup(
   everySource: boolean,
 ): { key: string; label: string; located: boolean; other: boolean } {
   const location = groupLocation(annotation);
-  const linked = hasPassageAnchor(annotation.target);
+  const linked = hasPassageAnchor(annotation);
   const other = everySource || annotationFromOtherSource(annotation, currentSourceId);
   const place = location ?? (linked ? "\u0001" : "");
   return {

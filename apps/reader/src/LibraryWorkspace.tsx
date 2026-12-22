@@ -37,7 +37,7 @@ import { librarySourceParts } from "./library-source-parts.js";
 import { LibraryBulkBar } from "./LibraryBulkBar.js";
 import { countLabel, readingStatusChoices, readingStatusLabel } from "./LibraryCells.js";
 import { LibraryConditionsEditor } from "./LibraryConditionsEditor.js";
-import { LibraryNoteMatches, useNoteSearch } from "./LibraryNoteMatches.js";
+import { LibraryNoteMatches, useNoteSearch, type OpenNoteMatch } from "./LibraryNoteMatches.js";
 import { LibraryTable } from "./LibraryTable.js";
 import { LibraryViewSaveDialog } from "./LibraryViewSaveDialog.js";
 import {
@@ -97,7 +97,8 @@ export function LibraryWorkspace({
   readonly bibliographyExport: BibliographyExportController;
   readonly onSourceChanged?: (source: Source) => void;
   readonly changeStatus?: ((source: SourceSummary, status: ReadingStatus) => void) | undefined;
-  readonly onOpenSourceView?: (id: SourceId, view: "document" | "note" | "annotations") => void;
+  /** Opens a source's note or annotations, showing the annotation a search matched. */
+  readonly onOpenSourceView?: OpenNoteMatch;
   readonly view: MdbaseLibraryView;
   readonly availableViews: readonly MdbaseLibraryView[];
   readonly allSources: readonly SourceSummary[];
@@ -643,6 +644,7 @@ export function LibraryWorkspace({
           <CollectionAnnotations
             gateway={gateway}
             sources={allSources}
+            initialQuery={filter.query}
             onOpenAnnotation={(annotation) =>
               onOpenAnnotation
                 ? onOpenAnnotation(annotation, false)
@@ -657,9 +659,7 @@ export function LibraryWorkspace({
             <LibraryNoteMatches
               search={noteSearch}
               sources={noteCandidates}
-              onOpen={(id, view) =>
-                onOpenSourceView ? onOpenSourceView(id, view) : onOpenSource(id)
-              }
+              onOpen={onOpenSourceView ?? onOpenSource}
             />
             {emptySources && noteCandidates.length > 0 ? null : emptySources ? (
               <div className="library-workspace-empty">

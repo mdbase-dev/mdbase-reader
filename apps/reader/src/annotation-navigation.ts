@@ -22,7 +22,7 @@ export async function navigateToAnnotation(
     );
   }
   const target = annotation.target;
-  if (!hasPassageAnchor(target)) {
+  if (!target || !hasPassageAnchor(annotation)) {
     throw new Error(
       translate({
         message:
@@ -30,7 +30,7 @@ export async function navigateToAnnotation(
       }),
     );
   }
-  let found = false;
+  let found: boolean;
   if (needsHtmlQuotation(annotation, surface)) {
     found = (await surface.capabilities.annotationNavigation?.goToAnnotation(annotation)) ?? false;
   } else if (target.position) {
@@ -42,7 +42,7 @@ export async function navigateToAnnotation(
       kind: "epub",
       locator: { type: "application/xhtml+xml", locations: { fragments: [target.epub.cfi] } },
     });
-  } else if (target.html) {
+  } else {
     found = (await surface.capabilities.annotationNavigation?.goToAnnotation(annotation)) ?? false;
   }
   if (!found) {

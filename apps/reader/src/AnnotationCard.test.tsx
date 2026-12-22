@@ -4,6 +4,7 @@ import {
   annotationId,
   collectionId,
   dateTime,
+  fileRevision,
   recordRevision,
   sourceId,
   type Annotation,
@@ -68,6 +69,16 @@ it.each([undefined, { quote: { exact: "A quotation without coordinates" } }])(
     expect(html).toMatch(/<button[^>]*>Edit<\/button>/u);
   },
 );
+it("links a highlight the extension saved by quotation alone to its web copy", () => {
+  const html = markup({
+    ...base,
+    document: { file: "[[essay.readable.html]]", revision: fileRevision("sha256:aaaaaa") },
+    target: { quote: { exact: "Saved from the page" } },
+  });
+  expect(html).toContain('aria-label="Show in document"');
+  expect(html).toContain("is-linked");
+  expect(html).not.toContain("saved without a link");
+});
 it("uses a human HTML location in the inspector card and its tooltip", () => {
   const html = markup({
     ...base,
