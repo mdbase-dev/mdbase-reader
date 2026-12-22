@@ -25,6 +25,7 @@ export class EmbedPdfSurface implements ReadingSurface {
   readonly #annotationActivations = createEventEmitter<AnnotationId>();
   readonly #annotationDismissals = createEventEmitter<null>();
   readonly #cleared = createEventEmitter<null>();
+  readonly #moved = createEventEmitter<null>();
   readonly #motions = createEventEmitter<ReadingMotion>();
   /** Reader's own jumps move the page too; what follows is not the reader scrolling. */
   readonly #settleMotion: () => void;
@@ -64,6 +65,7 @@ export class EmbedPdfSurface implements ReadingSurface {
     this.#settleMotion = () => motion.settle("jump");
     const stops = [
       runtime.onScrolled?.(motion.track),
+      runtime.onScrolled?.(() => this.#moved.emit(null)),
       runtime.onViewportResized?.(() => motion.settle("resize")),
     ];
     this.#unsubscribeMotion = () => stops.forEach((stop) => stop?.());
@@ -96,6 +98,10 @@ export class EmbedPdfSurface implements ReadingSurface {
       textSelection: {
         selections: this.#textSelections,
         cleared: this.#cleared,
+        ...(runtime.onScrolled ? { moved: this.#moved } : {}),
+        ...(runtime.selectionRect
+          ? { selectionRect: () => runtime.selectionRect?.() ?? null }
+          : {}),
         clearSelection: () => runtime.clearTextSelection(),
       },
       ...(runtime.onScrolled ? { motion: { motions: this.#motions } } : {}),
@@ -197,6 +203,7 @@ export class EmbedPdfSurface implements ReadingSurface {
       this.#areaSelections.clear();
       this.#textSelections.clear();
       this.#cleared.clear();
+      this.#moved.clear();
       this.#motions.clear();
       this.#annotationActivations.clear();
       this.#annotationDismissals.clear();

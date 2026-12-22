@@ -49,6 +49,8 @@ interface AnnotationListProps {
    * also matches sources, and there is no reading position to follow. `owners` is every source.
    */
   readonly collection?: boolean;
+  /** A search to begin with, which the reader can then change or clear. */
+  readonly initialQuery?: string | undefined;
   readonly onMoveOwner?:
     ((annotation: Annotation, owner: SourceSummary) => Promise<void>) | undefined;
   readonly onRecolor?:
@@ -94,13 +96,14 @@ export function AnnotationList({
   wholeBook,
   onBeginEdit,
   collection = false,
+  initialQuery = "",
 }: AnnotationListProps): JSX.Element {
   const { currentEditing, closeEditor, beginEdit } = useListEditing(
     editingId,
     onCancelEdit,
     onBeginEdit,
   );
-  const [query, setQuery] = useState("");
+  const [query, setQuery] = useState(initialQuery);
   const [view, setView] = useState<AnnotationView>(defaultAnnotationView);
   const [following, setFollowing] = useState(true);
   const { renderAll, setRenderAll, browserRef } = useAnnotationBrowserFind();

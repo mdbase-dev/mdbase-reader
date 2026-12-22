@@ -17,6 +17,13 @@ export interface NoteSearch {
   readonly problem: string | null;
 }
 
+/** `annotationPath` is the record of the annotation shown, so its passage can be revealed. */
+export type OpenNoteMatch = (
+  id: SourceId,
+  view: "note" | "annotations",
+  annotationPath?: string,
+) => void;
+
 const noMatches: ReadonlyMap<SourceId, SourceTextSearchMatch> = new Map();
 
 /** Looks the library search up in source notes and annotation text, once typing pauses. */
@@ -76,7 +83,7 @@ export function LibraryNoteMatches({
   readonly search: NoteSearch;
   /** The sources the view's other filters allow, in the view's order. */
   readonly sources: readonly SourceSummary[];
-  readonly onOpen: (id: SourceId, view: "note" | "annotations") => void;
+  readonly onOpen: OpenNoteMatch;
 }): JSX.Element | null {
   useLocale();
   const [all, setAll] = useState(false);
@@ -133,7 +140,7 @@ function NoteMatch({
   readonly source: SourceSummary;
   readonly match: SourceTextSearchMatch | undefined;
   readonly query: string;
-  readonly onOpen: (id: SourceId, view: "note" | "annotations") => void;
+  readonly onOpen: OpenNoteMatch;
 }): JSX.Element {
   const passage = match?.passages?.[0];
   const excerpt = passage ? searchExcerpt(passage.text, query, { markdown: true }) : null;
@@ -145,7 +152,12 @@ function NoteMatch({
       : translate({ message: "Annotation text" });
   return (
     <li>
-      <button type="button" onClick={() => onOpen(source.id, view)}>
+      <button
+        type="button"
+        onClick={() =>
+          onOpen(source.id, view, passage?.kind === "annotation" ? passage.path : undefined)
+        }
+      >
         <strong>{source.title}</strong>
         <small>{[source.creators.join(", "), label].filter(Boolean).join(" · ")}</small>
         {excerpt ? (

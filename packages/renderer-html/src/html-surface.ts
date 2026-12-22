@@ -48,6 +48,7 @@ export class HtmlReadingSurface implements ReadingSurface {
       textSelection: {
         selections: this.#selections,
         cleared: this.#cleared,
+        selectionRect: () => runtime.selectionRect(),
         clearSelection: () => runtime.clearSelection(),
       },
       motion: { motions: this.#motions },

@@ -71,6 +71,13 @@ export interface TextSelectionCapability {
   readonly selections: EventSource<TextSelectionDraft>;
   /** Fires when the text selection collapses, or a click in the document selects nothing. */
   readonly cleared?: EventSource<null>;
+  /**
+   * Fires each time the document scrolls. Only renderers whose `locations` can stay the same
+   * while the page moves report this (PDF does, whose locations are pages).
+   */
+  readonly moved?: EventSource<null>;
+  /** Where the live selection sits on screen now; null with none, or none of it in view. */
+  selectionRect?(): ViewportRect | null;
   clearSelection(): void;
 }
 

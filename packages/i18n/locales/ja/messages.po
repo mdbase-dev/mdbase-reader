@@ -7174,6 +7174,7 @@ msgstr "読んでいる内容を保存"
 msgid "Save X posts from their live page using the mdbase Reader extension."
 msgstr "ライブページからX件の投稿をmdbase Reader拡張機能で保存します。"
 
+#: apps/extension/src/CaptureApp.tsx
 #: apps/extension/src/NotePanel.tsx
 #: apps/reader/src/AnnotationEditor.tsx
 msgctxt "Reader save status"

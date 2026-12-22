@@ -131,7 +131,7 @@ function AnnotationCardView({
   // The list reveals explicit selection once; remounting a windowed selected card must not jump.
   const cardRef = useScrollToEditing(editing);
   const move = useAnnotationMove(annotation, onMoveOwner);
-  const linked = hasPassageAnchor(annotation.target);
+  const linked = hasPassageAnchor(annotation);
   return (
     // Pointer shortcut; keyboard users have explicit Edit and Show in document buttons.
     // eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions, jsx-a11y/click-events-have-key-events
@@ -268,7 +268,7 @@ function AnnotationMeta({
         <small
           className="annotation-locator"
           title={
-            hasPassageAnchor(annotation.target)
+            hasPassageAnchor(annotation)
               ? location
               : translate`${location} · saved without a link to the exact passage`
           }
@@ -468,7 +468,7 @@ function AnnotationCardActions({
       {transclusion ? (
         <InsertIntoNoteButton annotation={annotation} transclusion={transclusion} />
       ) : null}
-      {hasPassageAnchor(annotation.target) ? (
+      {hasPassageAnchor(annotation) ? (
         <button
           className="icon-button"
           type="button"

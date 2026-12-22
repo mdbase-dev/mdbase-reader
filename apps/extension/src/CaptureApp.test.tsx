@@ -1,3 +1,5 @@
+import { i18n } from "@lingui/core";
+import { msg } from "@lingui/core/macro";
 import { expect, it, vi } from "vitest";
 
 import { CaptureApp } from "./CaptureApp.js";
@@ -308,6 +310,16 @@ it("does not display stale write progress after a successful save", () => {
   // Highlights are read again on return to the panel; there is no Refresh to press.
   expect(html).not.toContain("Refresh");
   expect(html).not.toContain("Saving source record");
+});
+it("names the saved state in the reader's language", () => {
+  const saved = msg({ message: "Saved", context: "Reader save status" });
+  i18n.load("de", { [saved.id]: "Gespeichert" });
+  i18n.activate("de");
+  try {
+    expect(markup({ status: "saved", source: savedSource })).toContain("<span>Gespeichert</span>");
+  } finally {
+    i18n.activate("en");
+  }
 });
 it("says a highlight saved once, in the status line with its way back", () => {
   const html = markup({

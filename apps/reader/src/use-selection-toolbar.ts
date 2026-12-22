@@ -33,9 +33,14 @@ function phoneLayout(): boolean {
   return globalThis.matchMedia("(max-width: 680px)").matches;
 }
 
+/** How long the document must be still before the toolbar comes back beside its selection. */
+const settleMs = 150;
+
 /**
- * The toolbar follows the live selection: it goes when the selection is cleared, when a click in
- * the document selects nothing, and when the document moves, since its position would be stale.
+ * The toolbar follows the live selection: it goes when the selection is cleared, and when a click
+ * in the document selects nothing. While the document moves its position would be stale, so it
+ * steps aside, and returns beside a selection that is still in view once the document is still.
+ * A clicked highlight's toolbar closes instead, as another click brings it back.
  * A phone is the exception: it scrolls while selection handles are dragged, and shows a
  * selection's actions in its bottom bar, where they have no position to go stale.
  */
@@ -44,6 +49,8 @@ export function useSelectionToolbar(surface: ReadingSurface | null): SelectionTo
   const [current, setCurrent] = useState<{
     readonly surface: ReadingSurface;
     readonly state: SelectionToolbarState;
+    /** The document is moving, or has carried the selection out of view. */
+    readonly aside?: boolean;
   } | null>(null);
   const hide = useCallback(() => setCurrent(null), []);
   const hideAnnotation = useCallback(
@@ -59,19 +66,41 @@ export function useSelectionToolbar(surface: ReadingSurface | null): SelectionTo
     if (!surface) {
       return undefined;
     }
-    const cleared = surface.capabilities.textSelection?.cleared?.subscribe(hide);
-    const moved = surface.locations.subscribe(() =>
-      setCurrent((value) =>
-        value?.state.target.kind === "selection" && phoneLayout() ? value : null,
-      ),
-    );
+    const selection = surface.capabilities.textSelection;
+    let settling: ReturnType<typeof setTimeout> | undefined;
+    const settle = (): void => {
+      const rect = selection?.selectionRect?.();
+      if (rect) {
+        setCurrent((value) =>
+          value?.aside ? { surface, state: { ...value.state, rect } } : value,
+        );
+      }
+    };
+    const move = (): void => {
+      setCurrent((value) => {
+        if (value?.state.target.kind !== "selection") {
+          return null;
+        }
+        if (value.aside || phoneLayout()) {
+          return value;
+        }
+        return selection?.selectionRect ? { ...value, aside: true } : null;
+      });
+      clearTimeout(settling);
+      settling = setTimeout(settle, settleMs);
+    };
+    const stops = [
+      selection?.cleared?.subscribe(hide),
+      selection?.moved?.subscribe(move),
+      surface.locations.subscribe(move),
+    ];
     return () => {
-      cleared?.();
-      moved();
+      clearTimeout(settling);
+      stops.forEach((stop) => stop?.());
     };
   }, [surface, hide]);
   return {
-    state: current?.surface === surface ? current.state : null,
+    state: current?.surface === surface && !current.aside ? current.state : null,
     showSelection: (selection) => {
       if (surface) {
         const rect = selection.value.anchor ?? recentPointerRect();

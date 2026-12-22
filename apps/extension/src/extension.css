@@ -342,9 +342,15 @@ details.technical summary {
 .panel-tabs button:hover {
   color: var(--text-1);
 }
+/* Labels run longer in some languages: the open tab keeps its whole name, the others shorten. */
 .panel-tabs button[aria-selected="true"] {
+  flex: none;
   color: var(--text-1);
   background: var(--selected);
+}
+.panel-tab-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .panel-tabs svg {
   width: 15px;

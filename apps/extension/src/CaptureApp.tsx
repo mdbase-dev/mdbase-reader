@@ -340,7 +340,9 @@ function statusMessage(c: ExtensionCaptureController): string | null {
     return c.notice;
   }
   if (c.source) {
-    return c.status === "saved" ? "Saved" : translate({ message: "In your collection" });
+    return c.status === "saved"
+      ? translate({ message: "Saved", context: "Reader save status" })
+      : translate({ message: "In your collection" });
   }
   if (c.saveAttempted && !c.busy) {
     return translate({
