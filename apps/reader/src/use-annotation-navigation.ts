@@ -3,6 +3,13 @@ import { useCallback, useEffect, useRef, useState } from "react";
 
 import { navigateToAnnotation } from "./annotation-navigation.js";
 import { readerErrorMessage } from "./errors.js";
+import {
+  abandonExplicitReadingNavigation,
+  awaitsReadingLocation,
+  beginExplicitReadingNavigation,
+  settledReadingLocation,
+  withheldReadingLocation,
+} from "./reading-navigation-priority.js";
 
 import type { Annotation, SourceId } from "@mdbase-reader/core";
 import type { ReaderLocator, ReadingSurface } from "@mdbase-reader/reading-surface";
@@ -20,6 +27,8 @@ export function useAnnotationNavigation(
   const [point, setPoint] = useState<{
     surface: WeakRef<ReadingSurface>;
     locator: ReaderLocator;
+    /** The document had just opened, so the reader's place is the one it did not resume. */
+    unresumed: boolean;
   } | null>(null);
   const pending = useRef<Annotation | null>(null);
   const clearError = useCallback(() => setProblem(null), []);
@@ -33,21 +42,32 @@ export function useAnnotationNavigation(
         return;
       }
       pending.current = null;
-      const locator = surface.currentLocation();
-      if (locator) {
-        setPoint((current) =>
-          current?.surface.deref() === surface
-            ? current
-            : { surface: new WeakRef(surface), locator },
-        );
-      }
       setProblem(null);
-      void navigateToAnnotation(annotation, surface).catch((reason: unknown) =>
-        setProblem({
-          sourceId,
-          message: readerErrorMessage(reason, t({ message: "Could not locate this annotation." })),
-        }),
-      );
+      const unresumed = awaitsReadingLocation(surface);
+      void (unresumed ? beginExplicitReadingNavigation(surface) : settledReadingLocation(surface))
+        .then(() => {
+          const locator = surface.currentLocation();
+          if (locator) {
+            setPoint((current) =>
+              current?.surface.deref() === surface
+                ? current
+                : { surface: new WeakRef(surface), locator, unresumed },
+            );
+          }
+          return navigateToAnnotation(annotation, surface);
+        })
+        .catch(async (reason: unknown) => {
+          setProblem({
+            sourceId,
+            message: readerErrorMessage(
+              reason,
+              t({ message: "Could not locate this annotation." }),
+            ),
+          });
+          if (unresumed) {
+            await abandonExplicitReadingNavigation(surface);
+          }
+        });
     },
     [surface, sourceId],
   );
@@ -64,7 +84,7 @@ export function useAnnotationNavigation(
       ? (): void => {
           setProblem(null);
           void surface
-            .goTo(point.locator)
+            .goTo((point.unresumed ? withheldReadingLocation(surface) : undefined) ?? point.locator)
             .then((found) => {
               if (!found) {
                 throw new Error(

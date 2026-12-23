@@ -6,6 +6,7 @@ import { readerErrorMessage } from "./errors.js";
 import {
   hasExplicitReadingNavigation,
   restoreReadingLocation,
+  withholdReadingLocation,
 } from "./reading-navigation-priority.js";
 import { restoredSessionLocation } from "./session-reading-locations.js";
 import {
@@ -215,9 +216,7 @@ function resumeLocation(
       ? null
       : { saved: stored };
   }
-  return hasExplicitReadingNavigation(surface)
-    ? null
-    : { saved: restoredSessionLocation(surface) ?? stored };
+  return { saved: restoredSessionLocation(surface) ?? stored };
 }
 
 async function resumeSourcePosition(
@@ -229,13 +228,18 @@ async function resumeSourcePosition(
 ): Promise<void> {
   const stored = savedSourcePosition(source, surface);
   const storedKey = stored ? locatorKey(stored) : undefined;
-  const target = resumeLocation(stored, storedKey, surface, resumed.get(surface), key);
+  const mark = resumed.get(surface);
+  const target = resumeLocation(stored, storedKey, surface, mark, key);
   if (!target) {
     return;
   }
   const { saved } = target;
   const within = saved && (!range || positionWithinReadingRange(range, saved));
   const start = within ? saved : range?.valid ? range.start : undefined;
+  if (mark?.key !== key && hasExplicitReadingNavigation(surface)) {
+    withholdReadingLocation(surface, start);
+    return;
+  }
   resumed.set(surface, { key, seen: storedKey });
   if (start && !(await restoreReadingLocation(surface, start))) {
     throw new Error(translate({ message: "The saved reading position could not be opened." }));
