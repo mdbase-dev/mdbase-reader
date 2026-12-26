@@ -60,12 +60,15 @@ function webstoreClient({ publisherId, itemId, token, fetchImpl = fetch }) {
       signal: AbortSignal.timeout(120_000),
       redirect: "error",
     });
-    if (!response.ok)
+    if (!response.ok) {
+      const { message, status } = await googleFailure(response, token);
       throw Object.assign(
         new Error(
-          `Web Store ${step} failed (HTTP ${response.status}${await googleError(response, token)}); inspect the dashboard. No automatic mutation retry.`,
+          `Web Store ${step} failed (HTTP ${response.status}${message}); inspect the dashboard. No automatic mutation retry.`,
         ),
         {
+          httpStatus: response.status,
+          googleStatus: status,
           reason:
             step === "submission"
               ? "store-submission-failed"
@@ -74,6 +77,7 @@ function webstoreClient({ publisherId, itemId, token, fetchImpl = fetch }) {
                 : "store-status-unavailable",
         },
       );
+    }
     return response.json();
   }
   const statusPath = `v2/${name}:fetchStatus`;
@@ -155,6 +159,10 @@ export async function publishWebstore({
 }
 
 export async function googleError(response, token) {
+  return (await googleFailure(response, token)).message;
+}
+
+async function googleFailure(response, token) {
   let error;
   let raw = "";
   try {
@@ -184,5 +192,8 @@ export async function googleError(response, token) {
       })
     : "";
   const body = [...parts, ...(details ? [`details=${details}`] : [])].join(": ") || redact(raw);
-  return body ? `: ${body.slice(0, 12000)}${body.length > 12000 ? " [truncated]" : ""}` : "";
+  const message = body
+    ? `: ${body.slice(0, 12000)}${body.length > 12000 ? " [truncated]" : ""}`
+    : "";
+  return { message, status: error?.status };
 }

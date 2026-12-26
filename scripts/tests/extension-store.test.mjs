@@ -274,7 +274,7 @@ function submissionFixture(state = { itemId }, failure = null) {
       if (failure === `guard-${guards}`) throw new Error("exact-main-ci-required");
     },
     save: async (receipt) => {
-      calls.push(receipt.outcome ?? "write-started");
+      calls.push(receipt.outcome ?? (receipt.write_started ? "write-started" : "uploaded"));
       receipts.push(receipt);
       writes ||= receipt.write_started === true;
     },
@@ -325,6 +325,7 @@ test("permanent version reservation and verified GitHub release precede a single
     "guard",
     "write-started",
     "upload",
+    "uploaded",
     "guard",
     "submit",
     "submitted",
@@ -469,4 +470,66 @@ test("store-line bridge follows only the returned first-attempt run and exact ar
     /store-line-read-timeout/,
   );
   assert.equal(stuck.reads(), STORE_LINE_WAIT_MS / 10000);
+});
+
+test("a failed submission records the verified upload and observes once without retrying", async () => {
+  for (const offline of [false, true]) {
+    const { services, receipts, calls } = submissionFixture({ itemId }, "submit");
+    let reads = 0;
+    services.status = async () => {
+      if (++reads === 1) return { itemId };
+      if (offline) throw Error("private");
+      return {
+        itemId,
+        warned: true,
+        takenDown: false,
+        lastAsyncUploadState: "SUCCEEDED",
+        publicKey: "private",
+        submittedItemRevisionStatus: {
+          state: "PENDING_REVIEW",
+          distributionChannels: [{ crxVersion: "0.5.148" }],
+        },
+      };
+    };
+    await assert.rejects(
+      submitTarget({ itemId, version: "0.5.148", services }),
+      /store-submission-failed/,
+    );
+    assert.equal(reads, 2);
+    assert.equal(calls.filter((x) => x === "submit").length, 1);
+    const saved = Object.assign({}, ...receipts);
+    assert.equal(saved.uploaded_version, "0.5.148");
+    if (offline) assert.equal(saved.store_status, "unavailable");
+    else {
+      assert.equal(saved.store_status.warned, true);
+      assert.equal(saved.store_status.submitted.state, "PENDING_REVIEW");
+      assert.deepEqual(saved.store_status.submitted.versions, ["0.5.148"]);
+    }
+    assert.doesNotMatch(JSON.stringify(saved), /private/);
+  }
+});
+
+test("status dispatch is isolated from publisher credentials, concurrency and receipts", async () => {
+  const yaml = await readFile(
+    new URL("../../.github/workflows/publish-reader-extension.yml", import.meta.url),
+    "utf8",
+  );
+  const [status, publishing] = yaml.split("\n  prepare:\n");
+  assert.match(status, /inputs.target == 'status-only' && inputs.source_sha == 'status-only'/);
+  assert.match(status, /inputs.target == 'status-only' && '-observation'/);
+  assert.match(status, /auth\/chromewebstore\.readonly\n/);
+  assert.match(status, /node scripts\/extension-store.mjs status > store-status.json/);
+  assert.doesNotMatch(
+    status,
+    /secrets\.|contents: write|actions: write|auth\/chromewebstore\n|store-cd-result/,
+  );
+  assert.equal(
+    publishing
+      .split("\n")
+      .filter(
+        (line) =>
+          line.startsWith("    if:") && line.includes("inputs.target == 'extension-chrome'"),
+      ).length,
+    4,
+  );
 });
