@@ -201,6 +201,8 @@ test("a refused submission names the step and Google's reason, without credentia
     return m.fetchImpl(url, opts);
   };
   await assert.rejects(publishWebstore({ ...options, fetchImpl }), (error) => {
+    assert.equal(error.httpStatus, 400);
+    assert.equal(error.googleStatus, "FAILED_PRECONDITION");
     assert.match(
       error.message,
       /^Web Store submission failed \(HTTP 400: FAILED_PRECONDITION: Permission justification missing\. Token \[redacted\] \[redacted\]: details=/u,

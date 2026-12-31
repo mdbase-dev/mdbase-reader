@@ -14,6 +14,8 @@ import { compatible } from "./publisher/compatibility.mjs";
 
 import {
   repository,
+  chromeFailure,
+  workflow,
   hash,
   need,
   json,
@@ -201,7 +203,48 @@ async function publish(output) {
     },
   });
 }
-export async function submitTarget({ itemId, services }) {
+// fetchStatus does not identify a draft. A missing submission is never
+// evidence that an earlier upload did not happen.
+export function storeStatus(status, itemId) {
+  need(status?.itemId === itemId, "store-item-binding-required");
+  const revision = (value) => {
+    if (value == null) return null;
+    need(typeof value === "object" && !Array.isArray(value), "store-state-unknown");
+    const channels = value.distributionChannels ?? [];
+    need(Array.isArray(channels) && channels.length <= 100, "store-state-unknown");
+    const versions = channels.map(({ crxVersion }) => {
+      versionParts(crxVersion);
+      return crxVersion;
+    });
+    const states = [
+      "PENDING_REVIEW",
+      "STAGED",
+      "REJECTED",
+      "CANCELLED",
+      "PUBLISHED",
+      "PUBLISHED_TO_TESTERS",
+    ];
+    return { state: states.includes(value.state) ? value.state : "UNKNOWN", versions };
+  };
+  const upload = status.lastAsyncUploadState;
+  for (const flag of [status.warned, status.takenDown])
+    need(flag === undefined || typeof flag === "boolean", "store-state-unknown");
+  return {
+    published: revision(status.publishedItemRevisionStatus),
+    submitted: revision(status.submittedItemRevisionStatus),
+    last_async_upload:
+      upload === undefined
+        ? null
+        : ["IN_PROGRESS", "SUCCEEDED", "FAILED"].includes(upload)
+          ? upload
+          : "UNKNOWN",
+    warned: status.warned === true,
+    taken_down: status.takenDown === true,
+    draft_version: "unobservable",
+  };
+}
+
+export async function submitTarget({ itemId, version, services }) {
   const state = await services.status();
   const queue = reviewBlock(state, itemId);
   if (queue) return services.save({ outcome: queue });
@@ -210,13 +253,33 @@ export async function submitTarget({ itemId, services }) {
   await services.reserve();
   await services.release();
   await services.save({ outcome: "uploading" });
-  const result = await services.upload({
-    beforeUpload: async () => {
-      await services.guard();
-      await services.save({ write_started: true });
-    },
-    beforeSubmit: services.guard,
-  });
+  let started = false;
+  let result;
+  try {
+    result = await services.upload({
+      beforeUpload: async () => {
+        await services.guard();
+        await services.save({ write_started: true });
+        started = true;
+      },
+      beforeSubmit: async () => {
+        // publishWebstore has checked the returned item and exact crxVersion.
+        await services.save({ uploaded_version: version });
+        await services.guard();
+      },
+    });
+  } catch (error) {
+    if (started) {
+      let snapshot;
+      try {
+        snapshot = storeStatus(await services.status(), itemId);
+      } catch {
+        snapshot = "unavailable";
+      }
+      await services.save({ store_status: snapshot });
+    }
+    throw error;
+  }
   await services.save({ outcome: "submitted", state: result });
 }
 async function main() {
@@ -230,9 +293,21 @@ async function main() {
   throw new Error("unknown-extension-store-command");
 }
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  try {
-    await main();
-  } catch (error) {
-    await fail(error);
+  if (process.argv[2] === "status") {
+    try {
+      context(process.env, { workflow, target: "status-only" });
+      const options = storeOptions();
+      const snapshot = storeStatus(await inspectWebstore(options), options.itemId);
+      console.log(JSON.stringify(snapshot));
+    } catch (error) {
+      console.error("Store status unavailable.", JSON.stringify(chromeFailure(error)));
+      process.exitCode = 1;
+    }
+  } else {
+    try {
+      await main();
+    } catch (error) {
+      await fail(error);
+    }
   }
 }

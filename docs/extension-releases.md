@@ -2,7 +2,7 @@
 
 Approved 2026-11-09: ops app CD owns the independent `reader-extension-chrome`
 target. `publish-reader-extension.yml` runs only on main, on its first dispatch
-attempt, with an exact main-ancestor `source_sha`. No weekly train, GO step,
+attempt. Publication requires an exact main-ancestor `source_sha`. No weekly train, GO step,
 cooldown, release-tag publisher or enable variable remains. The off switch is the
 ops `app-stop` issue marker `<!-- mdbase-app-line:reader-extension-chrome -->`.
 A whole-Reader stop also holds the extension; an extension failure never holds
@@ -108,3 +108,18 @@ that this same submission boundary subsequently succeeded, not the specific fix
 or today's listing state. The replacement splits bounded upload/submission reasons,
 retains them durably and refuses policy warnings; it does not claim to repair an
 unproved historical dashboard defect.
+
+## Checking a held extension
+
+The supervisor can dispatch the same trusted main workflow with both
+`target=status-only` and `source_sha=status-only`. This uses only the read-only
+Chrome scope and a separate concurrency group, even during a hold. It performs
+one fetchStatus GET. Check the first-attempt run summary or its
+`reader-chrome-status-RUN/store-status.json`. No release or CD receipt is created.
+
+On HTTP failure the publisher retains `http_status` and, when recognised,
+`google_status`. After a possible write it also attempts one read for
+`store_status` without retrying the write. `uploaded_version` records the version
+verified at upload time. A missing submitted revision cannot prove which draft
+is present. If the outcome remains ambiguous, check the private dashboard before
+clearing a hold. A failed status check never authorizes a retry.

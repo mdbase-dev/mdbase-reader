@@ -131,7 +131,9 @@ export function context(env = process.env, store = extension) {
       env.GITHUB_WORKFLOW_REF ===
         `${repository}/.github/workflows/${store.workflow}@refs/heads/main` &&
       env.STORE_TARGET === store.target &&
-      /^[a-f0-9]{40}$/.test(env.SOURCE_SHA ?? ""),
+      (store.target === "status-only"
+        ? env.SOURCE_SHA === "status-only"
+        : /^[a-f0-9]{40}$/.test(env.SOURCE_SHA ?? "")),
     "protected-store-context-required",
   );
 }
@@ -363,6 +365,7 @@ async function readPreviousSubmission(source, versions, store) {
   );
   for (const run of pages.flatMap((page) => page.workflow_runs)) {
     if (
+      run.display_title === "Reader store: status-only" ||
       run.status !== "completed" ||
       (run.conclusion && run.conclusion !== "success") ||
       run.run_attempt !== 1 ||
@@ -462,6 +465,34 @@ export async function finish(store = extension) {
   if (previous.outcome !== "stopped")
     await save({ outcome: "stopped", reason: "app-publication-failed" }, store);
 }
+// Only canonical Google RPC codes can leave the publisher. Provider messages,
+// details and unrecognised strings may contain private data.
+const googleStatuses = new Set([
+  "CANCELLED",
+  "UNKNOWN",
+  "INVALID_ARGUMENT",
+  "DEADLINE_EXCEEDED",
+  "NOT_FOUND",
+  "ALREADY_EXISTS",
+  "PERMISSION_DENIED",
+  "RESOURCE_EXHAUSTED",
+  "FAILED_PRECONDITION",
+  "ABORTED",
+  "OUT_OF_RANGE",
+  "UNIMPLEMENTED",
+  "INTERNAL",
+  "UNAVAILABLE",
+  "DATA_LOSS",
+  "UNAUTHENTICATED",
+]);
+export function chromeFailure(error) {
+  const result = {};
+  if (Number.isInteger(error.httpStatus) && error.httpStatus >= 400 && error.httpStatus <= 599)
+    result.http_status = error.httpStatus;
+  if (googleStatuses.has(error.googleStatus)) result.google_status = error.googleStatus;
+  return result;
+}
+
 // Records a thrown refusal. Waits that began no store write end the job
 // successfully; anything else fails it.
 export async function fail(error, store = extension) {
@@ -473,6 +504,7 @@ export async function fail(error, store = extension) {
   }
   let reason = error.reason ?? "app-publication-failed";
   if (reason === "no-qualified-source") reason = "exact-main-ci-required";
+  const codes = store === extension ? chromeFailure(error) : {};
   const waiting =
     previous.write_started !== true &&
     ["app-line-stopped", "exact-main-ci-required", "production-contract-wait"].includes(reason);
@@ -480,11 +512,13 @@ export async function fail(error, store = extension) {
     {
       outcome: waiting && reason === "production-contract-wait" ? reason : "stopped",
       reason,
+      ...codes,
     },
     store,
   );
   console.error(
     waiting ? reason : "Store target stopped; inspect its bounded outcome and store dashboard.",
   );
+  if (codes.http_status) console.error(JSON.stringify(codes));
   if (!waiting) process.exitCode = 1;
 }
