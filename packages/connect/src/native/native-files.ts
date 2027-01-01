@@ -1,4 +1,4 @@
-import { isMdbaseError, MdbaseError, uuidv7 } from "@mdbase-dev/sdk";
+import { isMdbaseError, MdbaseError } from "@mdbase-dev/sdk";
 
 import type { ReaderSourceFileListOptions } from "../source-files.js";
 import type { FileRef, FileView, MdbaseClient, ReadOptions, UploadOptions } from "@mdbase-dev/sdk";
@@ -12,7 +12,7 @@ export interface NativeReaderFileClient {
 
 /** The borrowed file client keeps Reader's scope and confirmed-upload requirement. */
 export function nativeReaderFiles(
-  client: Pick<MdbaseClient, "files" | "settle" | "ledger">,
+  client: Pick<MdbaseClient, "files" | "ledger">,
   isCurrent: () => boolean = () => true,
 ): NativeReaderFileClient {
   const { files } = client;
@@ -58,29 +58,9 @@ export function nativeReaderFiles(
           message: "This collection does not allow mdbase Reader to add files.",
         });
       }
-      const transferId = options.transferId ?? uuidv7();
-      const mutationId = options.mutationId ?? uuidv7();
-      // The SDK owns reconnect/resumption. Settle the original write, never upload again.
-      const write = await files.upload(path, source, { ...options, transferId, mutationId });
-      const settled = await client.settle(write, {
-        timeoutMs: 30_000,
-        ...(options.signal ? { signal: options.signal } : {}),
-      });
+      const write = await files.upload(path, source, options);
       check(options.signal);
-      if (settled.outcome === "rejected") {
-        throw new MdbaseError(settled.problem, { mutationId });
-      }
-      if (settled.outcome !== "confirmed") {
-        throw new MdbaseError(
-          {
-            code: "outcome_unknown",
-            recovery: "resolve_outcome",
-            message: `The collection has not confirmed “${path}”. No source was created. Check pending changes before adding it again.`,
-          },
-          { mutationId },
-        );
-      }
-      const file = await files.get(write.fileId, options);
+      const file = await files.settle(write, options.signal ? { signal: options.signal } : {});
       check(options.signal);
       return file;
     },
